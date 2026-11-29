@@ -1,11 +1,10 @@
 {
   "name": "FastAPI + Angular Dev Environment",
-  "image": "mcr.microsoft.com/devcontainers/base:trixie",
+  "image": "mcr.microsoft.com/devcontainers/python:3-3.14-trixie",
   "features": {
-    "ghcr.io/devcontainers/features/python:1": {},
     "ghcr.io/devcontainers-extra/features/prek:1": {},
     "ghcr.io/devcontainers-extra/features/uv:1": {},
-    "ghcr.io/devcontainers/features/node:2.1.1": {}
+    "ghcr.io/devcontainers/features/node:2.1.2": {}
   },
   "runArgs": [
     "--cap-add",
@@ -15,12 +14,17 @@
     "--sysctl",
     "net.ipv4.conf.all.src_valid_mark=1"
   ],
-
-  "mounts": [
-    "source=${env:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached",
-    "target=${containerWorkspaceFolder}/.data_env,type=volume,consistency=cached"
-  ],
-
+  "onCreateCommand": "bash .devcontainer/scripts/install-system-deps.sh",
+  "postCreateCommand": "git config --global --add safe.directory ${containerWorkspaceFolder} && sudo apt-get update -qq && prek install --overwrite && uv sync --directory backend/ --link-mode=copy && npm --prefix frontend ci --no-audit --no-fund",
+  "mounts": ["target=${containerWorkspaceFolder}/.data_env,type=volume,consistency=cached"],
+  "forwardPorts": [4200, 8000],
+  "portsAttributes": {
+    "4200": { "label": "Angular Frontend", "onAutoForward": "notify" },
+    "8000": { "label": "FastAPI Backend", "onAutoForward": "notify" }
+  },
+  "containerEnv": {
+    "DATA_DIR": "${containerWorkspaceFolder}/.data_env" // (db, configuration files, etc...)
+  },
   // ─── VS Code extensions ────────────────────────────────────────────────
   "customizations": {
     "vscode": {
@@ -34,7 +38,6 @@
         "ms-azuretools.vscode-docker",
         "streetsidesoftware.code-spell-checker",
         "editorconfig.editorconfig",
-        "anthropic.claude-code",
         "bowlerr.sqlite-intelliview-vscode"
       ],
       "settings": {
@@ -76,33 +79,8 @@
         "editor.insertSpaces": true,
         "files.eol": "\n",
         "files.insertFinalNewline": true,
-        "files.trimTrailingWhitespace": true,
-        "prettier.printWidth": 120
+        "files.trimTrailingWhitespace": true
       }
     }
-  },
-
-  // ─── Ports forwardés automatiquement ────────────────────────────────────
-  "forwardPorts": [
-    4200, // Angular dev server
-    8000 // FastAPI
-  ],
-  "portsAttributes": {
-    "4200": { "label": "Angular Frontend", "onAutoForward": "notify" },
-    "8000": { "label": "FastAPI Backend", "onAutoForward": "notify" }
-  },
-
-  // ─── Environment varaibles ──────────────────────────────────────────────
-  "containerEnv": {
-    "UV_LINK_MODE": "copy",
-    "NG_FORCE_TTY": "false",
-    "DATA_DIR": "${containerWorkspaceFolder}/.data_env" // (db, configuration files, etc...)
-  },
-
-  // ─── Cycle de vie ──────────────────────────────────────────────────────
-  "onCreateCommand": "bash .devcontainer/scripts/install-system-deps.sh",
-  "postCreateCommand": "bash .devcontainer/scripts/post-create.sh ${containerWorkspaceFolder}"
-
-  // ─── Utilisateur non-root ──────────────────────────────────────────────
-  // "remoteUser": "vscode"
+  }
 }
