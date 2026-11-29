@@ -28,7 +28,7 @@ from .models import User
 from .proxy import is_https
 from .services.pat import TOKEN_PREFIX, resolve_user_from_pat
 
-SECRET_KEY = app_settings.secret_key
+SECRET_KEY = app_settings.signing_key()
 ALGORITHM = app_settings.jwt_algorithm
 EXPIRE_MIN = app_settings.access_token_expire_minutes
 PASSWORD_HASH_ROUNDS = app_settings.bcrypt_rounds

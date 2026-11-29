@@ -58,21 +58,25 @@ volumes:
 docker compose up -d
 ```
 
-## Step 3 — Retrieve the admin password
+## Step 3 — Set the admin password
 
 On the very first startup, the backend runs `seed_initial_data()` ([services/seed.py](../fonctions/services.md#seedpy)), which creates:
 
 - the `admin` and `user` roles;
-- an administrator account (`ADMIN_USERNAME`, `admin` by default) with a **randomly generated password**;
+- an administrator account (`ADMIN_USERNAME`, `admin` by default) **without a usable password**;
 - the default global, OIDC and SMTP settings.
 
-This password is shown **only once**, in the container logs:
+Generate its password with the administration CLI. It is printed **once**, on your
+terminal only, and never written to the logs:
 
 ```bash
-docker logs wireguard-ui
+docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 ```
 
-Change it immediately from the **Profile** page once logged in.
+The same command resets the password of any local account (exit code `1` for an
+unknown or OIDC account). You can then choose your own password from the **Profile**
+page: at least 12 characters, with a lowercase and an uppercase letter, a digit and a
+non-alphanumeric character.
 
 ## Step 4 — Check that the service is healthy
 

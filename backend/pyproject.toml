@@ -27,6 +27,7 @@ packages = ["backend"]
 dev = [
     "mypy>=2.4.1",
     "prek>=0.5.11",
+    "pytest>=9.2.0",
     "ruff>=0.17.5",
 ]
 
@@ -38,14 +39,25 @@ line-length = 88
 select = ["E", "F", "I", "N", "W", "UP"]
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# The environment is isolated before the application is imported.
+"tests/conftest.py" = ["E402"]
+
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["app", "backend"]
 
 # ── Ruff — format ────────────────────────────────────────────────────────────
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
 line-ending = "lf"
+
+# ── Pytest ───────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The application is imported as the ``backend.app`` package, as in the container.
+pythonpath = [".."]
+addopts = "-ra --strict-markers"
 
 # ── Mypy (type checking) ─────────────────────────────────────────────────────
 [tool.mypy]

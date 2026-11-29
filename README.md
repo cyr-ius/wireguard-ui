@@ -54,14 +54,15 @@ docker run -d \
   cyrius44/wireguard-ui:latest
 ```
 
-An admin password is generated automatically on first startup and
-**shown only once** in the logs — the default user is `admin`:
+On first startup, the `admin` account is created **without a password**. Generate
+one with the administration CLI — it is printed once, on your terminal only:
 
 ```bash
-docker logs wireguard-ui | grep -A4 "Initial admin account"
+docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 ```
 
-Open **http://localhost:8000** and log in with `admin` and this password.
+Open **http://localhost:8000** and log in with `admin` and this password. The same
+command resets the password of any local account.
 
 Or with Docker Compose:
 
@@ -89,7 +90,8 @@ volumes:
 ```
 
 > **Note:** `SECRET_KEY` is optional — if absent, the application automatically
-> generates a random key and persists it in `wireguard-ui_data`. In
+> generates a random key and persists it in `wireguard-ui_data` (`SECRET_KEY_FILE`).
+> If that file cannot be created, the application refuses to start. In
 > production, set it explicitly to share sessions across multiple replicas
 > or survive a loss of the data volume.
 

@@ -160,11 +160,7 @@ async def update_user(
 
     new_password = payload.pop("password", None)
     if new_password:
-        if len(new_password) < 8:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Password must be at least 8 characters",
-            )
+        # The password policy is enforced by UserUpdate.
         u.hashed_password = hash_password(new_password)
 
     u.sqlmodel_update(payload)

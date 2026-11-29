@@ -12,6 +12,8 @@ from fastapi_mail import NameEmail
 from pydantic import EmailStr, field_validator
 from sqlmodel import Field, SQLModel
 
+from .services.passwords import PASSWORD_MAX_LENGTH, check_password_policy
+
 Lang = Literal["en", "fr", "es"]
 
 
@@ -52,8 +54,13 @@ class LoginRequest(SQLModel):
 
 
 class PasswordChangeRequest(SQLModel):
-    current_password: str = Field(..., min_length=1)
-    new_password: str = Field(..., min_length=8)
+    current_password: str = Field(..., min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    new_password: str = Field(..., max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("new_password")
+    @classmethod
+    def _check_new_password(cls, value: str) -> str:
+        return check_password_policy(value)
 
 
 class RoleResponse(SQLModel):
@@ -90,9 +97,14 @@ class UserCreate(SQLModel):
     email: EmailStr
     first_name: str | None = None
     last_name: str | None = None
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., max_length=PASSWORD_MAX_LENGTH)
     role_ids: list[int] = Field(default_factory=list)
     active: bool = True
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str) -> str:
+        return check_password_policy(value)
 
 
 class UserUpdate(SQLModel):
@@ -101,7 +113,13 @@ class UserUpdate(SQLModel):
     last_name: str | None = None
     active: bool | None = None
     role_ids: list[int] | None = None
-    password: str | None = None
+    # Empty or absent → the password is kept.
+    password: str | None = Field(default=None, max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str | None) -> str | None:
+        return check_password_policy(value) if value else value
 
 
 # ── WireGuard Server ──────────────────────────────────────────────────────────

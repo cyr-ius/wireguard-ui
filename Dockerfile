@@ -33,7 +33,8 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 # Copy Supervisor configuration template file
 COPY ./docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY ./docker/wireguard-ui-cli.sh /usr/local/bin/wireguard-ui-cli
+RUN chmod +x /entrypoint.sh /usr/local/bin/wireguard-ui-cli
 
 ENV UV_NO_CACHE=true
 ENV UV_COMPILE_BYTECODE=1

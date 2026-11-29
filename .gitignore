@@ -20,6 +20,7 @@ venv/
 .idea/
 *.swp
 .ruff_cache/
+.pytest_cache/
 
 # Agents
 .claude/settings.local.json

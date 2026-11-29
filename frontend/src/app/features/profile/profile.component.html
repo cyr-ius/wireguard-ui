@@ -77,6 +77,10 @@
             ></form-extra-fields>
           </div>
         </div>
+        <app-password-policy
+          [password]="passwordModel().new_password"
+          [confirmation]="passwordModel().confirm_password"
+        />
       </div>
 
       <div class="form-actions">

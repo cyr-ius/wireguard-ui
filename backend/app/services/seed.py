@@ -50,21 +50,25 @@ async def _seed_roles(db: AsyncSession) -> None:
 
 
 async def _seed_admin(db: AsyncSession) -> None:
-    """Create admin user only if no users exist yet."""
+    """Create the admin user, without a usable password, if no user exists yet.
+
+    The password is never generated here nor written to a log: the operator sets
+    it with the ``reset-password`` command of the CLI (``app/cli.py``).
+    """
     any_user = await db.exec(select(User))
     if any_user.first():
         return
 
     admin_role = (await db.exec(select(Role).where(Role.name == "admin"))).one_or_none()
 
-    password = secrets.token_urlsafe(16)
-
     user = User.model_validate(
         {
             "username": app_settings.admin_username,
             "email": app_settings.admin_email,
             "first_name": "Administrator",
-            "hashed_password": hash_password(password),
+            # Random value thrown away at once: no one can log in until the CLI
+            # sets a password.
+            "hashed_password": hash_password(secrets.token_urlsafe(32)),
             "active": True,
         }
     )
@@ -72,16 +76,10 @@ async def _seed_admin(db: AsyncSession) -> None:
     db.add(user)
 
     logger.warning(
-        "\n%s\n"
-        "Initial admin account created with a generated password.\n"
-        "  username: %s\n"
-        "  password: %s\n"
-        "Save this password now; it will not be shown again.\n"
-        "%s",
-        "=" * 64,
+        "Initial admin account %r created without a password. Set it with: "
+        "docker exec -it <container> wireguard-ui-cli reset-password %s",
         app_settings.admin_username,
-        password,
-        "=" * 64,
+        app_settings.admin_username,
     )
 
 

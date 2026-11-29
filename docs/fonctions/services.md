@@ -25,7 +25,7 @@ All interactions with the WireGuard system tools (`wg`, `wg-quick`) and network 
 `seed_initial_data()` — called on **every** application startup (see [lifespan](../architecture/backend.md#4-lifecycle-lifespan)), idempotent:
 
 1. `_seed_roles()`: creates the `admin` (`admin-read,admin-write,user-read,user-write`) and `user` (`user-read,user-write`) roles if they don't exist.
-2. `_seed_admin()`: **only if no user exists yet**, creates the admin account (`ADMIN_USERNAME`/`ADMIN_EMAIL`) with a random password (`secrets.token_urlsafe(16)`), shown **once** in the logs (`WARNING` level).
+2. `_seed_admin()`: **only if no user exists yet**, creates the admin account (`ADMIN_USERNAME`/`ADMIN_EMAIL`) without a usable password (a random value that is hashed and thrown away). No password is ever logged: the operator sets it with `wireguard-ui-cli reset-password <username>` ([`cli.py`](../architecture/backend.md)), which prints a policy-compliant password on stdout and records an `auth.password_reset` audit event.
 3. `_seed_settings()` / `_seed_oidc_settings()` / `_seed_smtp_settings()`: create the default settings rows if absent.
 
 ## `audit.py`

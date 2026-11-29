@@ -4,16 +4,18 @@ import { firstValueFrom } from "rxjs";
 import { ErrorField } from "../../core/applets/error-field.component";
 import { FormExtraFields } from "../../core/applets/form-extra-fields.component";
 import { ApiError } from "../../core/models/api-error.model";
+import { passwordPolicy } from "../../core/validators/password-policy";
 import { Role, User, UserCreate, UserUpdate } from "../../core/models/api.models";
 import { UsersService } from "../../core/services/api.service";
 import { AuthService } from "../../core/services/auth.service";
+import { PasswordPolicyComponent } from "../../shared/components/password-policy/password-policy.component";
 
 type ModalMode = "create" | "edit" | null;
 
 @Component({
   selector: "app-users",
   standalone: true,
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField],
+  imports: [FormRoot, FormField, FormExtraFields, ErrorField, PasswordPolicyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./users.component.html",
   styleUrls: ["./users.component.css"],
@@ -54,7 +56,7 @@ export class UsersComponent implements OnInit {
       required(p.role_ids, { message: "At least one role is required" });
       email(p.email, { message: "Invalid email format" });
       minLength(p.username, 3, { message: "String should have at least 3 characters" });
-      minLength(p.password, 8, { message: "String should have at least 8 characters" });
+      passwordPolicy(p.password);
       readonly(p.username, () => this.modalMode() === "edit");
       // Identity fields of OIDC accounts are owned by the identity provider.
       readonly(p.email, () => this.isEditingOidc());

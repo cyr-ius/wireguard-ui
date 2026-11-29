@@ -157,6 +157,9 @@
                 [fieldRef]="userForm.password"
                 class="form-error"
               ></form-extra-fields>
+              @if (modalMode() === "create" || userModel().password) {
+                <app-password-policy [password]="userModel().password" />
+              }
             </div>
           }
           <div class="form-group">

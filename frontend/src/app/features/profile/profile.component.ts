@@ -1,18 +1,20 @@
 import { DatePipe } from "@angular/common";
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
-import { form, FormField, FormRoot, minLength, required } from "@angular/forms/signals";
+import { form, FormField, FormRoot, required, validate } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { FormExtraFields } from "../../core/applets/form-extra-fields.component";
 import { ErrorField } from "../../core/applets/error-field.component";
 import { ApiError } from "../../core/models/api-error.model";
+import { passwordPolicy } from "../../core/validators/password-policy";
 import { Pat, PatDuration } from "../../core/models/api.models";
 import { ApiService, PatService } from "../../core/services/api.service";
 import { AuthService } from "../../core/services/auth.service";
+import { PasswordPolicyComponent } from "../../shared/components/password-policy/password-policy.component";
 
 @Component({
   selector: "app-profile",
   standalone: true,
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField, DatePipe],
+  imports: [FormRoot, FormField, FormExtraFields, ErrorField, DatePipe, PasswordPolicyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./profile.component.html",
   styleUrls: ["./profile.component.css"],
@@ -116,8 +118,13 @@ export class ProfileComponent implements OnInit {
     (p) => {
       required(p.current_password, { message: "Current password is required" });
       required(p.new_password, { message: "New password is required" });
-      minLength(p.new_password, 8, { message: "String should have at least 8 characters" });
+      passwordPolicy(p.new_password);
       required(p.confirm_password, { message: "Please confirm the new password" });
+      validate(p.confirm_password, ({ value, valueOf }) =>
+        value() && value() !== valueOf(p.new_password)
+          ? { kind: "mismatch", message: "New password and confirmation do not match" }
+          : null,
+      );
     },
     {
       submission: {
@@ -130,12 +137,7 @@ export class ProfileComponent implements OnInit {
     this.error.set(null);
     this.successMessage.set(null);
 
-    const { current_password, new_password, confirm_password } = this.passwordModel();
-
-    if (new_password !== confirm_password) {
-      this.error.set({ code: "MISMATCH", message: "New password and confirmation do not match" });
-      return;
-    }
+    const { current_password, new_password } = this.passwordModel();
 
     try {
       await firstValueFrom(this.api.changePassword(current_password, new_password));

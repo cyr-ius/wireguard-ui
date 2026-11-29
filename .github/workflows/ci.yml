@@ -20,5 +20,7 @@ jobs:
     uses: cyr-ius/.github/.github/workflows/web-ci.yml@v1
     with:
       backend-dir: backend
-      # pre-commit hooks (ruff, prettier, codespell...) on every file
-      backend-run: cd "$GITHUB_WORKSPACE" && uv run --project backend prek run --all-files --show-diff-on-failure
+      # pre-commit hooks (ruff, prettier, codespell...) on every file, then the tests
+      backend-run: |
+        (cd "$GITHUB_WORKSPACE" && uv run --project backend prek run --all-files --show-diff-on-failure)
+        uv run pytest
