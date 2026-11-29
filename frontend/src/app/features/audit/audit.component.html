@@ -58,22 +58,13 @@
         </table>
       </div>
 
-      <div class="pagination-bar">
-        <span class="text-muted">{{ total() }} event(s)</span>
-        <div class="pagination-controls">
-          <button
-            class="btn btn-sm btn-secondary"
-            [disabled]="!hasPrevious()"
-            (click)="previousPage()"
-          >
-            <i class="bi bi-chevron-left"></i>
-          </button>
-          <span>Page {{ page() + 1 }} / {{ pageCount() }}</span>
-          <button class="btn btn-sm btn-secondary" [disabled]="!hasNext()" (click)="nextPage()">
-            <i class="bi bi-chevron-right"></i>
-          </button>
-        </div>
-      </div>
+      <app-pager
+        [page]="page()"
+        [pageSize]="pageSize"
+        [total]="total()"
+        itemLabel="event(s)"
+        (pageChange)="goToPage($event)"
+      />
     </div>
   }
 </div>

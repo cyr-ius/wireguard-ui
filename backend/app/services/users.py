@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 
 from sqlalchemy.orm import selectinload
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel.sql.expression import SelectOfScalar
 
@@ -49,9 +49,11 @@ def _with_roles(query: SelectOfScalar[User]) -> SelectOfScalar[User]:
     return query.options(selectinload(User.roles))  # type: ignore[arg-type]
 
 
-async def list_users(db: AsyncSession) -> Sequence[User]:
-    """Return every user with their roles, ordered by username."""
-    return (await db.exec(_with_roles(select(User)).order_by(User.username))).all()
+async def list_users(db: AsyncSession, *, limit: int, offset: int) -> tuple[Sequence[User], int]:
+    """Return a page of users with their roles, ordered by username, and the total count."""
+    total = (await db.exec(select(func.count()).select_from(User))).one()
+    query = _with_roles(select(User)).order_by(User.username).offset(offset).limit(limit)
+    return (await db.exec(query)).all(), total
 
 
 async def list_roles(db: AsyncSession) -> Sequence[Role]:

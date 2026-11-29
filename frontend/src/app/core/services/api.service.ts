@@ -6,6 +6,7 @@ import {
   AppVersionResponse,
   AuditLogPage,
   ClientConfig,
+  ClientPage,
   ClientCreate,
   ClientUpdate,
   GlobalSettings,
@@ -27,6 +28,7 @@ import {
   TokenResponse,
   User,
   UserCreate,
+  UserPage,
   UserUpdate,
   WireGuardClient,
   WireGuardServer,
@@ -65,8 +67,8 @@ export class ApiService {
 
   // ── Clients ───────────────────────────────────────────────────────────────
 
-  getClients(): Observable<WireGuardClient[]> {
-    return this.http.get<WireGuardClient[]>('/api/clients');
+  getClients(limit: number, offset: number): Observable<ClientPage> {
+    return this.http.get<ClientPage>('/api/clients', { params: { limit, offset } });
   }
 
   createClient(data: ClientCreate): Observable<WireGuardClient> {
@@ -161,8 +163,8 @@ export class ApiService {
 
   // ── Users ─────────────────────────────────────────────────────────────────
 
-  getUsers(): Observable<User[]> {
-    return this.http.get<User[]>('/api/users');
+  getUsers(limit: number, offset: number): Observable<UserPage> {
+    return this.http.get<UserPage>('/api/users', { params: { limit, offset } });
   }
 
   getRoles(): Observable<Role[]> {
@@ -253,8 +255,8 @@ export class ApiService {
 export class ClientsService {
   private readonly api = inject(ApiService);
 
-  list(): Observable<WireGuardClient[]> {
-    return this.api.getClients();
+  list(limit: number, offset: number): Observable<ClientPage> {
+    return this.api.getClients(limit, offset);
   }
 
   create(data: ClientCreate): Observable<WireGuardClient> {
@@ -353,8 +355,8 @@ export class SmtpService {
 export class UsersService {
   private readonly api = inject(ApiService);
 
-  list(): Observable<User[]> {
-    return this.api.getUsers();
+  list(limit: number, offset: number): Observable<UserPage> {
+    return this.api.getUsers(limit, offset);
   }
 
   getRoles(): Observable<Role[]> {

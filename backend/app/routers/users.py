@@ -2,26 +2,38 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import get_current_admin
 from ..database import get_db
 from ..models import User
 from ..proxy import client_ip
-from ..schemas import RoleResponse, UserCreate, UserResponse, UserUpdate
+from ..schemas import (
+    DEFAULT_PAGE_SIZE,
+    MAX_PAGE_SIZE,
+    RoleResponse,
+    UserCreate,
+    UserPage,
+    UserResponse,
+    UserUpdate,
+)
 from ..services import users as users_service
 from ..services.audit import log_event
 
 router = APIRouter()
 
 
-@router.get("", response_model=list[UserResponse])
+@router.get("", response_model=UserPage)
 async def list_users(
-    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
-):
-    """Return all users ordered by username."""
-    return await users_service.list_users(db)
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> UserPage:
+    """Return a page of users ordered by username."""
+    items, total = await users_service.list_users(db, limit=limit, offset=offset)
+    return UserPage(items=list(items), total=total)  # type: ignore[arg-type]
 
 
 @router.get("/utils/roles", response_model=list[RoleResponse])

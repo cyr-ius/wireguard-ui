@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -10,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorField } from '../../core/applets/error-field.component';
+import { PagerComponent } from '../../shared/components/pager/pager.component';
 import { ApiError } from '../../core/models/api-error.model';
 import { AuditLogEntry } from '../../core/models/api.models';
 import { AuditService } from '../../core/services/api.service';
@@ -19,7 +19,7 @@ const PAGE_SIZE = 25;
 @Component({
   selector: 'app-audit',
   standalone: true,
-  imports: [ErrorField, DatePipe],
+  imports: [ErrorField, DatePipe, PagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit.component.html',
   styleUrls: ['./audit.component.css'],
@@ -34,9 +34,7 @@ export class AuditComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<ApiError | null>(null);
 
-  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
-  readonly hasPrevious = computed(() => this.page() > 0);
-  readonly hasNext = computed(() => (this.page() + 1) * PAGE_SIZE < this.total());
+  readonly pageSize = PAGE_SIZE;
 
   ngOnInit(): void {
     this.load();
@@ -63,15 +61,8 @@ export class AuditComponent implements OnInit {
       });
   }
 
-  previousPage(): void {
-    if (!this.hasPrevious()) return;
-    this.page.update(p => p - 1);
-    this.load();
-  }
-
-  nextPage(): void {
-    if (!this.hasNext()) return;
-    this.page.update(p => p + 1);
+  goToPage(page: number): void {
+    this.page.set(page);
     this.load();
   }
 

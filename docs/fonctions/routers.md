@@ -19,7 +19,7 @@ Local logins are rejected with `403` if `local_login_allowed()` returns false (*
 
 | Method   | Route                     | Description                                                                                                                                                                                                        |
 | -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/`                       | Lists all peers, sorted by name.                                                                                                                                                                                   |
+| `GET`    | `/`                       | Paginated list of the peers, sorted by name (`limit`, `offset`): `{items, total, enabled}`.                                                                                                                        |
 | `POST`   | `/`                       | Creates a peer: checks uniqueness (name/email/IP), generates a WireGuard key pair, rewrites `wg0.conf` and applies a _hot reload_ (`reload_peers`), optionally sends the configuration email as a background task. |
 | `GET`    | `/suggest-ip`             | Returns the next free IP in the server's network ([`services/ip_suggestion.py`](services.md#ip_suggestionpy)).                                                                                                     |
 | `GET`    | `/utils/keypair`          | Generates a WireGuard key pair on the fly.                                                                                                                                                                         |
@@ -75,14 +75,14 @@ Global VPN settings (`GlobalSettings`, single row): `endpoint` address, DNS serv
 
 ## `users.py` — `/api/users` (admin)
 
-| Method   | Route          | Description                                                             |
-| -------- | -------------- | ----------------------------------------------------------------------- |
-| `GET`    | `/`            | Lists all users (with their roles).                                     |
-| `GET`    | `/utils/roles` | Lists available roles.                                                  |
-| `POST`   | `/`            | Creates a user (checks username/email uniqueness, hashes the password). |
-| `GET`    | `/{user_id}`   | Details of a user.                                                      |
-| `PATCH`  | `/{user_id}`   | Partial update.                                                         |
-| `DELETE` | `/{user_id}`   | Deletes a user.                                                         |
+| Method   | Route          | Description                                                                                             |
+| -------- | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`            | Paginated list of the users with their roles, sorted by username (`limit`, `offset`): `{items, total}`. |
+| `GET`    | `/utils/roles` | Lists available roles.                                                                                  |
+| `POST`   | `/`            | Creates a user (checks username/email uniqueness, hashes the password).                                 |
+| `GET`    | `/{user_id}`   | Details of a user.                                                                                      |
+| `PATCH`  | `/{user_id}`   | Partial update.                                                                                         |
+| `DELETE` | `/{user_id}`   | Deletes a user.                                                                                         |
 
 Important safeguards:
 

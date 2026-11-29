@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import get_current_admin
@@ -14,8 +14,11 @@ from ..exceptions import BadRequestError
 from ..models import User
 from ..proxy import client_ip
 from ..schemas import (
+    DEFAULT_PAGE_SIZE,
+    MAX_PAGE_SIZE,
     ClientConfigResponse,
     ClientCreate,
+    ClientPage,
     ClientResponse,
     ClientUpdate,
     KeyPairResponse,
@@ -32,12 +35,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("", response_model=list[ClientResponse])
+@router.get("", response_model=ClientPage)
 async def list_clients(
-    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
-) -> list[ClientResponse]:
-    """List all WireGuard clients ordered by name."""
-    return await clients_service.list_clients(db)  # type: ignore[return-value]
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> ClientPage:
+    """Return a page of WireGuard clients ordered by name."""
+    items, total, enabled = await clients_service.list_clients(db, limit=limit, offset=offset)
+    return ClientPage(items=list(items), total=total, enabled=enabled)  # type: ignore[arg-type]
 
 
 @router.post("", response_model=ClientResponse, status_code=status.HTTP_201_CREATED)

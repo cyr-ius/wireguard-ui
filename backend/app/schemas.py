@@ -414,6 +414,26 @@ class AuditLogResponse(SQLModel):
     model_config = {"from_attributes": True}
 
 
+# Bounds of the limit query parameter of the paginated lists.
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 500
+
+
+class UserPage(SQLModel):
+    """A page of users and the total count."""
+
+    items: list[UserResponse]
+    total: int
+
+
+class ClientPage(SQLModel):
+    """A page of clients, the total count and how many clients are enabled."""
+
+    items: list[ClientResponse]
+    total: int
+    enabled: int
+
+
 class AuditLogPage(SQLModel):
     """A page of audit events and the total count."""
 

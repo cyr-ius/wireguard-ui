@@ -218,3 +218,26 @@ async def test_values_beyond_the_bounds_are_refused(
 
     assert (await admin.post("/api/clients", json={**CLIENT, **oversized})).status_code == 422
     assert (await admin.patch(f"/api/clients/{client_id}", json=oversized)).status_code == 422
+
+
+async def test_clients_are_listed_by_page_with_the_enabled_count(
+    api: ClientFactory, wireguard: list[str]
+) -> None:
+    admin = await _admin(api)
+    for index in range(3):
+        await admin.post(
+            "/api/clients",
+            json={
+                "name": f"peer-{index}",
+                "email": f"peer-{index}@example.com",
+                "allocated_ips": f"10.0.0.{index + 2}/32",
+                "enabled": index != 0,
+            },
+        )
+
+    page = (await admin.get("/api/clients", params={"limit": 2})).json()
+
+    assert [c["name"] for c in page["items"]] == ["peer-0", "peer-1"]
+    assert page["total"] == 3
+    assert page["enabled"] == 2
+    assert (await admin.get("/api/clients", params={"offset": -1})).status_code == 422

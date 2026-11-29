@@ -132,3 +132,19 @@ async def test_username_and_email_must_be_unique(api: ClientFactory) -> None:
 
     assert same_name.status_code == 422
     assert same_email.status_code == 422
+
+
+async def test_users_are_listed_by_page(api: ClientFactory) -> None:
+    admin, _ = await _admin_and_its_id(api)
+    for name in ("u1", "u2", "u3"):
+        await create_user(name)
+
+    first = (await admin.get("/api/users", params={"limit": 2, "offset": 0})).json()
+    last = (await admin.get("/api/users", params={"limit": 2, "offset": 2})).json()
+
+    assert first["total"] == last["total"] == 4  # with the seeded administrator
+    assert len(first["items"]) == 2
+    assert len(last["items"]) == 2
+    assert not {u["id"] for u in first["items"]} & {u["id"] for u in last["items"]}
+    assert all("hashed_password" not in u for u in first["items"])
+    assert (await admin.get("/api/users", params={"limit": 501})).status_code == 422

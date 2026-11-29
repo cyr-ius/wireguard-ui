@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any, NamedTuple, cast
 
-from sqlmodel import select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..exceptions import BadRequestError, NotFoundError, UnprocessableError
@@ -67,9 +67,15 @@ async def _server_and_settings(db: AsyncSession) -> tuple[WireGuardServer, Globa
     return server, settings
 
 
-async def list_clients(db: AsyncSession) -> Sequence[WireGuardClient]:
-    """Return every client, ordered by name."""
-    return (await db.exec(select(WireGuardClient).order_by(WireGuardClient.name))).all()
+async def list_clients(
+    db: AsyncSession, *, limit: int, offset: int
+) -> tuple[Sequence[WireGuardClient], int, int]:
+    """Return a page of clients ordered by name, the total count and the enabled count."""
+    count = select(func.count()).select_from(WireGuardClient)
+    total = (await db.exec(count)).one()
+    enabled = (await db.exec(count.where(WireGuardClient.enabled == True))).one()  # noqa: E712
+    query = select(WireGuardClient).order_by(WireGuardClient.name).offset(offset).limit(limit)
+    return (await db.exec(query)).all(), total, enabled
 
 
 async def get_client(db: AsyncSession, client_id: int) -> WireGuardClient:

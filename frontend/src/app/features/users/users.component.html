@@ -84,6 +84,13 @@
           </tbody>
         </table>
       </div>
+      <app-pager
+        [page]="page()"
+        [pageSize]="pageSize"
+        [total]="total()"
+        itemLabel="user(s)"
+        (pageChange)="goToPage($event)"
+      />
     </div>
   }
 

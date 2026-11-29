@@ -25,14 +25,24 @@ import { passwordPolicy } from '../../core/validators/password-policy';
 import { Role, User, UserCreate, UserUpdate } from '../../core/models/api.models';
 import { UsersService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PagerComponent } from '../../shared/components/pager/pager.component';
 import { PasswordPolicyComponent } from '../../shared/components/password-policy/password-policy.component';
 
 type ModalMode = 'create' | 'edit' | null;
 
+const PAGE_SIZE = 25;
+
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField, PasswordPolicyComponent],
+  imports: [
+    FormRoot,
+    FormField,
+    FormExtraFields,
+    ErrorField,
+    PasswordPolicyComponent,
+    PagerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.component.html',
   styleUrls: ['./users.component.css'],
@@ -43,6 +53,9 @@ export class UsersComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   readonly users = signal<User[]>([]);
+  readonly page = signal(0);
+  readonly pageSize = PAGE_SIZE;
+  readonly total = signal(0);
   readonly roles = signal<Role[]>([]);
   readonly loading = signal(true);
   readonly error = signal<ApiError | null>(null);
@@ -101,11 +114,17 @@ export class UsersComponent implements OnInit {
   loadData(): void {
     this.loading.set(true);
     this.usersService
-      .list()
+      .list(PAGE_SIZE, this.page() * PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: users => {
-          this.users.set(users);
+        next: result => {
+          // The last user of the last page was deleted: show the page before.
+          if (result.items.length === 0 && this.page() > 0) {
+            this.goToPage(this.page() - 1);
+            return;
+          }
+          this.users.set(result.items);
+          this.total.set(result.total);
           this.loading.set(false);
         },
         error: err => {
@@ -119,6 +138,11 @@ export class UsersComponent implements OnInit {
       .subscribe({
         next: roles => this.roles.set(roles),
       });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadData();
   }
 
   openCreateModal(): void {

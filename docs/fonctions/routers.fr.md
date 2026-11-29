@@ -19,7 +19,7 @@ Les connexions locales sont refusées avec `403` si `local_login_allowed()` renv
 
 | Méthode  | Route                     | Description                                                                                                                                                                                                             |
 | -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/`                       | Liste tous les pairs, triés par nom.                                                                                                                                                                                    |
+| `GET`    | `/`                       | Liste paginée des pairs, triés par nom (`limit`, `offset`) : `{items, total, enabled}`.                                                                                                                                 |
 | `POST`   | `/`                       | Crée un pair : vérifie l'unicité (nom/email/IP), génère une paire de clés WireGuard, réécrit `wg0.conf` et applique un _hot reload_ (`reload_peers`), envoie optionnellement l'email de configuration en tâche de fond. |
 | `GET`    | `/suggest-ip`             | Renvoie la prochaine IP libre du réseau du serveur ([`services/ip_suggestion.py`](services.md#ip_suggestionpy)).                                                                                                        |
 | `GET`    | `/utils/keypair`          | Génère une paire de clés WireGuard à la volée.                                                                                                                                                                          |
@@ -75,14 +75,14 @@ Réglages globaux du VPN (`GlobalSettings`, ligne unique) : adresse d'`endpoint`
 
 ## `users.py` — `/api/users` (admin)
 
-| Méthode  | Route          | Description                                                                   |
-| -------- | -------------- | ----------------------------------------------------------------------------- |
-| `GET`    | `/`            | Liste tous les utilisateurs (avec leurs rôles).                               |
-| `GET`    | `/utils/roles` | Liste les rôles disponibles.                                                  |
-| `POST`   | `/`            | Crée un utilisateur (vérifie l'unicité username/email, hash du mot de passe). |
-| `GET`    | `/{user_id}`   | Détail d'un utilisateur.                                                      |
-| `PATCH`  | `/{user_id}`   | Mise à jour partielle.                                                        |
-| `DELETE` | `/{user_id}`   | Supprime un utilisateur.                                                      |
+| Méthode  | Route          | Description                                                                                            |
+| -------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/`            | Liste paginée des utilisateurs avec leurs rôles, triés par nom (`limit`, `offset`) : `{items, total}`. |
+| `GET`    | `/utils/roles` | Liste les rôles disponibles.                                                                           |
+| `POST`   | `/`            | Crée un utilisateur (vérifie l'unicité username/email, hash du mot de passe).                          |
+| `GET`    | `/{user_id}`   | Détail d'un utilisateur.                                                                               |
+| `PATCH`  | `/{user_id}`   | Mise à jour partielle.                                                                                 |
+| `DELETE` | `/{user_id}`   | Supprime un utilisateur.                                                                               |
 
 Garde-fous importants :
 

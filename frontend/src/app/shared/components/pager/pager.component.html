@@ -1,0 +1,26 @@
+<div class="pagination-bar">
+  <span class="text-muted" data-testid="pager-total">{{ total() }} {{ itemLabel() }}</span>
+  <div class="pagination-controls">
+    <button
+      type="button"
+      class="btn btn-sm btn-secondary"
+      aria-label="Previous page"
+      data-testid="pager-previous"
+      [disabled]="!hasPrevious()"
+      (click)="previous()"
+    >
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </button>
+    <span data-testid="pager-position">Page {{ page() + 1 }} / {{ pageCount() }}</span>
+    <button
+      type="button"
+      class="btn btn-sm btn-secondary"
+      aria-label="Next page"
+      data-testid="pager-next"
+      [disabled]="!hasNext()"
+      (click)="next()"
+    >
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>

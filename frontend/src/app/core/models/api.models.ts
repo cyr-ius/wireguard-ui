@@ -271,6 +271,19 @@ export interface AuditLogEntry {
   success: boolean;
 }
 
+/** A page of users and the total count. */
+export interface UserPage {
+  items: User[];
+  total: number;
+}
+
+/** A page of clients, the total count and how many clients are enabled. */
+export interface ClientPage {
+  items: WireGuardClient[];
+  total: number;
+  enabled: number;
+}
+
 export interface AuditLogPage {
   items: AuditLogEntry[];
   total: number;
