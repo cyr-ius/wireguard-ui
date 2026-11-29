@@ -28,8 +28,12 @@ def resolve_safe_path(full_path: str, frontend_dist: Path) -> Path | None:
     if not stripped or stripped in (".", ".."):
         return None
 
-    # Resolve to absolute path — collapses all '..' and symlinks.
-    candidate = (frontend_dist / stripped).resolve()
+    # Resolve to absolute path — collapses all '..' and symlinks. A path the OS
+    # cannot represent (null byte, name too long) is rejected, not a 500 error.
+    try:
+        candidate = (frontend_dist / stripped).resolve()
+    except OSError, ValueError:
+        return None
 
     # The candidate must be strictly inside frontend_dist (not equal to it).
     # is_relative_to() returns True even when candidate == frontend_dist,
@@ -39,7 +43,7 @@ def resolve_safe_path(full_path: str, frontend_dist: Path) -> Path | None:
 
     if not candidate.is_relative_to(frontend_dist):
         logger.warning(
-            "Path traversal attempt blocked: raw=%r resolved=%s",
+            "Path traversal attempt blocked: raw=%r resolved=%r",
             full_path,
             candidate,
         )
