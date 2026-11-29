@@ -15,6 +15,7 @@ import { ErrorField } from '../../core/applets/error-field.component';
 import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
 import { FormTagsField } from '../../core/applets/form-field-tags.component';
 import { ApiError } from '../../core/models/api-error.model';
+import { PagerComponent } from '../../shared/components/pager/pager.component';
 import {
   ClientCreate,
   ClientUpdate,
@@ -32,6 +33,9 @@ import {
 /** Modal display modes */
 type ModalMode = 'create' | 'edit' | null;
 
+// A multiple of 2, 3 and 4: the grid stays full whatever its column count.
+const PAGE_SIZE = 24;
+
 interface SetupChecklist {
   endpointAddress: boolean;
   serverInterface: boolean;
@@ -47,7 +51,15 @@ const EMAIL_LANGUAGES = [
 @Component({
   selector: 'app-clients',
   standalone: true,
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField, FormTagsField, RouterLink],
+  imports: [
+    FormRoot,
+    FormField,
+    FormExtraFields,
+    ErrorField,
+    FormTagsField,
+    RouterLink,
+    PagerComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './clients.component.html',
   styleUrls: ['./clients.component.css'],
@@ -64,6 +76,11 @@ export class ClientsComponent implements OnInit {
 
   // ── Data signals ──────────────────────────────────────────────────────────
   readonly clients = signal<WireGuardClient[]>([]);
+  readonly page = signal(0);
+  readonly pageSize = PAGE_SIZE;
+  /** Counts over every client, not only the page shown. */
+  readonly total = signal(0);
+  readonly enabledCount = signal(0);
   readonly loading = signal(true);
   readonly setupLoading = signal(true);
   readonly error = signal<ApiError | null>(null);
@@ -99,8 +116,6 @@ export class ClientsComponent implements OnInit {
   readonly suggestedIp = signal<string | null>(null);
 
   // ── Computed values ───────────────────────────────────────────────────────
-  readonly filteredClients = computed(() => this.clients());
-  readonly enabledCount = computed(() => this.clients().filter(c => c.enabled).length);
   readonly canCreateClients = computed(() => {
     const checklist = this.setupChecklist();
     return checklist.endpointAddress && checklist.serverInterface;
@@ -215,11 +230,18 @@ export class ClientsComponent implements OnInit {
     this.error.set(null);
 
     this.clientsService
-      .list()
+      .list(PAGE_SIZE, this.page() * PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: clients => {
-          this.clients.set(clients);
+        next: result => {
+          // The last client of the last page was deleted: show the page before.
+          if (result.items.length === 0 && this.page() > 0) {
+            this.goToPage(this.page() - 1);
+            return;
+          }
+          this.clients.set(result.items);
+          this.total.set(result.total);
+          this.enabledCount.set(result.enabled);
           this.loading.set(false);
         },
         error: err => {
@@ -227,6 +249,11 @@ export class ClientsComponent implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadClients();
   }
 
   /** Open the creation modal and pre-fill the suggested IP */

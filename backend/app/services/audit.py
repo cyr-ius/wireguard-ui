@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import timedelta
 
-from fastapi import Request
 from sqlmodel import delete, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..config import app_settings
 from ..models import AuditLog, User, utc_now
-from ..proxy import client_ip
+from ..schemas import AuditListQuery
+from .listing import contains_text, sorted_by
 
 
 async def log_event(
@@ -20,7 +21,7 @@ async def log_event(
     actor: User | str | None = None,
     target: str | None = None,
     details: str | None = None,
-    request: Request | None = None,
+    ip_address: str | None = None,
     success: bool = True,
 ) -> None:
     """Insert an audit event and commit it, then prune old/excess events.
@@ -35,7 +36,7 @@ async def log_event(
         actor_username=actor_username,
         target=target,
         details=details,
-        ip_address=client_ip(request) if request is not None else None,
+        ip_address=ip_address,
         success=success,
     )
     db.add(entry)
@@ -61,3 +62,25 @@ async def _prune(db: AsyncSession) -> None:
             await db.exec(delete(AuditLog).where(AuditLog.id.in_(oldest_ids)))  # type: ignore[union-attr]
 
     await db.commit()
+
+
+async def list_events(db: AsyncSession, query: AuditListQuery) -> tuple[Sequence[AuditLog], int]:
+    """Return a page of audit events and the count of the matching events."""
+    conditions = []
+    if query.search:
+        conditions.append(
+            contains_text(
+                [AuditLog.action, AuditLog.actor_username, AuditLog.target, AuditLog.ip_address],
+                query.search,
+            )
+        )
+    if query.action:
+        conditions.append(AuditLog.action == query.action)
+    if query.success is not None:
+        conditions.append(AuditLog.success == query.success)
+
+    total = (await db.exec(select(func.count()).select_from(AuditLog).where(*conditions))).one()
+    page = sorted_by(
+        select(AuditLog).where(*conditions), getattr(AuditLog, query.sort), query.order, AuditLog.id
+    )
+    return (await db.exec(page.offset(query.offset).limit(query.limit))).all(), total

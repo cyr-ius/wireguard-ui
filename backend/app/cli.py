@@ -15,11 +15,10 @@ from collections.abc import Sequence
 
 from sqlmodel import select
 
-from .auth import hash_password
 from .database import AsyncSessionLocal, engine
 from .models import User
 from .services.audit import log_event
-from .services.passwords import generate_password
+from .services.passwords import generate_password, hash_password
 
 EXIT_OK = 0
 EXIT_ERROR = 1

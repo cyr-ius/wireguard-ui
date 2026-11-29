@@ -22,17 +22,43 @@ import { ErrorField } from '../../core/applets/error-field.component';
 import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
 import { ApiError } from '../../core/models/api-error.model';
 import { passwordPolicy } from '../../core/validators/password-policy';
-import { Role, User, UserCreate, UserUpdate } from '../../core/models/api.models';
+import {
+  Role,
+  User,
+  USER_SORT_COLUMNS,
+  UserCreate,
+  UserSortColumn,
+  UserUpdate,
+} from '../../core/models/api.models';
 import { UsersService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PagerComponent } from '../../shared/components/pager/pager.component';
 import { PasswordPolicyComponent } from '../../shared/components/password-policy/password-policy.component';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
+import { loadSort, saveSort, SortState } from '../../shared/components/sort-header/sort-state';
 
 type ModalMode = 'create' | 'edit' | null;
+
+const PAGE_SIZE = 25;
+const SORT_KEY = 'users';
+const DEFAULT_SORT: SortState<UserSortColumn> = { column: 'username', order: 'asc' };
+// Wait for a pause in the typing before searching.
+const SEARCH_DELAY_MS = 300;
+
+type ActiveFilter = '' | 'true' | 'false';
 
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField, PasswordPolicyComponent],
+  imports: [
+    FormRoot,
+    FormField,
+    FormExtraFields,
+    ErrorField,
+    PasswordPolicyComponent,
+    PagerComponent,
+    SortHeaderComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users.component.html',
   styleUrls: ['./users.component.css'],
@@ -43,6 +69,19 @@ export class UsersComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   readonly users = signal<User[]>([]);
+  readonly page = signal(0);
+  readonly pageSize = PAGE_SIZE;
+  readonly total = signal(0);
+  readonly sort = signal(loadSort(SORT_KEY, USER_SORT_COLUMNS, DEFAULT_SORT));
+  readonly search = signal('');
+  readonly activeFilter = signal<ActiveFilter>('');
+  readonly roleFilter = signal('');
+  readonly hasFilters = computed(() =>
+    Boolean(this.search() || this.activeFilter() || this.roleFilter())
+  );
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  // Only the answer to the latest request is shown, whatever order they come back in.
+  private latestRequest = 0;
   readonly roles = signal<Role[]>([]);
   readonly loading = signal(true);
   readonly error = signal<ApiError | null>(null);
@@ -95,30 +134,88 @@ export class UsersComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => clearTimeout(this.searchTimer));
     this.loadData();
   }
 
   loadData(): void {
-    this.loading.set(true);
-    this.usersService
-      .list()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: users => {
-          this.users.set(users);
-          this.loading.set(false);
-        },
-        error: err => {
-          this.error.set((err as ApiError) ?? 'Failed to load users');
-          this.loading.set(false);
-        },
-      });
+    this.loadUsers();
     this.usersService
       .getRoles()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: roles => this.roles.set(roles),
       });
+  }
+
+  loadUsers(): void {
+    const request = ++this.latestRequest;
+    const active = this.activeFilter();
+    this.loading.set(true);
+    this.usersService
+      .list({
+        limit: PAGE_SIZE,
+        offset: this.page() * PAGE_SIZE,
+        sort: this.sort().column,
+        order: this.sort().order,
+        search: this.search().trim(),
+        active: active === '' ? undefined : active === 'true',
+        role: this.roleFilter(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: result => {
+          if (request !== this.latestRequest) return;
+          // The last user of the last page was deleted: show the page before.
+          if (result.items.length === 0 && this.page() > 0) {
+            this.goToPage(this.page() - 1);
+            return;
+          }
+          this.users.set(result.items);
+          this.total.set(result.total);
+          this.loading.set(false);
+        },
+        error: err => {
+          if (request !== this.latestRequest) return;
+          this.error.set((err as ApiError) ?? 'Failed to load users');
+          this.loading.set(false);
+        },
+      });
+  }
+
+  goToPage(page: number): void {
+    this.page.set(page);
+    this.loadUsers();
+  }
+
+  sortBy(sort: SortState): void {
+    this.sort.set(sort as SortState<UserSortColumn>);
+    saveSort(SORT_KEY, sort);
+    this.goToPage(0);
+  }
+
+  onSearch(text: string): void {
+    this.search.set(text);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.goToPage(0), SEARCH_DELAY_MS);
+  }
+
+  filterActive(value: string): void {
+    this.activeFilter.set(value as ActiveFilter);
+    this.goToPage(0);
+  }
+
+  filterRole(value: string): void {
+    this.roleFilter.set(value);
+    this.goToPage(0);
+  }
+
+  clearFilters(): void {
+    clearTimeout(this.searchTimer);
+    this.search.set('');
+    this.activeFilter.set('');
+    this.roleFilter.set('');
+    this.goToPage(0);
   }
 
   openCreateModal(): void {

@@ -8,7 +8,7 @@
     <div class="d-flex gap-2 align-items-center">
       <span class="badge-count">
         <i class="bi bi-check-circle-fill text-success me-1"></i>
-        {{ enabledCount() }} / {{ clients().length }} active
+        {{ enabledCount() }} / {{ total() }} active
       </span>
       <button
         class="btn btn-primary"
@@ -141,6 +141,13 @@
           </div>
         }
       </div>
+      <app-pager
+        [page]="page()"
+        [pageSize]="pageSize"
+        [total]="total()"
+        itemLabel="client(s)"
+        (pageChange)="goToPage($event)"
+      />
     }
   }
 

@@ -179,19 +179,23 @@ class KeyPairResponse(SQLModel):
 
 # ── WireGuard Clients ─────────────────────────────────────────────────────────
 
+# Same bound as the text columns of WireGuardClient.
+CLIENT_FIELD_MAX_LENGTH = 255
+CLIENT_ALLOWED_IPS_MAX = 64
+
 
 class ClientCreate(SQLModel):
     """WireGuard peer to create."""
 
-    name: str = Field(..., min_length=1)
-    email: EmailStr
-    allocated_ips: str
-    allowed_ips: list[str] = ["0.0.0.0/0"]
+    name: str = Field(..., min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
+    email: EmailStr = Field(..., max_length=CLIENT_FIELD_MAX_LENGTH)
+    allocated_ips: str = Field(..., max_length=CLIENT_FIELD_MAX_LENGTH)
+    allowed_ips: list[str] = Field(default=["0.0.0.0/0"], max_length=CLIENT_ALLOWED_IPS_MAX)
     use_server_dns: bool = True
     enabled: bool = True
-    preshared_key: str | None = ""
+    preshared_key: str | None = Field(default="", max_length=CLIENT_FIELD_MAX_LENGTH)
     send_email: bool = False
-    email_language: str = "en"
+    email_language: str = Field(default="en", max_length=5)
 
     @field_validator("allocated_ips")
     @classmethod
@@ -207,13 +211,13 @@ class ClientCreate(SQLModel):
 class ClientUpdate(SQLModel):
     """Partial update of a WireGuard peer."""
 
-    name: str | None = None
-    email: EmailStr | None = None
-    allocated_ips: str | None = None
-    allowed_ips: list[str] | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
+    email: EmailStr | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+    allocated_ips: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+    allowed_ips: list[str] | None = Field(default=None, max_length=CLIENT_ALLOWED_IPS_MAX)
     use_server_dns: bool | None = None
     enabled: bool | None = None
-    preshared_key: str | None = None
+    preshared_key: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
 
     @field_validator("allocated_ips")
     @classmethod
@@ -256,7 +260,7 @@ class ClientConfigResponse(SQLModel):
 class SendClientEmailRequest(SQLModel):
     """Request body for sending a client configuration email."""
 
-    language: str = Field(default="en", description="Language code: en, fr, es")
+    language: str = Field(default="en", max_length=5, description="Language code: en, fr, es")
 
 
 class SuggestIpResponse(SQLModel):
@@ -299,12 +303,13 @@ class SettingsResponse(SQLModel):
 class SmtpSettingsUpdate(SQLModel):
     """Request body for updating SMTP/email server settings."""
 
-    smtp_server: str | None = None
+    # Same bounds as the columns of SmtpSettings.
+    smtp_server: str | None = Field(default=None, max_length=255)
     smtp_port: int | None = Field(default=None, ge=1, le=65535)
-    smtp_username: str | None = None
-    smtp_password: str | None = None
-    smtp_from: str | None = None
-    smtp_from_name: str | None = None
+    smtp_username: str | None = Field(default=None, max_length=255)
+    smtp_password: str | None = Field(default=None, max_length=255)
+    smtp_from: str | None = Field(default=None, max_length=255)
+    smtp_from_name: str | None = Field(default=None, max_length=255)
     smtp_tls: bool = False
     smtp_ssl: bool = False
     smtp_verify: bool = False
@@ -407,6 +412,59 @@ class AuditLogResponse(SQLModel):
     ip_address: str | None = None
     success: bool
     model_config = {"from_attributes": True}
+
+
+# Bounds of the limit query parameter of the paginated lists.
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 500
+
+
+SortOrder = Literal["asc", "desc"]
+# Longest text accepted by the search box of a list.
+SEARCH_MAX_LENGTH = 100
+
+
+class PageQuery(SQLModel):
+    """Query parameters shared by the paginated lists."""
+
+    limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
+    offset: int = Field(default=0, ge=0)
+    search: str | None = Field(default=None, max_length=SEARCH_MAX_LENGTH)
+
+
+class UserListQuery(PageQuery):
+    """Sort and filters of the user list; ``search`` looks in names and email."""
+
+    sort: Literal["username", "email", "auth_source", "active"] = "username"
+    order: SortOrder = "asc"
+    active: bool | None = None
+    role: str | None = Field(default=None, max_length=100)
+
+
+class AuditListQuery(PageQuery):
+    """Sort and filters of the audit log; ``search`` looks in action, user, target and IP."""
+
+    sort: Literal["created_at", "action", "actor_username", "target", "ip_address", "success"] = (
+        "created_at"
+    )
+    order: SortOrder = "desc"
+    action: str | None = Field(default=None, max_length=100)
+    success: bool | None = None
+
+
+class UserPage(SQLModel):
+    """A page of users and the total count."""
+
+    items: list[UserResponse]
+    total: int
+
+
+class ClientPage(SQLModel):
+    """A page of clients, the total count and how many clients are enabled."""
+
+    items: list[ClientResponse]
+    total: int
+    enabled: int
 
 
 class AuditLogPage(SQLModel):

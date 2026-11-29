@@ -2,13 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import create_access_token, get_current_admin, set_auth_cookies
 from ..database import get_db
+from ..exceptions import AppError
 from ..models import User
-from ..proxy import is_https
+from ..proxy import client_ip, is_https
 from ..schemas import (
     OidcAuthorizeResponse,
     OidcCallbackRequest,
@@ -18,9 +19,9 @@ from ..schemas import (
     TokenResponse,
     UserResponse,
 )
+from ..services import oidc as oidc_service
 from ..services.audit import log_event
 from ..services.oidc import (
-    OIDC_DEFAULT,
     OIDC_FLOW_COOKIE,
     OIDC_FLOW_TTL,
     exchange_code,
@@ -53,30 +54,8 @@ async def update_oidc_settings(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Update OIDC settings, validating OIDC-only mode requirements."""
-    if payload.oidc_only and not payload.enabled:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OIDC-only mode requires OIDC authentication to be enabled.",
-        )
-
-    settings = await get_or_create_oidc_settings(db)
-    settings.sqlmodel_update(
-        {
-            "enabled": payload.enabled,
-            "oidc_only": payload.oidc_only,
-            "issuer": payload.issuer or "",
-            "client_id": payload.client_id or "",
-            "client_secret": payload.client_secret or "",
-            "redirect_uri": payload.redirect_uri or "",
-            "post_logout_redirect_uri": payload.post_logout_redirect_uri or "",
-            "response_type": payload.response_type,
-            "scope": payload.scope,
-        }
-    )
-    db.add(settings)
-    await db.commit()
-    await db.refresh(settings)
-    await log_event(db, "oidc_settings.updated", actor=current_admin, request=request)
+    settings = await oidc_service.update_oidc_settings(db, payload)
+    await log_event(db, "oidc_settings.updated", actor=current_admin, ip_address=client_ip(request))
     return to_oidc_response(settings)
 
 
@@ -95,7 +74,7 @@ async def get_oidc_public_config(
             discovery = await fetch_discovery_document(settings.issuer)
             authorization_endpoint = str(discovery.get("authorization_endpoint", ""))
             end_session_endpoint = str(discovery.get("end_session_endpoint", ""))
-        except HTTPException:
+        except AppError:
             pass
 
     return OidcPublicConfig(
@@ -160,7 +139,7 @@ async def oidc_callback(
     user = await exchange_code(db, body.code, flow)
     token = create_access_token({"sub": user.username})
     set_auth_cookies(response, request, token)
-    await log_event(db, "auth.login", actor=user, details="oidc", request=request)
+    await log_event(db, "auth.login", actor=user, details="oidc", ip_address=client_ip(request))
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
 
 
@@ -171,9 +150,5 @@ async def reset_oidc_settings(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Reset OIDC settings to their defaults."""
-    settings = await get_or_create_oidc_settings(db)
-    settings.sqlmodel_update(OIDC_DEFAULT)
-    db.add(settings)
-    await db.commit()
-    await db.refresh(settings)
-    await log_event(db, "oidc_settings.reset", actor=current_admin, request=request)
+    await oidc_service.reset_oidc_settings(db)
+    await log_event(db, "oidc_settings.reset", actor=current_admin, ip_address=client_ip(request))

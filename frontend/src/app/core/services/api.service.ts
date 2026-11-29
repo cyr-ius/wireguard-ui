@@ -4,8 +4,10 @@ import { map, Observable } from 'rxjs';
 import {
   AppConfigResponse,
   AppVersionResponse,
+  AuditListQuery,
   AuditLogPage,
   ClientConfig,
+  ClientPage,
   ClientCreate,
   ClientUpdate,
   GlobalSettings,
@@ -27,6 +29,8 @@ import {
   TokenResponse,
   User,
   UserCreate,
+  UserListQuery,
+  UserPage,
   UserUpdate,
   WireGuardClient,
   WireGuardServer,
@@ -42,6 +46,15 @@ export interface GithubRelease {
   name: string;
   tag_name: string;
   published_at: string;
+}
+
+/** Query parameters of a list request, without the filters left empty. */
+function listParams(query: object): Record<string, string | number | boolean> {
+  return Object.fromEntries(
+    Object.entries(query).filter(
+      ([, value]) => value !== undefined && value !== null && value !== ''
+    )
+  );
 }
 
 @Injectable({ providedIn: 'root' })
@@ -65,8 +78,8 @@ export class ApiService {
 
   // ── Clients ───────────────────────────────────────────────────────────────
 
-  getClients(): Observable<WireGuardClient[]> {
-    return this.http.get<WireGuardClient[]>('/api/clients');
+  getClients(limit: number, offset: number): Observable<ClientPage> {
+    return this.http.get<ClientPage>('/api/clients', { params: { limit, offset } });
   }
 
   createClient(data: ClientCreate): Observable<WireGuardClient> {
@@ -161,8 +174,8 @@ export class ApiService {
 
   // ── Users ─────────────────────────────────────────────────────────────────
 
-  getUsers(): Observable<User[]> {
-    return this.http.get<User[]>('/api/users');
+  getUsers(query: UserListQuery): Observable<UserPage> {
+    return this.http.get<UserPage>('/api/users', { params: listParams(query) });
   }
 
   getRoles(): Observable<Role[]> {
@@ -228,8 +241,8 @@ export class ApiService {
 
   // ── Audit log ─────────────────────────────────────────────────────────────
 
-  getAuditLog(limit: number, offset: number): Observable<AuditLogPage> {
-    return this.http.get<AuditLogPage>('/api/audit', { params: { limit, offset } });
+  getAuditLog(query: AuditListQuery): Observable<AuditLogPage> {
+    return this.http.get<AuditLogPage>('/api/audit', { params: listParams(query) });
   }
 
   // ── Personal Access Tokens ───────────────────────────────────────────────
@@ -253,8 +266,8 @@ export class ApiService {
 export class ClientsService {
   private readonly api = inject(ApiService);
 
-  list(): Observable<WireGuardClient[]> {
-    return this.api.getClients();
+  list(limit: number, offset: number): Observable<ClientPage> {
+    return this.api.getClients(limit, offset);
   }
 
   create(data: ClientCreate): Observable<WireGuardClient> {
@@ -353,8 +366,8 @@ export class SmtpService {
 export class UsersService {
   private readonly api = inject(ApiService);
 
-  list(): Observable<User[]> {
-    return this.api.getUsers();
+  list(query: UserListQuery): Observable<UserPage> {
+    return this.api.getUsers(query);
   }
 
   getRoles(): Observable<Role[]> {
@@ -408,8 +421,8 @@ export class OidcService {
 export class AuditService {
   private readonly api = inject(ApiService);
 
-  list(limit: number, offset: number): Observable<AuditLogPage> {
-    return this.api.getAuditLog(limit, offset);
+  list(query: AuditListQuery): Observable<AuditLogPage> {
+    return this.api.getAuditLog(query);
   }
 }
 

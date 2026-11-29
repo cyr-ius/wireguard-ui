@@ -41,10 +41,11 @@ import httpx
 from sqlmodel import SQLModel, select
 
 from backend.app import models  # noqa: F401  (registers the tables)
-from backend.app.auth import CSRF_COOKIE, CSRF_HEADER, hash_password
+from backend.app.auth import CSRF_COOKIE, CSRF_HEADER
 from backend.app.database import AsyncSessionLocal, engine
 from backend.app.main import app
 from backend.app.models import Role, User
+from backend.app.services.passwords import hash_password
 from backend.app.services.seed import seed_initial_data
 
 os.chdir(_INVOCATION_DIR)

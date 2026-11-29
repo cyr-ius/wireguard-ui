@@ -346,3 +346,15 @@ input:-webkit-autofill:focus {
 [data-theme='dark'] .modal-panel .form-control[readonly] {
   background: var(--panel-bg-alt) !important;
 }
+
+/* Icon of a Refresh button while its request runs. */
+.spin {
+  display: inline-block;
+  animation: wgui-spin 0.8s linear infinite;
+}
+
+@keyframes wgui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
