@@ -11,7 +11,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
-import httpx
 import jwt
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
@@ -21,6 +20,7 @@ from ..auth import SECRET_KEY
 from ..exceptions import BadRequestError, ForbiddenError, UnauthorizedError, UpstreamError
 from ..models import OidcSettings, Role, User
 from ..schemas import OidcSettingsResponse, OidcSettingsUpdate
+from . import http
 from .passwords import hash_password
 
 logger = logging.getLogger(__name__)
@@ -169,23 +169,16 @@ async def fetch_json(
     data: dict[str, str] | None = None,
     headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Execute an async HTTP request and return the parsed JSON dict."""
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.request(method, url, data=data, headers=headers or {})
-            response.raise_for_status()
-            parsed = response.json()
-    except httpx.HTTPStatusError as exc:
-        detail = exc.response.text.strip()
-        raise UpstreamError(
-            detail or f"OIDC provider returned HTTP {exc.response.status_code}."
-        ) from exc
-    except httpx.RequestError as exc:
-        raise UpstreamError(f"OIDC provider is unreachable: {exc}") from exc
+    """Send a request to the OIDC provider and return the JSON object it answers.
 
-    if not isinstance(parsed, dict):
-        raise UpstreamError("OIDC provider returned an unexpected payload.")
-    return parsed
+    The cause of a failure (status, provider error, network error) is logged; the
+    client only gets a neutral UpstreamError.
+    """
+    try:
+        return await http.fetch_json(url, method=method, data=data, headers=headers)
+    except http.FetchError as exc:
+        logger.warning("OIDC provider request %s %s failed: %s", method, url, exc)
+        raise UpstreamError("OIDC provider request failed. Check the server logs.") from exc
 
 
 async def fetch_discovery_document(issuer: str) -> dict[str, Any]:

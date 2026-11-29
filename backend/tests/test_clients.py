@@ -198,3 +198,23 @@ async def test_create_still_succeeds_when_the_email_cannot_be_sent(
 
     assert response.status_code == 201
     assert sent_emails == []
+
+
+@pytest.mark.parametrize(
+    "oversized",
+    [
+        {"name": "a" * 256},
+        {"preshared_key": "k" * 256},
+        {"allowed_ips": ["10.0.0.0/32"] * 65},
+        {"name": ""},
+    ],
+    ids=["name", "preshared key", "allowed ips", "empty name"],
+)
+async def test_values_beyond_the_bounds_are_refused(
+    api: ClientFactory, wireguard: list[str], oversized: dict[str, Any]
+) -> None:
+    admin = await _admin(api)
+    client_id = (await admin.post("/api/clients", json=CLIENT)).json()["id"]
+
+    assert (await admin.post("/api/clients", json={**CLIENT, **oversized})).status_code == 422
+    assert (await admin.patch(f"/api/clients/{client_id}", json=oversized)).status_code == 422

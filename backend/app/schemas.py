@@ -179,19 +179,23 @@ class KeyPairResponse(SQLModel):
 
 # ── WireGuard Clients ─────────────────────────────────────────────────────────
 
+# Same bound as the text columns of WireGuardClient.
+CLIENT_FIELD_MAX_LENGTH = 255
+CLIENT_ALLOWED_IPS_MAX = 64
+
 
 class ClientCreate(SQLModel):
     """WireGuard peer to create."""
 
-    name: str = Field(..., min_length=1)
-    email: EmailStr
-    allocated_ips: str
-    allowed_ips: list[str] = ["0.0.0.0/0"]
+    name: str = Field(..., min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
+    email: EmailStr = Field(..., max_length=CLIENT_FIELD_MAX_LENGTH)
+    allocated_ips: str = Field(..., max_length=CLIENT_FIELD_MAX_LENGTH)
+    allowed_ips: list[str] = Field(default=["0.0.0.0/0"], max_length=CLIENT_ALLOWED_IPS_MAX)
     use_server_dns: bool = True
     enabled: bool = True
-    preshared_key: str | None = ""
+    preshared_key: str | None = Field(default="", max_length=CLIENT_FIELD_MAX_LENGTH)
     send_email: bool = False
-    email_language: str = "en"
+    email_language: str = Field(default="en", max_length=5)
 
     @field_validator("allocated_ips")
     @classmethod
@@ -207,13 +211,13 @@ class ClientCreate(SQLModel):
 class ClientUpdate(SQLModel):
     """Partial update of a WireGuard peer."""
 
-    name: str | None = None
-    email: EmailStr | None = None
-    allocated_ips: str | None = None
-    allowed_ips: list[str] | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
+    email: EmailStr | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+    allocated_ips: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+    allowed_ips: list[str] | None = Field(default=None, max_length=CLIENT_ALLOWED_IPS_MAX)
     use_server_dns: bool | None = None
     enabled: bool | None = None
-    preshared_key: str | None = None
+    preshared_key: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
 
     @field_validator("allocated_ips")
     @classmethod
@@ -256,7 +260,7 @@ class ClientConfigResponse(SQLModel):
 class SendClientEmailRequest(SQLModel):
     """Request body for sending a client configuration email."""
 
-    language: str = Field(default="en", description="Language code: en, fr, es")
+    language: str = Field(default="en", max_length=5, description="Language code: en, fr, es")
 
 
 class SuggestIpResponse(SQLModel):

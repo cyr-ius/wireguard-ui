@@ -6,7 +6,8 @@ import httpx
 import pytest
 
 from backend.app.exceptions import UpstreamError
-from backend.app.services.github import MAX_RESPONSE_BYTES, fetch_latest_release
+from backend.app.services.github import fetch_latest_release
+from backend.app.services.http import MAX_RESPONSE_BYTES
 
 from .conftest import ClientFactory
 
