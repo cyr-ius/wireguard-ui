@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import stat
 from pathlib import Path
 
@@ -60,3 +61,51 @@ def test_secret_key_is_masked() -> None:
     settings = _settings(Path("/nonexistent"), "do-not-print-me")
 
     assert "do-not-print-me" not in repr(settings)
+
+
+ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
+
+
+def test_every_documented_variable_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    names = re.findall(r"^# ([A-Z][A-Z0-9_]+)=", ENV_EXAMPLE.read_text(), re.MULTILINE)
+    # Variables whose effect cannot be seen from a sample value.
+    sample = {"DATA_DIR": "/tmp/x", "DB_PATH": "/tmp/x.db", "SECRET_KEY_FILE": "/tmp/k"}
+    defaults = AppSettings(_env_file=None)
+
+    unread = []
+    for name in names:
+        field = next(
+            (
+                f
+                for f, info in AppSettings.model_fields.items()
+                if _reads(name, f, info)
+            ),
+            None,
+        )
+        if field is None:
+            unread.append(name)
+            continue
+        monkeypatch.setenv(name, sample.get(name, _changed(getattr(defaults, field))))
+        assert getattr(AppSettings(_env_file=None), field) != getattr(
+            defaults, field
+        ), name
+        monkeypatch.delenv(name)
+    assert names and unread == []
+
+
+def _reads(name: str, field: str, info: object) -> bool:
+    """Return True when the settings field ``field`` is read from the variable ``name``."""
+    alias = getattr(info, "validation_alias", None)
+    choices = getattr(alias, "choices", None) or ([alias] if alias else [field.upper()])
+    return name in [str(c).upper() for c in choices]
+
+
+def _changed(value: object) -> str:
+    """Return the text of a value that differs from ``value``."""
+    if isinstance(value, bool):
+        return str(not value).lower()
+    if isinstance(value, int):
+        return str(value + 1)
+    if value == "HS256":
+        return "HS512"
+    return "changed"

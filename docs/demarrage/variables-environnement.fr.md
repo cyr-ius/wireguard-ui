@@ -12,6 +12,7 @@ Toutes les variables sont lues par `AppSettings` (`backend/app/config.py`, `pyda
 | `SECRET_KEY_FILE`              | `DATA_DIR/secret_key`      | Fichier de la clé générée (droits `0600`, créé de façon atomique pour que tous les workers utilisent la même clé).                                                                                                           |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`  | `60`                       | Durée de vie des tokens JWT (minutes).                                                                                                                                                                                       |
 | `BCRYPT_ROUNDS`                | `12`                       | Coût de hachage bcrypt des mots de passe.                                                                                                                                                                                    |
+| `JWT_ALGORITHM`                | `HS256`                    | Algorithme de signature des JWT de session : `HS256`, `HS384` ou `HS512` (toute autre valeur est refusée au démarrage).                                                                                                      |
 | `RATE_LIMIT_ENABLED`           | `true`                     | Active le rate-limiting par IP sur l'API.                                                                                                                                                                                    |
 | `RATE_LIMIT_MAX_REQUESTS`      | `100`                      | Nombre max de requêtes par IP sur `/api/*` par fenêtre glissante.                                                                                                                                                            |
 | `RATE_LIMIT_WINDOW_SECONDS`    | `60`                       | Durée de la fenêtre glissante (secondes).                                                                                                                                                                                    |
@@ -41,12 +42,13 @@ Sans cette variable renseignée, deux effets de bord apparaissent derrière un r
 | ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `DB_PATH`  | `sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db` | URL de connexion SQLAlchemy async. Accepte aussi un chemin brut, une URL `sqlite:///`, ou `postgres://`/`postgresql://` (converties automatiquement vers le driver async `asyncpg`). |
 | `DATA_DIR` | `/var/lib/wireguard-ui`                                     | Répertoire de données applicatives (DB par défaut, clé secrète générée).                                                                                                             |
+| `DB_ECHO`  | `false`                                                     | Journalise chaque requête SQL (débogage uniquement : les logs contiennent alors les paramètres des requêtes).                                                                        |
 
 ## WireGuard
 
-| Variable              | Défaut | Description                                                                                                                                       |
-| --------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WIREGUARD_AUTOSTART` | `true` | Démarre automatiquement le service WireGuard au lancement de l'application (voir [lifespan](../architecture/backend.md#4-cycle-de-vie-lifespan)). |
+| Variable       | Défaut | Description                                                                                                                                       |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WG_AUTOSTART` | `true` | Démarre automatiquement le service WireGuard au lancement de l'application (voir [lifespan](../architecture/backend.md#4-cycle-de-vie-lifespan)). |
 
 ## Email
 

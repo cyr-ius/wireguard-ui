@@ -6,8 +6,9 @@ import secrets
 import time
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -40,7 +41,8 @@ class AppSettings(BaseSettings):
     db_echo: bool = False
     # Empty → SQLite database in DATA_DIR (filled in by _default_db_path).
     db_path: str = ""
-    jwt_algorithm: str = "HS256"
+    # Symmetric algorithms only: the key is SECRET_KEY ("none" is never accepted).
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     log_level: str = "INFO"
     mail_from: str = "no-reply@wg.ui"
     mail_name: str = "WireGuardUI"
@@ -60,7 +62,13 @@ class AppSettings(BaseSettings):
         default=60, validation_alias="RATE_LIMIT_WINDOW_SECONDS"
     )
     rate_limit_max: int = Field(default=100, validation_alias="RATE_LIMIT_MAX_REQUESTS")
-    rate_limit_auth_max: int = 5
+    # RATE_LIMIT_AUTH_MAX is the name read by earlier releases.
+    rate_limit_auth_max: int = Field(
+        default=5,
+        validation_alias=AliasChoices(
+            "RATE_LIMIT_AUTH_MAX_REQUESTS", "RATE_LIMIT_AUTH_MAX"
+        ),
+    )
 
     # Audit log retention: events beyond either bound are pruned after each write.
     audit_max_events: int = 10000

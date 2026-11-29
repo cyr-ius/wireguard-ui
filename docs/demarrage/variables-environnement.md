@@ -12,6 +12,7 @@ All variables are read by `AppSettings` (`backend/app/config.py`, `pydantic-sett
 | `SECRET_KEY_FILE`              | `DATA_DIR/secret_key`       | File holding the generated key (mode `0600`, created atomically so that every worker uses the same key).                                                                                                  |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`  | `60`                        | Lifetime of JWT tokens (minutes).                                                                                                                                                                         |
 | `BCRYPT_ROUNDS`                | `12`                        | bcrypt hashing cost for passwords.                                                                                                                                                                        |
+| `JWT_ALGORITHM`                | `HS256`                     | Signing algorithm of session JWTs: `HS256`, `HS384` or `HS512` (any other value is refused at startup).                                                                                                   |
 | `RATE_LIMIT_ENABLED`           | `true`                      | Enables per-IP rate limiting on the API.                                                                                                                                                                  |
 | `RATE_LIMIT_MAX_REQUESTS`      | `100`                       | Max number of requests per IP on `/api/*` within a sliding window.                                                                                                                                        |
 | `RATE_LIMIT_WINDOW_SECONDS`    | `60`                        | Duration of the sliding window (seconds).                                                                                                                                                                 |
@@ -41,12 +42,13 @@ Without this variable set, two side effects appear behind a TLS reverse proxy:
 | ---------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DB_PATH`  | `sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db` | Async SQLAlchemy connection URL. Also accepts a raw path, a `sqlite:///` URL, or `postgres://`/`postgresql://` (automatically converted to the async `asyncpg` driver). |
 | `DATA_DIR` | `/var/lib/wireguard-ui`                                     | Application data directory (default DB, generated secret key).                                                                                                          |
+| `DB_ECHO`  | `false`                                                     | Logs every SQL statement (debugging only: the logs then contain query parameters).                                                                                      |
 
 ## WireGuard
 
-| Variable              | Default | Description                                                                                                                                 |
-| --------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WIREGUARD_AUTOSTART` | `true`  | Automatically starts the WireGuard service when the application launches (see [lifespan](../architecture/backend.md#4-lifecycle-lifespan)). |
+| Variable       | Default | Description                                                                                                                                 |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WG_AUTOSTART` | `true`  | Automatically starts the WireGuard service when the application launches (see [lifespan](../architecture/backend.md#4-lifecycle-lifespan)). |
 
 ## Email
 
