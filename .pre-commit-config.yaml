@@ -22,7 +22,7 @@ repos:
 
   # ── Python: Ruff (formatter + linter + import sort) ──────────────────────────────────
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.5 # same version as backend/uv.lock
+    rev: v0.17.6 # same version as backend/uv.lock
     hooks:
       - id: ruff-check
         args: [--fix]
