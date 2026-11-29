@@ -23,19 +23,18 @@ export class OidcCallbackComponent implements OnInit {
   ngOnInit(): void {
     const code = this.route.snapshot.queryParamMap.get("code");
     const state = this.route.snapshot.queryParamMap.get("state");
-    const expectedState = sessionStorage.getItem("oidc_state");
-    sessionStorage.removeItem("oidc_state");
 
     if (!code) {
       this.error.set({ code: "oidc", message: "Missing authorization code." } as ApiError);
       return;
     }
-    if (!state || !expectedState || state !== expectedState) {
+    // The backend checks the state against its HttpOnly flow cookie.
+    if (!state) {
       this.error.set({ code: "oidc", message: "Invalid OIDC state." } as ApiError);
       return;
     }
 
-    this.oidc.callback(code).subscribe({
+    this.oidc.callback(code, state).subscribe({
       next: (response) => {
         this.auth.loginWithTokenResponse(response);
         this.router.navigate(["/"]);

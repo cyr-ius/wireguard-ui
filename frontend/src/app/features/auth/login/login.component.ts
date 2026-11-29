@@ -95,17 +95,18 @@ export class LoginComponent implements OnInit {
     }
 
     this.isOidcLoading.set(true);
-    const state = crypto.randomUUID();
-    sessionStorage.setItem("oidc_state", state);
-
-    const params = new URLSearchParams({
-      response_type: config.response_type || "code",
-      client_id: config.client_id,
-      redirect_uri: config.redirect_uri,
-      scope: config.scope || "openid profile email",
-      state,
+    this.error.set(null);
+    // The backend builds the URL and keeps state, nonce and PKCE verifier in an
+    // HttpOnly cookie, checked when the IdP redirects back to the callback.
+    this.oidc.authorize().subscribe({
+      next: ({ authorization_url }) => {
+        window.location.href = authorization_url;
+      },
+      error: (err) => {
+        this.error.set(err as ApiError);
+        this.isOidcLoading.set(false);
+      },
     });
-    window.location.href = `${config.authorization_endpoint}?${params.toString()}`;
   }
 
   changeThemeMode(value: string): void {

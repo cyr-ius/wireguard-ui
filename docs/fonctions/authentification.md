@@ -64,17 +64,18 @@ The counter is **in-memory**, suited to the single-worker deployment of the prov
 _Authorization code_ flow, implemented in `services/oidc.py`:
 
 1. The frontend fetches the public config (`GET /api/oidc/config`), which includes the `authorization`/`end_session` endpoints resolved via the **discovery document** (`{issuer}/.well-known/openid-configuration`).
-2. The user is redirected to the IdP, and returns to `/auth/callback?code=...`.
-3. `POST /api/oidc/callback` → `exchange_code()`:
-   - Exchanges the `code` for a set of tokens at the `token_endpoint` (client authentication method negotiated automatically: `client_secret_basic`, `client_secret_post`, or `none`, based on `token_endpoint_auth_methods_supported`).
-   - Retrieves identity claims either via the **userinfo endpoint** (if available), or by **cryptographically verifying** the `id_token` (JWKS key chosen by `kid`, audience, issuer, expiry, asymmetric algorithms only: RS/PS/ES — HS* and `none` are refused) via `verify_id_token()`, with PyJWT.
-4. `find_or_create_user()` provisions the user:
+2. `POST /api/oidc/authorize` (`start_authorization()`) generates the `state`, the `nonce` and the PKCE `code_verifier` **server-side**, stores them in a signed `HttpOnly` cookie (`oidc_flow`, path `/api/oidc`, 10 minutes) and returns the authorization URL (`response_type=code`, `code_challenge` with `S256`). The flow is not configurable.
+3. The user is redirected to the IdP, and returns to `/auth/callback?code=...&state=...`.
+4. `POST /api/oidc/callback` (`code` + `state`) → `read_flow()` refuses (`400`) a missing, expired or forged flow cookie or a different `state` (login CSRF, code injection), then `exchange_code()`:
+   - Exchanges the `code` and the `code_verifier` for a set of tokens at the `token_endpoint` (client authentication method negotiated automatically: `client_secret_basic`, `client_secret_post`, or `none`, based on `token_endpoint_auth_methods_supported`).
+   - Retrieves identity claims either via the **userinfo endpoint** (if available), or by **cryptographically verifying** the `id_token` (JWKS key chosen by `kid`, audience, issuer, expiry, asymmetric algorithms only: RS/PS/ES — HS* and `none` are refused) via `verify_id_token()`, with PyJWT; the `nonce` must match the one of the flow.
+5. `find_or_create_user()` provisions the user:
    - An OIDC account is identified by the **(issuer, `sub`)** pair only (`oidc_issuer`, `oidc_subject` columns), never by username or email, which many IdPs let users change.
    - **Legacy accounts** (created before this binding) are bound to their `sub` once, at their first login, only if the IdP asserts `email_verified=true` and the email matches. Without a verified email, the user gets a new account (with a suffixed username) or a `403` if the email is already taken: an administrator then has to move the roles by hand.
    - **Anti-spoofing**: `account_conflict()` refuses (`403`) to provision an OIDC identity whose email matches any existing account, or whose username matches a **local** account — prevents a compromised or misconfigured IdP from taking over the local admin account.
    - Otherwise, creates a new `auth_source="oidc"` user with the default `user` role, an unusable random local password (hashed `uuid4().hex`), and a unique username (`generate_unique_username`).
    - On every subsequent login, `sync_oidc_user()` resynchronizes `first_name`/`last_name`/`email` from the claims (the email is only updated if it's free, so as not to violate the uniqueness constraint).
-5. A standard application JWT is then issued exactly as for a local login.
+6. A standard application JWT is then issued exactly as for a local login.
 
 **OIDC-only mode** (`OidcSettings.oidc_only=True`): completely disables `/api/auth/login` and `/api/auth/token` (`local_login_allowed()` returns `False`). Cannot be enabled without `enabled=True` also being set (checked API-side).
 

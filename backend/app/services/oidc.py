@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import logging
+import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 import jwt
@@ -14,7 +18,7 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import hash_password
+from ..auth import SECRET_KEY, hash_password
 from ..models import OidcSettings, Role, User
 from ..schemas import OidcSettingsResponse
 
@@ -34,6 +38,12 @@ OIDC_DEFAULT: dict[str, Any] = {
     "response_type": "code",
     "scope": "openid profile email",
 }
+
+# Short-lived, signed, HttpOnly cookie carrying the state, nonce and PKCE
+# code_verifier between /authorize and /callback (never exposed to scripts).
+OIDC_FLOW_COOKIE = "oidc_flow"
+OIDC_FLOW_TTL = timedelta(minutes=10)
+_OIDC_FLOW_PURPOSE = "oidc_flow"
 
 # id_tokens are verified against the provider's public JWKS keys, so only
 # asymmetric algorithms are acceptable: HMAC (HS*) or "none" would let a token
@@ -62,7 +72,7 @@ def discovery_url(issuer: str) -> str:
 
 
 def build_token_request(
-    discovery: dict[str, Any], settings: OidcSettings, code: str
+    discovery: dict[str, Any], settings: OidcSettings, code: str, code_verifier: str
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Build token endpoint form data and headers for authorization code exchange."""
     client_id = settings.client_id.strip()
@@ -79,6 +89,7 @@ def build_token_request(
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": redirect_uri,
+        "code_verifier": code_verifier,
     }
     headers: dict[str, str] = {}
 
@@ -221,7 +232,7 @@ def id_token_algorithms(discovery: dict[str, Any]) -> list[str]:
 
 
 async def verify_id_token(
-    discovery: dict[str, Any], settings: OidcSettings, id_token: str
+    discovery: dict[str, Any], settings: OidcSettings, id_token: str, nonce: str
 ) -> dict[str, Any]:
     """Verify an OIDC id_token's signature and standard claims, returning them.
 
@@ -247,6 +258,11 @@ async def verify_id_token(
             issuer=expected_issuer(discovery, settings),
             options={"require": ["exp", "iss", "aud", "sub"]},
         )
+        token_nonce = claims.get("nonce")
+        if not isinstance(token_nonce, str) or not secrets.compare_digest(
+            token_nonce, nonce
+        ):
+            raise jwt.InvalidTokenError("nonce mismatch")
         return claims
     except (jwt.PyJWTError, KeyError, ValueError) as exc:
         raise HTTPException(
@@ -479,8 +495,94 @@ async def find_or_create_user(
     return result.one()
 
 
-async def exchange_code(db: AsyncSession, code: str) -> User:
-    """Full OIDC authorization code flow: return the authenticated User."""
+def pkce_challenge(code_verifier: str) -> str:
+    """Return the S256 PKCE code_challenge of a code_verifier (RFC 7636)."""
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+async def start_authorization(db: AsyncSession) -> tuple[str, str]:
+    """Return (authorization_url, flow_token) for a new authorization code flow.
+
+    The state, nonce and PKCE code_verifier are generated here, server-side, and
+    kept in the signed flow token that the router stores in an HttpOnly cookie.
+    The flow is not configurable: response_type is always ``code``, with S256.
+    """
+    settings = await get_or_create_oidc_settings(db)
+    if not settings.enabled:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OIDC authentication is disabled.",
+        )
+    discovery = await fetch_discovery_document(settings.issuer)
+    endpoint = str(discovery.get("authorization_endpoint", "")).strip()
+    if not endpoint:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="OIDC discovery document does not include an authorization endpoint.",
+        )
+
+    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(32)
+    code_verifier = secrets.token_urlsafe(64)  # 86 chars, within RFC 7636's 43-128
+    params = {
+        "response_type": "code",
+        "client_id": settings.client_id.strip(),
+        "redirect_uri": settings.redirect_uri,
+        "scope": settings.scope or "openid profile email",
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": pkce_challenge(code_verifier),
+        "code_challenge_method": "S256",
+    }
+    separator = "&" if "?" in endpoint else "?"
+    flow_token = jwt.encode(
+        {
+            "purpose": _OIDC_FLOW_PURPOSE,
+            "state": state,
+            "nonce": nonce,
+            "code_verifier": code_verifier,
+            "exp": datetime.now(UTC) + OIDC_FLOW_TTL,
+        },
+        SECRET_KEY,
+        algorithm="HS256",
+    )
+    return f"{endpoint}{separator}{urlencode(params)}", flow_token
+
+
+def read_flow(flow_token: str | None, state: str) -> dict[str, str]:
+    """Return the flow (nonce, code_verifier) matching ``state``, or raise 400.
+
+    Rejects a missing, expired, forged or foreign flow cookie and a state that
+    differs from the one generated for this browser (login CSRF, code injection).
+    """
+    invalid = HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="OIDC login session is missing, expired or invalid. Please sign in again.",
+    )
+    if not flow_token:
+        raise invalid
+    try:
+        flow = jwt.decode(
+            flow_token, SECRET_KEY, algorithms=["HS256"], options={"require": ["exp"]}
+        )
+    except jwt.InvalidTokenError as exc:
+        raise invalid from exc
+    fields = ("state", "nonce", "code_verifier")
+    if flow.get("purpose") != _OIDC_FLOW_PURPOSE or not all(
+        isinstance(flow.get(f), str) for f in fields
+    ):
+        raise invalid
+    if not secrets.compare_digest(flow["state"], state):
+        raise invalid
+    return {"nonce": flow["nonce"], "code_verifier": flow["code_verifier"]}
+
+
+async def exchange_code(db: AsyncSession, code: str, flow: dict[str, str]) -> User:
+    """Full OIDC authorization code flow: return the authenticated User.
+
+    ``flow`` is the verified output of :func:`read_flow` (nonce, code_verifier).
+    """
     settings = await get_or_create_oidc_settings(db)
     if not settings.enabled:
         raise HTTPException(
@@ -496,7 +598,9 @@ async def exchange_code(db: AsyncSession, code: str) -> User:
             detail="OIDC discovery document does not include a token endpoint.",
         )
 
-    token_data, token_headers = build_token_request(discovery, settings, code)
+    token_data, token_headers = build_token_request(
+        discovery, settings, code, flow["code_verifier"]
+    )
     token_response = await fetch_json(
         token_endpoint, method="POST", data=token_data, headers=token_headers
     )
@@ -509,7 +613,9 @@ async def exchange_code(db: AsyncSession, code: str) -> User:
             userinfo_endpoint, headers={"Authorization": f"Bearer {access_token}"}
         )
     elif isinstance(token_response.get("id_token"), str):
-        claims = await verify_id_token(discovery, settings, token_response["id_token"])
+        claims = await verify_id_token(
+            discovery, settings, token_response["id_token"], flow["nonce"]
+        )
 
     if not claims:
         raise HTTPException(

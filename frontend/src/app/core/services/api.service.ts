@@ -11,6 +11,7 @@ import {
   GlobalSettings,
   KeyPair,
   OidcAdminSettings,
+  OidcAuthorizeResponse,
   OidcPublicConfig,
   Pat,
   PatCreate,
@@ -213,8 +214,12 @@ export class ApiService {
     return this.http.get<OidcPublicConfig>("/api/oidc/config");
   }
 
-  oidcCallback(code: string): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>("/api/oidc/callback", { code });
+  oidcAuthorize(): Observable<OidcAuthorizeResponse> {
+    return this.http.post<OidcAuthorizeResponse>("/api/oidc/authorize", {});
+  }
+
+  oidcCallback(code: string, state: string): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>("/api/oidc/callback", { code, state });
   }
 
   resetOidcSettings(): Observable<void> {
@@ -391,8 +396,13 @@ export class OidcService {
     return this.api.getOidcPublicConfig();
   }
 
-  callback(code: string): Observable<TokenResponse> {
-    return this.api.oidcCallback(code);
+  /** Ask the backend for the IdP URL; it keeps state, nonce and PKCE verifier. */
+  authorize(): Observable<OidcAuthorizeResponse> {
+    return this.api.oidcAuthorize();
+  }
+
+  callback(code: string, state: string): Observable<TokenResponse> {
+    return this.api.oidcCallback(code, state);
   }
 
   resetAdminSettings(): Observable<void> {

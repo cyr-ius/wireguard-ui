@@ -210,6 +210,9 @@ Never weaken these rules; a change that touches them must keep them true.
   the username of a local account, is refused with `403`.
 - OIDC `id_token`s are verified with asymmetric algorithms only (RS*, PS*, ES*), never
   the list advertised by the provider as-is; HS* and `none` are refused.
+- The OIDC flow is authorization code with PKCE (S256): `state`, `nonce` and
+  `code_verifier` are generated and checked server-side (signed `HttpOnly`
+  `oidc_flow` cookie), never trusted from the browser.
 - Every management route (clients, server, users, settings, SMTP, OIDC, audit)
   requires the `admin` role; the last active administrator cannot be deleted,
   deactivated or demoted.

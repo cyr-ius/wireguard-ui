@@ -325,7 +325,12 @@ class OidcPublicConfig(SQLModel):
 
 
 class OidcCallbackRequest(SQLModel):
-    code: str = Field(..., min_length=1)
+    code: str = Field(..., min_length=1, max_length=4096)
+    state: str = Field(..., min_length=1, max_length=256)
+
+
+class OidcAuthorizeResponse(SQLModel):
+    authorization_url: str
 
 
 # ── Audit log ─────────────────────────────────────────────────────────────────

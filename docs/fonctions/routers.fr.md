@@ -64,13 +64,14 @@ Réglages globaux du VPN (`GlobalSettings`, ligne unique) : adresse d'`endpoint`
 
 ## `oidc.py` — `/api/oidc`
 
-| Méthode  | Route       | Accès  | Description                                                                                                                       |
-| -------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/settings` | Admin  | Réglages OIDC complets (dont `client_secret`).                                                                                    |
-| `PUT`    | `/settings` | Admin  | Met à jour les réglages ; refuse `oidc_only=true` si `enabled=false`.                                                             |
-| `GET`    | `/config`   | Public | Config OIDC publique (sans secret), enrichie des endpoints `authorization`/`end_session` via la _discovery document_ de l'issuer. |
-| `POST`   | `/callback` | Public | Échange le `code` d'autorisation contre un JWT applicatif (voir [`services/oidc.py`](services.md#oidcpy)).                        |
-| `DELETE` | `/reset`    | Admin  | Réinitialise les réglages OIDC.                                                                                                   |
+| Méthode  | Route        | Accès  | Description                                                                                                                                                       |
+| -------- | ------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/settings`  | Admin  | Réglages OIDC complets (dont `client_secret`).                                                                                                                    |
+| `PUT`    | `/settings`  | Admin  | Met à jour les réglages ; refuse `oidc_only=true` si `enabled=false`.                                                                                             |
+| `GET`    | `/config`    | Public | Config OIDC publique (sans secret), enrichie des endpoints `authorization`/`end_session` via la _discovery document_ de l'issuer.                                 |
+| `POST`   | `/authorize` | Public | Démarre une connexion : renvoie l'URL d'autorisation de l'IdP et pose le cookie `oidc_flow` (`state`, `nonce`, `code_verifier` PKCE).                             |
+| `POST`   | `/callback`  | Public | Échange le `code` d'autorisation (avec son `state`, vérifié avec le cookie `oidc_flow`) contre un JWT applicatif (voir [`services/oidc.py`](services.md#oidcpy)). |
+| `DELETE` | `/reset`     | Admin  | Réinitialise les réglages OIDC.                                                                                                                                   |
 
 ## `users.py` — `/api/users` (admin)
 
@@ -121,7 +122,7 @@ Seul router accessible aux utilisateurs non-admin en dehors de `profile`/`about`
 flowchart LR
     subgraph Public
         A1["/api/auth/login, /token"]
-        A2["/api/oidc/config, /callback"]
+        A2["/api/oidc/config, /authorize, /callback"]
     end
     subgraph Authentifie["Tout utilisateur connecté"]
         B1["/api/auth/me, /logout"]

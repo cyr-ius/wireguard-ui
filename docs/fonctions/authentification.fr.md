@@ -64,17 +64,18 @@ Le compteur est **en mémoire**, adapté au déploiement mono-worker de l'image 
 Flux _authorization code_, implémenté dans `services/oidc.py` :
 
 1. Le frontend récupère la config publique (`GET /api/oidc/config`), qui inclut les endpoints `authorization`/`end_session` résolus via le **document de découverte** (`{issuer}/.well-known/openid-configuration`).
-2. L'utilisateur est redirigé vers l'IdP, revient sur `/auth/callback?code=...`.
-3. `POST /api/oidc/callback` → `exchange_code()` :
-   - Échange le `code` contre un jeu de tokens à l'endpoint `token_endpoint` (méthode d'authentification client négociée automatiquement : `client_secret_basic`, `client_secret_post`, ou `none`, selon `token_endpoint_auth_methods_supported`).
-   - Récupère les claims d'identité soit via l'**endpoint userinfo** (si disponible), soit en **vérifiant cryptographiquement** l'`id_token` (clé JWKS choisie par `kid`, audience, issuer, expiration, algorithmes asymétriques uniquement : RS/PS/ES — HS* et `none` sont refusés) via `verify_id_token()`, avec PyJWT.
-4. `find_or_create_user()` provisionne l'utilisateur :
+2. `POST /api/oidc/authorize` (`start_authorization()`) génère **côté serveur** le `state`, le `nonce` et le `code_verifier` PKCE, les conserve dans un cookie `HttpOnly` signé (`oidc_flow`, chemin `/api/oidc`, 10 minutes) et renvoie l'URL d'autorisation (`response_type=code`, `code_challenge` en `S256`). Le flux n'est pas configurable.
+3. L'utilisateur est redirigé vers l'IdP, revient sur `/auth/callback?code=...&state=...`.
+4. `POST /api/oidc/callback` (`code` + `state`) → `read_flow()` refuse (`400`) un cookie de flux absent, expiré ou falsifié, ou un `state` différent (login CSRF, injection de code), puis `exchange_code()` :
+   - Échange le `code` et le `code_verifier` contre un jeu de tokens à l'endpoint `token_endpoint` (méthode d'authentification client négociée automatiquement : `client_secret_basic`, `client_secret_post`, ou `none`, selon `token_endpoint_auth_methods_supported`).
+   - Récupère les claims d'identité soit via l'**endpoint userinfo** (si disponible), soit en **vérifiant cryptographiquement** l'`id_token` (clé JWKS choisie par `kid`, audience, issuer, expiration, algorithmes asymétriques uniquement : RS/PS/ES — HS* et `none` sont refusés) via `verify_id_token()`, avec PyJWT ; le `nonce` doit correspondre à celui du flux.
+5. `find_or_create_user()` provisionne l'utilisateur :
    - Un compte OIDC est identifié uniquement par le couple **(issuer, `sub`)** (colonnes `oidc_issuer`, `oidc_subject`), jamais par le username ou l'email, que beaucoup d'IdP laissent modifier par l'utilisateur.
    - Les **comptes existants** (créés avant ce rattachement) sont liés à leur `sub` une seule fois, à leur première connexion, et seulement si l'IdP déclare `email_verified=true` et que l'email correspond. Sans email vérifié, l'utilisateur obtient un nouveau compte (username suffixé) ou un `403` si l'email est déjà pris : un administrateur doit alors reporter les rôles à la main.
    - **Anti-usurpation** : `account_conflict()` refuse (`403`) de provisionner une identité OIDC dont l'email correspond à un compte existant, ou dont le username correspond à un compte **local** — empêche un IdP compromis ou mal configuré de prendre le contrôle du compte admin local.
    - À défaut, crée un nouvel utilisateur `auth_source="oidc"` avec le rôle `user` par défaut, un mot de passe local aléatoire inutilisable (`uuid4().hex` haché), et un username unique (`generate_unique_username`).
    - À chaque connexion suivante, `sync_oidc_user()` resynchronise `first_name`/`last_name`/`email` depuis les claims (l'email n'est mis à jour que s'il est libre, pour ne pas violer la contrainte d'unicité).
-5. Un JWT applicatif standard est émis ensuite exactement comme pour une connexion locale.
+6. Un JWT applicatif standard est émis ensuite exactement comme pour une connexion locale.
 
 **Mode OIDC-only** (`OidcSettings.oidc_only=True`) : désactive complètement `/api/auth/login` et `/api/auth/token` (`local_login_allowed()` renvoie `False`). Impossible à activer sans que `enabled=True` également (vérifié côté API).
 

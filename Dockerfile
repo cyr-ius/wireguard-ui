@@ -4,8 +4,8 @@ FROM node:22-alpine AS frontend-builder
 WORKDIR /build/frontend
 
 # Install dependencies
-COPY frontend/package.json ./
-RUN npm install
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
 # Copy source and build
 COPY frontend/ ./

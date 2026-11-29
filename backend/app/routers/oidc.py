@@ -6,7 +6,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from ..auth import create_access_token, get_current_admin, set_auth_cookies
 from ..database import get_db
 from ..models import User
+from ..proxy import is_https
 from ..schemas import (
+    OidcAuthorizeResponse,
     OidcCallbackRequest,
     OidcPublicConfig,
     OidcSettingsResponse,
@@ -17,11 +19,18 @@ from ..schemas import (
 from ..services.audit import log_event
 from ..services.oidc import (
     OIDC_DEFAULT,
+    OIDC_FLOW_COOKIE,
+    OIDC_FLOW_TTL,
     exchange_code,
     fetch_discovery_document,
     get_or_create_oidc_settings,
+    read_flow,
+    start_authorization,
     to_oidc_response,
 )
+
+# The flow cookie is only ever needed by the callback.
+_FLOW_COOKIE_PATH = "/api/oidc"
 
 router = APIRouter()
 
@@ -101,6 +110,30 @@ async def get_oidc_public_config(
     )
 
 
+@router.post("/authorize", response_model=OidcAuthorizeResponse)
+async def oidc_authorize(
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> OidcAuthorizeResponse:
+    """Start a login: return the IdP authorization URL (state, nonce, PKCE S256).
+
+    The matching state, nonce and code_verifier are kept in a signed HttpOnly
+    cookie scoped to /api/oidc, checked and cleared by the callback.
+    """
+    authorization_url, flow_token = await start_authorization(db)
+    response.set_cookie(
+        OIDC_FLOW_COOKIE,
+        flow_token,
+        max_age=int(OIDC_FLOW_TTL.total_seconds()),
+        httponly=True,
+        secure=is_https(request),
+        samesite="lax",
+        path=_FLOW_COOKIE_PATH,
+    )
+    return OidcAuthorizeResponse(authorization_url=authorization_url)
+
+
 @router.post("/callback", response_model=TokenResponse)
 async def oidc_callback(
     body: OidcCallbackRequest,
@@ -108,8 +141,21 @@ async def oidc_callback(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
-    """Exchange an OIDC authorization code for an application JWT and session cookie."""
-    user = await exchange_code(db, body.code)
+    """Exchange an OIDC authorization code for an application JWT and session cookie.
+
+    Requires the state issued by /authorize to this browser (flow cookie). The
+    cookie is cleared on success and otherwise expires after OIDC_FLOW_TTL; the
+    IdP's authorization code is single-use anyway.
+    """
+    flow = read_flow(request.cookies.get(OIDC_FLOW_COOKIE), body.state)
+    response.delete_cookie(
+        OIDC_FLOW_COOKIE,
+        path=_FLOW_COOKIE_PATH,
+        httponly=True,
+        secure=is_https(request),
+        samesite="lax",
+    )
+    user = await exchange_code(db, body.code, flow)
     token = create_access_token({"sub": user.username})
     set_auth_cookies(response, request, token)
     await log_event(db, "auth.login", actor=user, details="oidc", request=request)

@@ -205,6 +205,10 @@ export interface OidcAdminSettings {
   scope: string;
 }
 
+export interface OidcAuthorizeResponse {
+  authorization_url: string;
+}
+
 export interface OidcPublicConfig {
   enabled: boolean;
   oidc_only: boolean;
