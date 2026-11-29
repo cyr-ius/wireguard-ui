@@ -17,10 +17,11 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import SECRET_KEY, hash_password
+from ..auth import SECRET_KEY
 from ..exceptions import BadRequestError, ForbiddenError, UnauthorizedError, UpstreamError
 from ..models import OidcSettings, Role, User
-from ..schemas import OidcSettingsResponse
+from ..schemas import OidcSettingsResponse, OidcSettingsUpdate
+from .passwords import hash_password
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +268,40 @@ async def get_or_create_oidc_settings(db: AsyncSession) -> OidcSettings:
         db.add(settings)
         await db.commit()
         await db.refresh(settings)
+    return settings
+
+
+async def update_oidc_settings(db: AsyncSession, payload: OidcSettingsUpdate) -> OidcSettings:
+    """Save the OIDC provider settings; OIDC-only mode needs OIDC to be enabled."""
+    if payload.oidc_only and not payload.enabled:
+        raise BadRequestError("OIDC-only mode requires OIDC authentication to be enabled.")
+    settings = await get_or_create_oidc_settings(db)
+    settings.sqlmodel_update(
+        {
+            "enabled": payload.enabled,
+            "oidc_only": payload.oidc_only,
+            "issuer": payload.issuer or "",
+            "client_id": payload.client_id or "",
+            "client_secret": payload.client_secret or "",
+            "redirect_uri": payload.redirect_uri or "",
+            "post_logout_redirect_uri": payload.post_logout_redirect_uri or "",
+            "response_type": payload.response_type,
+            "scope": payload.scope,
+        }
+    )
+    db.add(settings)
+    await db.commit()
+    await db.refresh(settings)
+    return settings
+
+
+async def reset_oidc_settings(db: AsyncSession) -> OidcSettings:
+    """Put the OIDC settings back to their defaults."""
+    settings = await get_or_create_oidc_settings(db)
+    settings.sqlmodel_update(OIDC_DEFAULT)
+    db.add(settings)
+    await db.commit()
+    await db.refresh(settings)
     return settings
 
 

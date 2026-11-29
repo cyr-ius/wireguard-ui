@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import secrets
 import string
+
+import bcrypt
+
+from ..config import app_settings
 
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 256
@@ -47,3 +53,28 @@ def generate_password() -> str:
         password = "".join(secrets.choice(_GENERATED_ALPHABET) for _ in range(_GENERATED_LENGTH))
         if not password_policy_errors(password):
             return password
+
+
+def _bcrypt_input(password: str) -> bytes:
+    """SHA-256 + base64 encode password to avoid bcrypt 72-byte truncation."""
+    digest = hashlib.sha256(password.encode("utf-8")).digest()
+    return base64.b64encode(digest)
+
+
+def hash_password(password: str) -> str:
+    """Return bcrypt hash of plain password."""
+    return bcrypt.hashpw(
+        _bcrypt_input(password),
+        bcrypt.gensalt(rounds=app_settings.bcrypt_rounds),
+    ).decode("utf-8")
+
+
+def verify_password(plain: str, hashed: str) -> bool:
+    """Return True if plain matches hashed; supports legacy raw-bcrypt hashes."""
+    encoded_hash = hashed.encode("utf-8")
+    try:
+        if bcrypt.checkpw(_bcrypt_input(plain), encoded_hash):
+            return True
+        return bcrypt.checkpw(plain.encode("utf-8"), encoded_hash)
+    except ValueError:
+        return False

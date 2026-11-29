@@ -11,9 +11,7 @@ from ..auth import (
     create_access_token,
     get_current_user,
     get_current_user_optional,
-    hash_password,
     set_auth_cookies,
-    verify_password,
 )
 from ..config import app_settings
 from ..database import get_db
@@ -27,6 +25,7 @@ from ..schemas import (
     TokenResponse,
     UserResponse,
 )
+from ..services import auth as auth_service
 from ..services.audit import log_event
 from ..services.auth import authenticate_user, local_login_allowed
 
@@ -126,28 +125,5 @@ async def change_password(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Change the current user's password after verifying the old one."""
-    if current_user.auth_source != "local":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password change is not available for externally managed accounts",
-        )
-    if not verify_password(body.current_password, str(current_user.hashed_password)):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Current password is incorrect",
-        )
-    # Otherwise a forced change could be skipped by typing the same password.
-    if verify_password(body.new_password, str(current_user.hashed_password)):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="The new password must differ from the current one",
-        )
-    current_user.sqlmodel_update(
-        {
-            "hashed_password": hash_password(body.new_password),
-            "must_change_password": False,
-        }
-    )
-    db.add(current_user)
-    await db.commit()
+    await auth_service.change_password(db, current_user, body.current_password, body.new_password)
     await log_event(db, "auth.password_changed", actor=current_user, ip_address=client_ip(request))

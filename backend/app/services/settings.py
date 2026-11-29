@@ -25,3 +25,18 @@ async def get_or_create_settings(db: AsyncSession) -> GlobalSettings:
         await db.commit()
         await db.refresh(settings)
     return settings
+
+
+async def update_settings(db: AsyncSession, values: dict) -> GlobalSettings:
+    """Apply ``values`` to the global settings and return them."""
+    settings = await get_or_create_settings(db)
+    settings.sqlmodel_update(values)
+    db.add(settings)
+    await db.commit()
+    await db.refresh(settings)
+    return settings
+
+
+async def reset_settings(db: AsyncSession) -> GlobalSettings:
+    """Put the global network settings back to their defaults."""
+    return await update_settings(db, SETTINGS_DEFAULTS)

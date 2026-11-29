@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import timedelta
 
 from sqlmodel import delete, func, select
@@ -59,3 +60,22 @@ async def _prune(db: AsyncSession) -> None:
             await db.exec(delete(AuditLog).where(AuditLog.id.in_(oldest_ids)))  # type: ignore[union-attr]
 
     await db.commit()
+
+
+async def list_events(
+    db: AsyncSession, *, limit: int, offset: int, action: str | None = None
+) -> tuple[Sequence[AuditLog], int]:
+    """Return a page of audit events, most recent first, and the total count."""
+    query = select(AuditLog)
+    count_query = select(func.count()).select_from(AuditLog)
+    if action:
+        query = query.where(AuditLog.action == action)
+        count_query = count_query.where(AuditLog.action == action)
+
+    total = (await db.exec(count_query)).one()
+    items = (
+        await db.exec(
+            query.order_by(AuditLog.created_at.desc()).offset(offset).limit(limit)  # type: ignore[attr-defined]
+        )
+    ).all()
+    return items, total

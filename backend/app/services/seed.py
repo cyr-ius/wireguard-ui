@@ -10,10 +10,10 @@ import secrets
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import hash_password
 from ..config import app_settings
 from ..database import AsyncSessionLocal
 from ..models import GlobalSettings, OidcSettings, Role, SmtpSettings, User
+from .passwords import hash_password
 
 logger = logging.getLogger(__name__)
 

@@ -7,10 +7,10 @@ import logging
 import pytest
 from sqlmodel import SQLModel, select
 
-from backend.app.auth import verify_password
 from backend.app.config import app_settings
 from backend.app.database import AsyncSessionLocal, engine
 from backend.app.models import User
+from backend.app.services.passwords import verify_password
 from backend.app.services.seed import seed_initial_data
 
 pytestmark = pytest.mark.anyio

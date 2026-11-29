@@ -4,13 +4,10 @@ JWT authentication helpers and FastAPI dependency functions.
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
-import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import (
@@ -31,7 +28,6 @@ from .services.pat import TOKEN_PREFIX, resolve_user_from_pat
 SECRET_KEY = app_settings.signing_key()
 ALGORITHM = app_settings.jwt_algorithm
 EXPIRE_MIN = app_settings.access_token_expire_minutes
-PASSWORD_HASH_ROUNDS = app_settings.bcrypt_rounds
 
 # Names of the cookies / header used for the browser session and CSRF protection.
 ACCESS_COOKIE = "access_token"
@@ -95,31 +91,6 @@ def clear_auth_cookies(response: Response, request: Request) -> None:
     response.delete_cookie(
         CSRF_COOKIE, path="/", httponly=False, secure=secure, samesite=COOKIE_SAMESITE
     )
-
-
-def _bcrypt_input(password: str) -> bytes:
-    """SHA-256 + base64 encode password to avoid bcrypt 72-byte truncation."""
-    digest = hashlib.sha256(password.encode("utf-8")).digest()
-    return base64.b64encode(digest)
-
-
-def hash_password(password: str) -> str:
-    """Return bcrypt hash of plain password."""
-    return bcrypt.hashpw(
-        _bcrypt_input(password),
-        bcrypt.gensalt(rounds=PASSWORD_HASH_ROUNDS),
-    ).decode("utf-8")
-
-
-def verify_password(plain: str, hashed: str) -> bool:
-    """Return True if plain matches hashed; supports legacy raw-bcrypt hashes."""
-    encoded_hash = hashed.encode("utf-8")
-    try:
-        if bcrypt.checkpw(_bcrypt_input(plain), encoded_hash):
-            return True
-        return bcrypt.checkpw(plain.encode("utf-8"), encoded_hash)
-    except ValueError:
-        return False
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:

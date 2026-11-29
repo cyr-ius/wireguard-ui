@@ -6,11 +6,10 @@ import pytest
 from sqlmodel import select
 
 from backend.app import cli
-from backend.app.auth import verify_password
 from backend.app.config import app_settings
 from backend.app.database import AsyncSessionLocal
 from backend.app.models import AuditLog, User
-from backend.app.services.passwords import password_policy_errors
+from backend.app.services.passwords import password_policy_errors, verify_password
 
 from .conftest import create_user
 

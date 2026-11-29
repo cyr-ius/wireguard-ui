@@ -4,10 +4,10 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import verify_password
-from ..exceptions import ForbiddenError, UnauthorizedError
+from ..exceptions import BadRequestError, ForbiddenError, UnauthorizedError
 from ..models import OidcSettings, User
 from .oidc import AUTH_SOURCE_OIDC
+from .passwords import hash_password, verify_password
 
 
 async def local_login_allowed(db: AsyncSession) -> bool:
@@ -40,3 +40,20 @@ async def authenticate_user(db: AsyncSession, username: str, password: str) -> U
     if user.active is False:
         raise ForbiddenError("Account is disabled")
     return user
+
+
+async def change_password(db: AsyncSession, user: User, current: str, new: str) -> None:
+    """Replace the password of a local account and clear a forced change.
+
+    The current password must be right, and the new one must differ from it:
+    otherwise a forced change could be skipped by typing the same password.
+    """
+    if user.auth_source != "local":
+        raise BadRequestError("Password change is not available for externally managed accounts")
+    if not verify_password(current, str(user.hashed_password)):
+        raise BadRequestError("Current password is incorrect")
+    if verify_password(new, str(user.hashed_password)):
+        raise BadRequestError("The new password must differ from the current one")
+    user.sqlmodel_update({"hashed_password": hash_password(new), "must_change_password": False})
+    db.add(user)
+    await db.commit()

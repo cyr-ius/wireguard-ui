@@ -7,12 +7,13 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import get_current_admin, hash_password
+from ..auth import get_current_admin
 from ..database import get_db
 from ..models import Role, User
 from ..proxy import client_ip
 from ..schemas import RoleResponse, UserCreate, UserResponse, UserUpdate
 from ..services.audit import log_event
+from ..services.passwords import hash_password
 from ..services.users import (
     count_active_admins,
     ensure_not_last_active_admin,

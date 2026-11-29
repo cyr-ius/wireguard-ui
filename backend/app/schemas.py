@@ -299,12 +299,13 @@ class SettingsResponse(SQLModel):
 class SmtpSettingsUpdate(SQLModel):
     """Request body for updating SMTP/email server settings."""
 
-    smtp_server: str | None = None
+    # Same bounds as the columns of SmtpSettings.
+    smtp_server: str | None = Field(default=None, max_length=255)
     smtp_port: int | None = Field(default=None, ge=1, le=65535)
-    smtp_username: str | None = None
-    smtp_password: str | None = None
-    smtp_from: str | None = None
-    smtp_from_name: str | None = None
+    smtp_username: str | None = Field(default=None, max_length=255)
+    smtp_password: str | None = Field(default=None, max_length=255)
+    smtp_from: str | None = Field(default=None, max_length=255)
+    smtp_from_name: str | None = Field(default=None, max_length=255)
     smtp_tls: bool = False
     smtp_ssl: bool = False
     smtp_verify: bool = False
