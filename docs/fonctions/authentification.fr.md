@@ -67,10 +67,11 @@ Flux _authorization code_, implémenté dans `services/oidc.py` :
 2. L'utilisateur est redirigé vers l'IdP, revient sur `/auth/callback?code=...`.
 3. `POST /api/oidc/callback` → `exchange_code()` :
    - Échange le `code` contre un jeu de tokens à l'endpoint `token_endpoint` (méthode d'authentification client négociée automatiquement : `client_secret_basic`, `client_secret_post`, ou `none`, selon `token_endpoint_auth_methods_supported`).
-   - Récupère les claims d'identité soit via l'**endpoint userinfo** (si disponible), soit en **vérifiant cryptographiquement** l'`id_token` (signature JWKS, audience, issuer) via `verify_id_token()`.
+   - Récupère les claims d'identité soit via l'**endpoint userinfo** (si disponible), soit en **vérifiant cryptographiquement** l'`id_token` (clé JWKS choisie par `kid`, audience, issuer, expiration, algorithmes asymétriques uniquement : RS/PS/ES — HS* et `none` sont refusés) via `verify_id_token()`, avec PyJWT.
 4. `find_or_create_user()` provisionne l'utilisateur :
-   - Recherche un compte OIDC existant (`auth_source == "oidc"`) par username/email.
-   - **Anti-usurpation** : `local_account_conflict()` refuse (`403`) de connecter une identité OIDC dont le username/email correspond à un compte **local** existant — empêche un IdP compromis ou mal configuré de prendre le contrôle du compte admin local.
+   - Un compte OIDC est identifié uniquement par le couple **(issuer, `sub`)** (colonnes `oidc_issuer`, `oidc_subject`), jamais par le username ou l'email, que beaucoup d'IdP laissent modifier par l'utilisateur.
+   - Les **comptes existants** (créés avant ce rattachement) sont liés à leur `sub` une seule fois, à leur première connexion, et seulement si l'IdP déclare `email_verified=true` et que l'email correspond. Sans email vérifié, l'utilisateur obtient un nouveau compte (username suffixé) ou un `403` si l'email est déjà pris : un administrateur doit alors reporter les rôles à la main.
+   - **Anti-usurpation** : `account_conflict()` refuse (`403`) de provisionner une identité OIDC dont l'email correspond à un compte existant, ou dont le username correspond à un compte **local** — empêche un IdP compromis ou mal configuré de prendre le contrôle du compte admin local.
    - À défaut, crée un nouvel utilisateur `auth_source="oidc"` avec le rôle `user` par défaut, un mot de passe local aléatoire inutilisable (`uuid4().hex` haché), et un username unique (`generate_unique_username`).
    - À chaque connexion suivante, `sync_oidc_user()` resynchronise `first_name`/`last_name`/`email` depuis les claims (l'email n'est mis à jour que s'il est libre, pour ne pas violer la contrainte d'unicité).
 5. Un JWT applicatif standard est émis ensuite exactement comme pour une connexion locale.

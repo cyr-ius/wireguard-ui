@@ -67,10 +67,11 @@ _Authorization code_ flow, implemented in `services/oidc.py`:
 2. The user is redirected to the IdP, and returns to `/auth/callback?code=...`.
 3. `POST /api/oidc/callback` → `exchange_code()`:
    - Exchanges the `code` for a set of tokens at the `token_endpoint` (client authentication method negotiated automatically: `client_secret_basic`, `client_secret_post`, or `none`, based on `token_endpoint_auth_methods_supported`).
-   - Retrieves identity claims either via the **userinfo endpoint** (if available), or by **cryptographically verifying** the `id_token` (JWKS signature, audience, issuer) via `verify_id_token()`.
+   - Retrieves identity claims either via the **userinfo endpoint** (if available), or by **cryptographically verifying** the `id_token` (JWKS key chosen by `kid`, audience, issuer, expiry, asymmetric algorithms only: RS/PS/ES — HS* and `none` are refused) via `verify_id_token()`, with PyJWT.
 4. `find_or_create_user()` provisions the user:
-   - Looks for an existing OIDC account (`auth_source == "oidc"`) by username/email.
-   - **Anti-spoofing**: `local_account_conflict()` refuses (`403`) to log in an OIDC identity whose username/email matches an existing **local** account — prevents a compromised or misconfigured IdP from taking over the local admin account.
+   - An OIDC account is identified by the **(issuer, `sub`)** pair only (`oidc_issuer`, `oidc_subject` columns), never by username or email, which many IdPs let users change.
+   - **Legacy accounts** (created before this binding) are bound to their `sub` once, at their first login, only if the IdP asserts `email_verified=true` and the email matches. Without a verified email, the user gets a new account (with a suffixed username) or a `403` if the email is already taken: an administrator then has to move the roles by hand.
+   - **Anti-spoofing**: `account_conflict()` refuses (`403`) to provision an OIDC identity whose email matches any existing account, or whose username matches a **local** account — prevents a compromised or misconfigured IdP from taking over the local admin account.
    - Otherwise, creates a new `auth_source="oidc"` user with the default `user` role, an unusable random local password (hashed `uuid4().hex`), and a unique username (`generate_unique_username`).
    - On every subsequent login, `sync_oidc_user()` resynchronizes `first_name`/`last_name`/`email` from the claims (the email is only updated if it's free, so as not to violate the uniqueness constraint).
 5. A standard application JWT is then issued exactly as for a local login.

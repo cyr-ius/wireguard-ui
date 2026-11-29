@@ -17,6 +17,8 @@ erDiagram
         string email UK
         string hashed_password
         string auth_source "local | oidc"
+        string oidc_issuer
+        string oidc_subject
         bool active
         string fs_uniquifier UK
     }
@@ -104,6 +106,7 @@ erDiagram
 | `0002_split_settings_tables` | Séparation des réglages en tables dédiées (`oidc_settings`, `smtp_settings`, `global_settings`). |
 | `003_auth_source`            | Ajout de la colonne `auth_source` sur `users` (support OIDC).                                    |
 | `0004_audit_and_pat`         | Ajout des tables `audit_log` et `personal_access_tokens`.                                        |
+| `0005_oidc_identity`         | Ajout de `oidc_issuer` / `oidc_subject` sur `users` (couple unique identifiant un compte OIDC).  |
 
 ### `alembic/env.py`
 

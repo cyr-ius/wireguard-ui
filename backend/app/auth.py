@@ -11,13 +11,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
     OAuth2PasswordBearer,
 )
-from jose import JWTError, jwt
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -173,7 +173,7 @@ async def get_current_user(
         username: str | None = payload.get("sub")
         if not username:
             raise credentials_exception
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise credentials_exception
 
     result = await db.exec(

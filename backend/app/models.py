@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Column, Text
+from sqlalchemy import JSON, Column, Index, Text
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -47,6 +47,10 @@ class User(SQLModel, table=True):
     """Application user with hashed password and role associations."""
 
     __tablename__ = "users"  # type: ignore
+    # An OIDC account is identified by (issuer, sub), never by username/email.
+    __table_args__ = (
+        Index("ix_users_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(max_length=255, unique=True, index=True)
@@ -55,6 +59,8 @@ class User(SQLModel, table=True):
     last_name: str | None = Field(default=None, max_length=255)
     hashed_password: str = Field(max_length=255)
     auth_source: str = Field(default="local", max_length=20)
+    oidc_issuer: str | None = Field(default=None, max_length=512)
+    oidc_subject: str | None = Field(default=None, max_length=255)
     active: bool = Field(default=True)
     fs_uniquifier: str = Field(
         default_factory=lambda: uuid.uuid4().hex,

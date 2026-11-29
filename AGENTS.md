@@ -198,3 +198,18 @@ For consistent development practices, use the following GitHub repositories as i
 - cyr-ius/portalcrane
 - cyr-ius/wireguard-ui
 - cyr-ius/verifid
+
+## Security invariants
+
+Never weaken these rules; a change that touches them must keep them true.
+
+- An OIDC account is identified by the (issuer, `sub`) pair only
+  (`users.oidc_issuer`, `users.oidc_subject`), never by username or email. A legacy
+  account is bound to its `sub` once, and only with `email_verified=true`.
+- An OIDC identity never takes over an existing account: an email already in use, or
+  the username of a local account, is refused with `403`.
+- OIDC `id_token`s are verified with asymmetric algorithms only (RS*, PS*, ES*), never
+  the list advertised by the provider as-is; HS* and `none` are refused.
+- Every management route (clients, server, users, settings, SMTP, OIDC, audit)
+  requires the `admin` role; the last active administrator cannot be deleted,
+  deactivated or demoted.
