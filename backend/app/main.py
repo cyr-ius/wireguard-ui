@@ -18,6 +18,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .config import app_settings
 from .database import engine
 from .exceptions import (
+    AppError,
+    app_error_handler,
     http_exception_handler,
     unexpected_error_handler,
     validation_exception_handler,
@@ -93,6 +95,7 @@ app.add_middleware(RateLimitMiddleware)
 # ── Exception handlers ───────────────────────────────────────────────────────
 app.add_exception_handler(RequestValidationError, validation_exception_handler)  # pyright: ignore[reportArgumentType]
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # pyright: ignore[reportArgumentType]
+app.add_exception_handler(AppError, app_error_handler)  # pyright: ignore[reportArgumentType]
 app.add_exception_handler(WireGuardError, wireguard_error_handler)
 app.add_exception_handler(Exception, unexpected_error_handler)
 

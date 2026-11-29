@@ -10,6 +10,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from ..auth import get_current_admin, hash_password
 from ..database import get_db
 from ..models import Role, User
+from ..proxy import client_ip
 from ..schemas import RoleResponse, UserCreate, UserResponse, UserUpdate
 from ..services.audit import log_event
 from ..services.users import (
@@ -74,7 +75,7 @@ async def create_user(
         "user.created",
         actor=current_admin,
         target=f"user:{created.username}",
-        request=request,
+        ip_address=client_ip(request),
     )
     return created
 
@@ -167,7 +168,7 @@ async def update_user(
         "user.updated",
         actor=current_admin,
         target=f"user:{u.username}",
-        request=request,
+        ip_address=client_ip(request),
     )
     return u
 
@@ -198,5 +199,5 @@ async def delete_user(
         "user.deleted",
         actor=current_admin,
         target=f"user:{username}",
-        request=request,
+        ip_address=client_ip(request),
     )

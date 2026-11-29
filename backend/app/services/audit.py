@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from fastapi import Request
 from sqlmodel import delete, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..config import app_settings
 from ..models import AuditLog, User, utc_now
-from ..proxy import client_ip
 
 
 async def log_event(
@@ -20,7 +18,7 @@ async def log_event(
     actor: User | str | None = None,
     target: str | None = None,
     details: str | None = None,
-    request: Request | None = None,
+    ip_address: str | None = None,
     success: bool = True,
 ) -> None:
     """Insert an audit event and commit it, then prune old/excess events.
@@ -35,7 +33,7 @@ async def log_event(
         actor_username=actor_username,
         target=target,
         details=details,
-        ip_address=client_ip(request) if request is not None else None,
+        ip_address=ip_address,
         success=success,
     )
     db.add(entry)

@@ -18,6 +18,7 @@ from ..models import (
     WireGuardClient,
     WireGuardServer,
 )
+from ..proxy import client_ip
 from ..schemas import (
     ClientConfigResponse,
     ClientCreate,
@@ -134,7 +135,7 @@ async def create_client(
         "client.created",
         actor=current_admin,
         target=f"client:{client.name}",
-        request=request,
+        ip_address=client_ip(request),
     )
     return client  # type: ignore[return-value]
 
@@ -227,7 +228,7 @@ async def update_client(
         "client.updated",
         actor=current_admin,
         target=f"client:{c.name}",
-        request=request,
+        ip_address=client_ip(request),
     )
     return c  # type: ignore[return-value]
 
@@ -255,7 +256,7 @@ async def delete_client(
         "client.deleted",
         actor=current_admin,
         target=f"client:{client_name}",
-        request=request,
+        ip_address=client_ip(request),
     )
 
 

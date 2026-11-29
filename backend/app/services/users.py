@@ -1,17 +1,17 @@
 """User management helpers."""
 
-from fastapi import HTTPException, status
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from ..exceptions import BadRequestError
 from ..models import Role, User
 
 
 async def load_roles(db: AsyncSession, role_ids: list[int]) -> list[Role]:
     """Load Role objects by ID list, raising 400 if the list is empty."""
     if not role_ids:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Role is required")
+        raise BadRequestError("Role is required")
 
     result = await db.exec(select(Role).where(Role.id.in_(role_ids)))
     roles = result.all()
@@ -36,7 +36,4 @@ async def ensure_not_last_active_admin(db: AsyncSession, user: User) -> None:
     if not user.active or not user.has_role("admin"):
         return
     if await count_active_admins(db) <= 1:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot remove, deactivate or demote the last active administrator",
-        )
+        raise BadRequestError("Cannot remove, deactivate or demote the last active administrator")

@@ -8,6 +8,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from ..auth import get_current_admin
 from ..database import get_db
 from ..models import User
+from ..proxy import client_ip
 from ..schemas import SettingsResponse, SettingsUpdate
 from ..services.audit import log_event
 from ..services.settings import SETTINGS_DEFAULTS, get_or_create_settings
@@ -37,7 +38,9 @@ async def update_settings(
     db.add(s)
     await db.commit()
     await db.refresh(s)
-    await log_event(db, "global_settings.updated", actor=current_admin, request=request)
+    await log_event(
+        db, "global_settings.updated", actor=current_admin, ip_address=client_ip(request)
+    )
     return s
 
 
@@ -53,4 +56,4 @@ async def reset_settings(
     db.add(s)
     await db.commit()
     await db.refresh(s)
-    await log_event(db, "global_settings.reset", actor=current_admin, request=request)
+    await log_event(db, "global_settings.reset", actor=current_admin, ip_address=client_ip(request))

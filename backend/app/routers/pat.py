@@ -12,6 +12,7 @@ from ..auth import get_current_user
 from ..config import app_settings
 from ..database import get_db
 from ..models import PersonalAccessToken, User
+from ..proxy import client_ip
 from ..schemas import PatCreate, PatCreateResponse, PatResponse
 from ..services.audit import log_event
 from ..services.pat import expires_at_for, generate_raw_token, hash_token
@@ -70,7 +71,7 @@ async def create_token(
         actor=current_user,
         target=f"pat:{pat.name}",
         details=f"duration={data.duration}",
-        request=request,
+        ip_address=client_ip(request),
     )
 
     return PatCreateResponse(token=raw_token, pat=PatResponse.model_validate(pat))
@@ -99,4 +100,6 @@ async def revoke_token(
     await db.delete(pat)
     await db.commit()
 
-    await log_event(db, "pat.revoked", actor=current_user, target=f"pat:{name}", request=request)
+    await log_event(
+        db, "pat.revoked", actor=current_user, target=f"pat:{name}", ip_address=client_ip(request)
+    )

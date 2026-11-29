@@ -20,6 +20,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from ..auth import get_current_admin
 from ..database import get_db
 from ..models import SmtpSettings, User
+from ..proxy import client_ip
 from ..schemas import SmtpSettingsResponse, SmtpSettingsUpdate, SmtpTestRequest
 from ..services.audit import log_event
 from ..services.email import _resolve_mail_from
@@ -57,7 +58,7 @@ async def update_smtp_settings(
     await db.commit()
     await db.refresh(smtp)
     logger.info("SMTP settings updated: server=%s, port=%s", smtp.server, smtp.port)
-    await log_event(db, "smtp_settings.updated", actor=current_admin, request=request)
+    await log_event(db, "smtp_settings.updated", actor=current_admin, ip_address=client_ip(request))
     return build_smtp_response(smtp)
 
 
