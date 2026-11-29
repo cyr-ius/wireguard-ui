@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, FormRoot, max, min, required } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { ErrorField } from "../../core/applets/error-field.component";
@@ -6,6 +7,14 @@ import { FormExtraFields } from "../../core/applets/form-extra-fields.component"
 import { FormTagsField } from "../../core/applets/form-field-tags.component";
 import { ApiError } from "../../core/models/api-error.model";
 import { SettingsService } from "../../core/services/api.service";
+
+interface SettingsFormModel {
+  endpoint_address: string;
+  dns_servers: string[];
+  mtu: number | null;
+  persistent_keepalive: number | null;
+  maintenance_mode: boolean;
+}
 
 @Component({
   selector: "app-settings",
@@ -16,6 +25,7 @@ import { SettingsService } from "../../core/services/api.service";
   styleUrls: ["./settings.component.css"],
 })
 export class SettingsComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly settingsService = inject(SettingsService);
 
   readonly loading = signal(true);
@@ -23,7 +33,7 @@ export class SettingsComponent implements OnInit {
   readonly error = signal<ApiError | null>(null);
   readonly successMessage = signal<string | null>(null);
 
-  private readonly settingsInit = {
+  private readonly settingsInit: SettingsFormModel = {
     endpoint_address: "",
     dns_servers: ["1.1.1.1", "8.8.8.8"],
     mtu: null,
@@ -49,7 +59,7 @@ export class SettingsComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.save(f),
+        action: async () => this.save(),
       },
     },
   );
@@ -59,13 +69,20 @@ export class SettingsComponent implements OnInit {
   }
 
   loadSettings(): void {
-    this.settingsService.get().subscribe({
-      next: (settings: any) => {
-        this.settingsModel.set(settings);
+    this.settingsService.get().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (settings) => {
+        this.settingsModel.set({
+          endpoint_address: settings.endpoint_address ?? "",
+          dns_servers: settings.dns_servers ?? [],
+          mtu: settings.mtu,
+          persistent_keepalive: settings.persistent_keepalive,
+          maintenance_mode: settings.maintenance_mode,
+        });
         this.loading.set(false);
       },
-      error: (err: any) => {
-        if (err.status !== 404) {
+      error: (err: ApiError) => {
+        // No settings saved yet: start from the defaults.
+        if (err.code !== "NOT_FOUND") {
           this.error.set((err as ApiError) ?? "Failed to load settings");
         } else {
           this.settingsForm().reset({ ...this.settingsInit });
@@ -75,10 +92,10 @@ export class SettingsComponent implements OnInit {
     });
   }
 
-  async save(f: any): Promise<void> {
+  async save(): Promise<void> {
     this.error.set(null);
     try {
-      await firstValueFrom(this.settingsService.update(f().value()));
+      await firstValueFrom(this.settingsService.update(this.settingsModel()));
       this.successMessage.set("Settings saved successfully");
       setTimeout(() => this.successMessage.set(null), 4000);
     } catch (err: unknown) {
@@ -93,7 +110,7 @@ export class SettingsComponent implements OnInit {
     this.error.set(null);
     this.successMessage.set(null);
 
-    this.settingsService.reset().subscribe({
+    this.settingsService.reset().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (settings) => {
         this.resetting.set(false);
         this.settingsForm().reset({ ...this.settingsInit });

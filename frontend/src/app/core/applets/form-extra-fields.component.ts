@@ -1,24 +1,14 @@
-import { Component, computed, input } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import { createMetadataKey, FieldTree } from "@angular/forms/signals";
 
 export const FIELD_INFO = createMetadataKey<string>();
 
 @Component({
   selector: "form-extra-fields",
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
-  template: `
-    @let state = fieldRef()();
-    @if (state.touched() && state.errors().length) {
-      <div>
-        @for (error of state.errors(); track $index) {
-          {{ error.message }}
-        }
-      </div>
-    }
-    @if (helpMessage()) {
-      <div class="form-text">{{ helpMessage() }}</div>
-    }
-  `,
+  templateUrl: "./form-extra-fields.component.html",
+  styleUrl: "./form-extra-fields.component.css",
 })
 export class FormExtraFields<T> {
   readonly fieldRef = input.required<FieldTree<T>>();

@@ -5,7 +5,8 @@
  */
 
 import { HttpClient } from "@angular/common/http";
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { tap } from "rxjs/operators";
 
@@ -29,6 +30,7 @@ const STORAGE_KEY = "wg_auth";
 
 @Injectable({ providedIn: "root" })
 export class AuthService {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
@@ -55,7 +57,7 @@ export class AuthService {
   /** Logout: clear the server session cookie, local state, and redirect. */
   logout(): void {
     // Best-effort: the JWT cookie is HttpOnly, only the backend can clear it.
-    this.http.post("/api/auth/logout", {}).subscribe({ error: () => {} });
+    this.http.post("/api/auth/logout", {}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
     this._currentUser.set(null);
     sessionStorage.removeItem(STORAGE_KEY);
     this.router.navigate(["/login"]);

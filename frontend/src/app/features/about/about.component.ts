@@ -1,5 +1,6 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ErrorField } from "../../core/applets/error-field.component";
 import { ApiError } from "../../core/models/api-error.model";
 import { ApiService, GithubRelease } from "../../core/services/api.service";
@@ -13,6 +14,7 @@ import { ApiService, GithubRelease } from "../../core/services/api.service";
   styleUrl: "./about.component.css",
 })
 export class AboutComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(ApiService);
 
   readonly appVersion = signal("Development");
@@ -40,7 +42,7 @@ export class AboutComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.getAppVersion().subscribe({
+    this.api.getAppVersion().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.appVersion.set(data.version || "Development");
         this.repository.set(data.repository);
@@ -53,7 +55,7 @@ export class AboutComponent implements OnInit {
     this.checkingUpdate.set(true);
     this.error.set(null);
 
-    this.api.getLatestGithubRelease().subscribe({
+    this.api.getLatestGithubRelease().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (release) => {
         this.latestRelease.set(release);
         this.updateAvailable.set(this.isNewerVersion(release.tag_name, this.appVersion()));

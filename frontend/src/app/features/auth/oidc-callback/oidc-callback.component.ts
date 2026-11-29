@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ErrorField } from "../../../core/applets/error-field.component";
 import { ApiError } from "../../../core/models/api-error.model";
@@ -7,12 +8,14 @@ import { AuthService } from "../../../core/services/auth.service";
 
 @Component({
   selector: "app-oidc-callback",
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [RouterLink, ErrorField],
   templateUrl: "./oidc-callback.component.html",
   styleUrl: "./oidc-callback.component.css",
 })
 export class OidcCallbackComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly oidc = inject(OidcService);
@@ -34,7 +37,7 @@ export class OidcCallbackComponent implements OnInit {
       return;
     }
 
-    this.oidc.callback(code, state).subscribe({
+    this.oidc.callback(code, state).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         this.auth.loginWithTokenResponse(response);
         this.router.navigate(["/"]);

@@ -1,5 +1,6 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, FormRoot, required, validate } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { FormExtraFields } from "../../core/applets/form-extra-fields.component";
@@ -20,6 +21,7 @@ import { PasswordPolicyComponent } from "../../shared/components/password-policy
   styleUrls: ["./profile.component.css"],
 })
 export class ProfileComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(ApiService);
   private readonly patService = inject(PatService);
   private readonly authService = inject(AuthService);
@@ -43,7 +45,7 @@ export class ProfileComponent implements OnInit {
   readonly revokeTarget = signal<Pat | null>(null);
 
   ngOnInit(): void {
-    this.api.getAppConfig().subscribe({
+    this.api.getAppConfig().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (config) => {
         this.apiKeysEnabled.set(config.api_keys_enabled);
         if (config.api_keys_enabled) {
@@ -55,7 +57,7 @@ export class ProfileComponent implements OnInit {
   }
 
   loadTokens(): void {
-    this.patService.list().subscribe({
+    this.patService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (tokens) => this.tokens.set(tokens),
       error: (err) => this.tokensError.set((err as ApiError) ?? { code: "UNKNOWN", message: "Failed to load tokens" }),
     });
@@ -98,7 +100,7 @@ export class ProfileComponent implements OnInit {
   confirmRevokeToken(): void {
     const target = this.revokeTarget();
     if (!target) return;
-    this.patService.revoke(target.id).subscribe({
+    this.patService.revoke(target.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.revokeTarget.set(null);
         this.loadTokens();

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, FormRoot, max, min, readonly, required } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { ErrorField } from "../../core/applets/error-field.component";
@@ -15,6 +16,7 @@ import { ApiService, ServerService } from "../../core/services/api.service";
   styleUrls: ["./server.component.css"],
 })
 export class ServerComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly serverService = inject(ServerService);
   private readonly apiService = inject(ApiService);
 
@@ -51,7 +53,7 @@ export class ServerComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.submitToServer(f),
+        action: async () => this.submitToServer(),
       },
     },
   );
@@ -62,7 +64,7 @@ export class ServerComponent implements OnInit {
   }
 
   getStatus(): void {
-    this.apiService.getStatus().subscribe({
+    this.apiService.getStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (status) => this.status.set(status.is_running === true),
       error: (err) => this.error.set((err as ApiError) ?? "Failed to get service status"),
     });
@@ -72,13 +74,21 @@ export class ServerComponent implements OnInit {
     this.loading.set(true);
     this.serverService
       .get()
-      .subscribe({
-        next: (server: any) => {
-          this.serverModel.set(server as any);
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (server) => {
+          this.serverModel.set({
+            address: server.address,
+            listen_port: server.listen_port,
+            private_key: server.private_key,
+            public_key: server.public_key,
+            postup: server.postup ?? "",
+            postdown: server.postdown ?? "",
+          });
           this.loading.set(false);
         },
-        error: (err) => {
-          if (err.status !== 404) {
+        error: (err: ApiError) => {
+          // No server configured yet: start from the defaults.
+          if (err.code !== "NOT_FOUND") {
             this.error.set((err as ApiError) ?? "Failed to load server configuration");
           } else {
             this.serverForm().reset({ ...this.serverInit });
@@ -89,7 +99,7 @@ export class ServerComponent implements OnInit {
   }
 
   generateKeypair(): void {
-    this.serverService.generateKeypair().subscribe({
+    this.serverService.generateKeypair().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (keys) => {
         this.serverForm.private_key().value.set(keys.private_key);
         this.serverForm.public_key().value.set(keys.public_key);
@@ -142,7 +152,7 @@ export class ServerComponent implements OnInit {
     this.error.set(null);
     this.successMessage.set(null);
 
-    this.serverService.controlService(action).subscribe({
+    this.serverService.controlService(action).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         const pastTense: Record<"start" | "stop" | "restart", string> = {
           start: "started",
@@ -162,12 +172,12 @@ export class ServerComponent implements OnInit {
     });
   }
 
-  async submitToServer(f: any): Promise<void> {
+  async submitToServer(): Promise<void> {
     this.error.set(null);
     this.successMessage.set(null);
 
     try {
-      await firstValueFrom(this.serverService.upsert(f().value()));
+      await firstValueFrom(this.serverService.upsert(this.serverModel()));
       this.successMessage.set("Server configuration saved successfully");
       setTimeout(() => this.successMessage.set(null), 4000);
     } catch (err: unknown) {

@@ -1,8 +1,9 @@
-import { Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { HealthService } from "../../../core/services/health.service";
 
 @Component({
   selector: "app-healthly",
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [],
   templateUrl: "./healthly.component.html",

@@ -7,7 +7,8 @@
  */
 
 import { HttpClient } from "@angular/common/http";
-import { computed, inject, Injectable, signal } from "@angular/core";
+import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { catchError, interval, of, startWith, switchMap, tap } from "rxjs";
 
 /** Polling interval in milliseconds */
@@ -24,6 +25,7 @@ interface HealthResponse {
 
 @Injectable({ providedIn: "root" })
 export class HealthService {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly http = inject(HttpClient);
 
   private readonly _isApiAvailable = signal<boolean | null>(this._loadFromStorage());
@@ -46,7 +48,7 @@ export class HealthService {
           ),
         ),
       )
-      .subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   checkNow(): void {
@@ -63,7 +65,7 @@ export class HealthService {
           return of(null);
         }),
       )
-      .subscribe((response) => {
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((response) => {
         if (response !== null) {
           this._setAvailability(true);
         }

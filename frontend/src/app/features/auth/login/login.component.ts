@@ -3,7 +3,8 @@
  * Uses Angular signal-based forms (FormGroup from @angular/forms with signals).
  */
 
-import { Component, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, FormRoot, minLength, required } from "@angular/forms/signals";
 import { Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
@@ -17,12 +18,14 @@ import { ThemeMode, ThemeService } from "../../../core/services/theme.service";
 
 @Component({
   selector: "app-login",
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField],
   templateUrl: "./login.component.html",
   styleUrl: "./login.component.css",
 })
 export class LoginComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly oidc = inject(OidcService);
   readonly theme = inject(ThemeService);
@@ -49,13 +52,13 @@ export class LoginComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.onSubmit(f),
+        action: async () => this.onSubmit(),
       },
     },
   );
 
   ngOnInit(): void {
-    this.oidc.getPublicConfig().subscribe({
+    this.oidc.getPublicConfig().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (config) => {
         this.oidcConfig.set(config);
         this.isOidcOnly.set(config.oidc_only === true);
@@ -67,11 +70,11 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  async onSubmit(loginForm: any): Promise<void> {
+  async onSubmit(): Promise<void> {
     this.isLoading.set(true);
     this.error.set(null);
 
-    const formData = loginForm().value();
+    const formData = this.loginModel();
 
     try {
       await firstValueFrom(this.auth.login(formData.username, formData.password));
@@ -98,7 +101,7 @@ export class LoginComponent implements OnInit {
     this.error.set(null);
     // The backend builds the URL and keeps state, nonce and PKCE verifier in an
     // HttpOnly cookie, checked when the IdP redirects back to the callback.
-    this.oidc.authorize().subscribe({
+    this.oidc.authorize().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ authorization_url }) => {
         window.location.href = authorization_url;
       },

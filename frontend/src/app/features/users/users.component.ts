@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { email, form, FormField, FormRoot, minLength, readonly, required } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { ErrorField } from "../../core/applets/error-field.component";
@@ -21,6 +22,7 @@ type ModalMode = "create" | "edit" | null;
   styleUrls: ["./users.component.css"],
 })
 export class UsersComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly usersService = inject(UsersService);
   private readonly authService = inject(AuthService);
 
@@ -66,7 +68,7 @@ export class UsersComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.saveUser(f),
+        action: async () => this.saveUser(),
       },
     },
   );
@@ -77,7 +79,7 @@ export class UsersComponent implements OnInit {
 
   loadData(): void {
     this.loading.set(true);
-    this.usersService.list().subscribe({
+    this.usersService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (users) => {
         this.users.set(users);
         this.loading.set(false);
@@ -87,7 +89,7 @@ export class UsersComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    this.usersService.getRoles().subscribe({
+    this.usersService.getRoles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (roles) => this.roles.set(roles),
     });
   }
@@ -100,7 +102,16 @@ export class UsersComponent implements OnInit {
 
   openEditModal(user: User): void {
     this.selectedUser.set(user);
-    this.userModel.set(<any>{ ...user, password: "", role_ids: user.roles.map((r) => r.id) });
+    this.userModel.set({
+      id: String(user.id),
+      username: user.username,
+      email: user.email,
+      first_name: user.first_name ?? "",
+      last_name: user.last_name ?? "",
+      password: "",
+      active: user.active,
+      role_ids: user.roles.map((r) => r.id),
+    });
     this.formError.set(null);
     this.modalMode.set("edit");
   }
@@ -111,17 +122,18 @@ export class UsersComponent implements OnInit {
     this.formError.set(null);
   }
 
-  async saveUser(f: any): Promise<void> {
+  async saveUser(): Promise<void> {
     this.formError.set(null);
     const mode = this.modalMode();
+    const { id: _id, ...formData } = this.userModel();
     try {
       if (mode === "create") {
-        await firstValueFrom(this.usersService.create(f().value() as UserCreate));
+        await firstValueFrom(this.usersService.create(formData satisfies UserCreate));
         this.closeModal();
         this.loadData();
       } else {
         const id = this.selectedUser()!.id;
-        const { password, ...rest } = f().value() as UserUpdate & { password?: string };
+        const { username: _username, password, ...rest } = formData;
         // OIDC identities are managed by the provider: only local authorization
         // (roles, active status) may be updated.
         const payload: UserUpdate = this.isEditingOidc()
@@ -141,7 +153,7 @@ export class UsersComponent implements OnInit {
   confirmDelete(): void {
     const target = this.deleteTarget();
     if (!target) return;
-    this.usersService.delete(target.id).subscribe({
+    this.usersService.delete(target.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.deleteTarget.set(null);
         this.loadData();

@@ -61,6 +61,7 @@ export interface WireGuardServer {
   id: number;
   address: string;
   listen_port: number;
+  private_key: string;
   public_key: string;
   postup?: string;
   postdown?: string;
@@ -101,7 +102,7 @@ export interface ClientCreate {
   name: string;
   email: string;
   allocated_ips: string;
-  allowed_ips: string;
+  allowed_ips: string[];
   use_server_dns: boolean;
   enabled: boolean;
   preshared_key?: string;
@@ -115,7 +116,7 @@ export interface ClientUpdate {
   name?: string;
   email?: string;
   allocated_ips?: string;
-  allowed_ips?: string;
+  allowed_ips?: string[];
   use_server_dns?: boolean;
   enabled?: boolean;
   preshared_key?: string;
@@ -141,21 +142,20 @@ export interface SuggestIpResponse {
 
 export interface GlobalSettings {
   id: number;
-  endpoint_address?: string;
-  dns_servers?: string[];
-  mtu?: number;
-  persistent_keepalive?: number;
-  config_file_path: string;
+  endpoint_address: string | null;
+  dns_servers: string[] | null;
+  mtu: number | null;
+  persistent_keepalive: number | null;
   maintenance_mode: boolean;
+  default_email_language: string;
   updated_at?: string;
 }
 
 export interface SettingsUpdate {
-  endpoint_address?: string;
-  dns_servers?: string[];
-  mtu?: number;
-  persistent_keepalive?: number;
-  config_file_path?: string;
+  endpoint_address?: string | null;
+  dns_servers?: string[] | null;
+  mtu?: number | null;
+  persistent_keepalive?: number | null;
   maintenance_mode?: boolean;
 }
 

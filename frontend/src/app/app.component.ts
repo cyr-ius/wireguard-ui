@@ -3,7 +3,7 @@
  * Minimal shell - routing handles everything.
  */
 
-import { Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { HealthService } from "./core/services/health.service";
 import { ThemeService } from "./core/services/theme.service";
@@ -12,14 +12,11 @@ import { SessionExpiredModalComponent } from "./shared/components/session-expire
 
 @Component({
   selector: "app-root",
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [RouterOutlet, HealthlyComponent, SessionExpiredModalComponent],
-  template: ` @if (health.isDown()) {
-      <app-healthly />
-    } @else {
-      <router-outlet />
-    }
-    <app-session-expired-modal />`,
+  templateUrl: "./app.component.html",
+  styleUrl: "./app.component.css",
 })
 export class AppComponent {
   // Initializes theme handling globally at app startup.

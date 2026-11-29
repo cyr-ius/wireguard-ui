@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { email, form, FormField, FormRoot, max, min, required } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { ErrorField } from "../../core/applets/error-field.component";
@@ -20,6 +21,7 @@ type SmtpField = "smtp_server" | "smtp_port" | "smtp_from" | "default_email_lang
   styleUrls: ["./smtp.component.css"],
 })
 export class SmtpComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly smtpService = inject(SmtpService);
 
   readonly loading = signal(true);
@@ -77,7 +79,7 @@ export class SmtpComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
-    this.smtpService.get().subscribe({
+    this.smtpService.get().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (smtp: SmtpSettings) => {
         this.applySmtpSettings(smtp);
         this.loading.set(false);
@@ -119,7 +121,7 @@ export class SmtpComponent implements OnInit {
     this.successMessage.set(null);
     this.error.set(null);
 
-    this.smtpService.reset().subscribe({
+    this.smtpService.reset().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (smtp: SmtpSettings) => {
         this.resetting.set(false);
         this.applySmtpSettings(smtp);
@@ -191,7 +193,7 @@ export class SmtpComponent implements OnInit {
 
     this.testing.set(true);
 
-    this.smtpService.test(recipient).subscribe({
+    this.smtpService.test(recipient).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.testing.set(false);
         this.showTestModal.set(false);
@@ -248,14 +250,18 @@ export class SmtpComponent implements OnInit {
     };
   }
 
-  private applySmtpSettings(smtp: any): void {
+  private applySmtpSettings(smtp: SmtpSettings): void {
     this.smtpSignal.set({
       ...this.smtpInit,
-      ...smtp,
       smtp_server: smtp.smtp_server ?? "",
+      smtp_port: smtp.smtp_port ?? this.smtpInit.smtp_port,
       smtp_username: smtp.smtp_username ?? "",
       smtp_from: smtp.smtp_from ?? "",
       smtp_from_name: smtp.smtp_from_name ?? this.smtpInit.smtp_from_name,
+      smtp_tls: smtp.smtp_tls,
+      smtp_ssl: smtp.smtp_ssl,
+      smtp_verify: smtp.smtp_verify,
+      default_email_language: smtp.default_email_language,
     });
     this.submitted.set(false);
     this.testRecipientError.set(null);

@@ -1,5 +1,6 @@
 import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ErrorField } from "../../core/applets/error-field.component";
 import { ApiError } from "../../core/models/api-error.model";
 import { AuditLogEntry } from "../../core/models/api.models";
@@ -16,6 +17,7 @@ const PAGE_SIZE = 25;
   styleUrls: ["./audit.component.css"],
 })
 export class AuditComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly auditService = inject(AuditService);
 
   readonly entries = signal<AuditLogEntry[]>([]);
@@ -35,7 +37,7 @@ export class AuditComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.auditService.list(PAGE_SIZE, this.page() * PAGE_SIZE).subscribe({
+    this.auditService.list(PAGE_SIZE, this.page() * PAGE_SIZE).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.entries.set(result.items);
         this.total.set(result.total);

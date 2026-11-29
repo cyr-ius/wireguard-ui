@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { RouterLink } from "@angular/router";
 import { email, form, FormField, FormRoot, required } from "@angular/forms/signals";
 import { catchError, firstValueFrom, forkJoin, of } from "rxjs";
@@ -33,6 +34,7 @@ const EMAIL_LANGUAGES = [
   styleUrls: ["./clients.component.css"],
 })
 export class ClientsComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly clientsService = inject(ClientsService);
   private readonly smtpService = inject(SmtpService);
   private readonly settingsService = inject(SettingsService);
@@ -124,7 +126,7 @@ export class ClientsComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.saveClient(f),
+        action: async () => this.saveClient(),
       },
     },
   );
@@ -136,7 +138,7 @@ export class ClientsComponent implements OnInit {
   }
 
   loadDefaultEmailLanguage(): void {
-    this.smtpService.get().subscribe({
+    this.smtpService.get().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (settings) => {
         const language = settings.default_email_language ?? "en";
         this.defaultEmailLanguage.set(language);
@@ -154,7 +156,7 @@ export class ClientsComponent implements OnInit {
     forkJoin({
       settings: this.settingsService.get().pipe(catchError((err) => of(err?.status === 404 ? null : null))),
       server: this.serverService.get().pipe(catchError((err) => of(err?.status === 404 ? null : null))),
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ settings, server }) => {
         this.setupChecklist.set({
           endpointAddress: this.hasEndpointAddress(settings),
@@ -184,7 +186,7 @@ export class ClientsComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
-    this.clientsService.list().subscribe({
+    this.clientsService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (clients) => {
         this.clients.set(clients);
         this.loading.set(false);
@@ -209,7 +211,7 @@ export class ClientsComponent implements OnInit {
   }
 
   getSuggestIp(): void {
-    this.clientsService.suggestIp().subscribe({
+    this.clientsService.suggestIp().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         if (response.suggested_ip) {
           this.suggestedIp.set(response.suggested_ip);
@@ -222,10 +224,19 @@ export class ClientsComponent implements OnInit {
     });
   }
 
-  openEditModal(client: any): void {
+  openEditModal(client: WireGuardClient): void {
     this.selectedClient.set(client);
-    client.email_language = client.email_language || this.defaultEmailLanguage();
-    this.clientModel.set({ ...client });
+    this.clientModel.set({
+      name: client.name,
+      email: client.email,
+      allocated_ips: client.allocated_ips,
+      allowed_ips: client.allowed_ips,
+      use_server_dns: client.use_server_dns,
+      enabled: client.enabled,
+      preshared_key: client.preshared_key ?? "",
+      send_email: false,
+      email_language: this.defaultEmailLanguage(),
+    });
     this.formError.set(null);
     this.modalMode.set("edit");
   }
@@ -237,10 +248,10 @@ export class ClientsComponent implements OnInit {
     this.suggestedIp.set(null);
   }
 
-  async saveClient(f: any): Promise<void> {
+  async saveClient(): Promise<void> {
     this.formError.set(null);
 
-    const formData = f().value();
+    const formData = this.clientModel();
     const mode = this.modalMode();
 
     try {
@@ -254,7 +265,9 @@ export class ClientsComponent implements OnInit {
         this.loadClients();
       } else if (mode === "edit") {
         const clientId = this.selectedClient()!.id;
-        await firstValueFrom(this.clientsService.update(clientId, formData as ClientUpdate));
+        // send_email and email_language only apply to a creation.
+        const { send_email: _sendEmail, email_language: _language, ...update } = formData;
+        await firstValueFrom(this.clientsService.update(clientId, update satisfies ClientUpdate));
         this.closeModal();
         this.loadClients();
       } else {
@@ -266,7 +279,7 @@ export class ClientsComponent implements OnInit {
   }
 
   toggleEnabled(client: WireGuardClient): void {
-    this.clientsService.update(client.id, { enabled: !client.enabled }).subscribe({ next: () => this.loadClients() });
+    this.clientsService.update(client.id, { enabled: !client.enabled }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => this.loadClients() });
   }
 
   openDeleteConfirm(client: WireGuardClient): void {
@@ -277,7 +290,7 @@ export class ClientsComponent implements OnInit {
     const target = this.deleteTarget();
     if (!target) return;
 
-    this.clientsService.delete(target.id).subscribe({
+    this.clientsService.delete(target.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.deleteTarget.set(null);
         this.loadClients();
@@ -289,7 +302,7 @@ export class ClientsComponent implements OnInit {
   // ── Config viewer ─────────────────────────────────────────────────────────
 
   viewConfig(client: WireGuardClient): void {
-    this.clientsService.getConfig(client.id, false).subscribe({
+    this.clientsService.getConfig(client.id, false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.configContent.set(data.config);
         this.showConfig.set(true);
@@ -299,7 +312,7 @@ export class ClientsComponent implements OnInit {
   }
 
   downloadConfig(client: WireGuardClient): void {
-    this.clientsService.getConfig(client.id, false).subscribe({
+    this.clientsService.getConfig(client.id, false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         const blob = new Blob([data.config], { type: "text/plain" });
         const url = URL.createObjectURL(blob);
@@ -324,7 +337,7 @@ export class ClientsComponent implements OnInit {
     this.qrCodeBase64.set(null);
     this.qrLoading.set(true);
 
-    this.clientsService.getConfig(client.id, true).subscribe({
+    this.clientsService.getConfig(client.id, true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.qrCodeBase64.set(data.qr_code_base64 ?? null);
         this.qrLoading.set(false);
@@ -378,7 +391,7 @@ export class ClientsComponent implements OnInit {
     this.emailSuccess.set(null);
     this.emailError.set(null);
 
-    this.clientsService.sendEmail(client.id, this.selectedEmailLang()).subscribe({
+    this.clientsService.sendEmail(client.id, this.selectedEmailLang()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.sendingEmail.set(false);
         this.emailSuccess.set(`Email successfully sent to ${client.email}`);

@@ -31,15 +31,15 @@
 
 .callback-card p {
   margin: 0;
-  color: #5a7a8a;
+  color: var(--text-muted);
 }
 
 .alert-error {
-  background: rgba(220, 53, 69, 0.12);
-  border: 1px solid rgba(220, 53, 69, 0.3);
-  border-left: 3px solid #dc3545;
+  background: rgba(var(--bs-danger-rgb), 0.12);
+  border: 1px solid rgba(var(--bs-danger-rgb), 0.3);
+  border-left: 3px solid var(--bs-danger);
   border-radius: 6px;
-  color: #ff6b7a;
+  color: var(--bs-danger-text-emphasis);
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
   font-size: 0.875rem;
@@ -48,8 +48,8 @@
 
 .btn-back {
   display: inline-block;
-  color: #00d4aa;
-  border: 1px solid rgba(0, 212, 170, 0.35);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: 8px;
   padding: 0.5rem 0.9rem;
   text-decoration: none;
@@ -60,7 +60,7 @@
   height: 28px;
   margin: 0 auto;
   border: 3px solid var(--border-color);
-  border-top-color: #00d4aa;
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

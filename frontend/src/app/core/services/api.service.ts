@@ -44,12 +44,6 @@ export interface GithubRelease {
   published_at: string;
 }
 
-export interface ApiErrorResponse {
-  code: string;
-  detail: any;
-  status: number;
-}
-
 @Injectable({ providedIn: "root" })
 export class ApiService {
   private readonly http = inject(HttpClient);

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { form, FormField, FormRoot, max, min, readonly, required } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
@@ -17,6 +18,7 @@ import { SetupService } from "../../core/services/setup.service";
   styleUrls: ["./setup.component.css"],
 })
 export class SetupComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly setupService = inject(SetupService);
   private readonly serverService = inject(ServerService);
@@ -51,7 +53,7 @@ export class SetupComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.saveServer(f),
+        action: async () => this.saveServer(),
       },
     },
   );
@@ -66,13 +68,13 @@ export class SetupComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.saveEndpoint(f),
+        action: async () => this.saveEndpoint(),
       },
     },
   );
 
   ngOnInit(): void {
-    this.setupService.check().subscribe({
+    this.setupService.check().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (status) => {
         this.step.set(status.serverConfigured ? 2 : 1);
         this.checking.set(false);
@@ -82,7 +84,7 @@ export class SetupComponent implements OnInit {
   }
 
   generateKeypair(): void {
-    this.serverService.generateKeypair().subscribe({
+    this.serverService.generateKeypair().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (keys) => {
         this.serverForm.private_key().value.set(keys.private_key);
         this.serverForm.public_key().value.set(keys.public_key);
@@ -91,20 +93,20 @@ export class SetupComponent implements OnInit {
     });
   }
 
-  async saveServer(f: any): Promise<void> {
+  async saveServer(): Promise<void> {
     this.error.set(null);
     try {
-      await firstValueFrom(this.serverService.upsert(f().value()));
+      await firstValueFrom(this.serverService.upsert(this.serverModel()));
       this.step.set(2);
     } catch (err: unknown) {
       this.error.set((err as ApiError) ?? "Échec de l'enregistrement de la configuration serveur");
     }
   }
 
-  async saveEndpoint(f: any): Promise<void> {
+  async saveEndpoint(): Promise<void> {
     this.error.set(null);
     try {
-      await firstValueFrom(this.settingsService.update(f().value()));
+      await firstValueFrom(this.settingsService.update(this.endpointModel()));
       await this.router.navigate(["/status"]);
     } catch (err: unknown) {
       this.error.set((err as ApiError) ?? "Échec de l'enregistrement de l'adresse d'endpoint");

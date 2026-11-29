@@ -3,7 +3,7 @@
  * Sidebar items are conditionally shown based on user role (mirrors backend guards).
  */
 
-import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { AuthService } from "../../../core/services/auth.service";
 import { ThemeMode, ThemeService } from "../../../core/services/theme.service";
@@ -15,6 +15,7 @@ const COLLAPSE_BREAKPOINT = "(max-width: 900px)";
 
 @Component({
   selector: "app-layout",
+  changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: "./layout.component.html",

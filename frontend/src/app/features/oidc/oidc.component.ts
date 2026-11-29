@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { form, FormField, FormRoot, maxLength, required } from "@angular/forms/signals";
 import { firstValueFrom } from "rxjs";
 import { ErrorField } from "../../core/applets/error-field.component";
@@ -16,6 +17,7 @@ import { OidcService } from "../../core/services/api.service";
   styleUrl: "./oidc.component.css",
 })
 export class OidcComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly oidc = inject(OidcService);
 
   readonly loading = signal(true);
@@ -55,7 +57,7 @@ export class OidcComponent implements OnInit {
     },
     {
       submission: {
-        action: async (f) => this.save(f),
+        action: async () => this.save(),
       },
     },
   );
@@ -65,24 +67,24 @@ export class OidcComponent implements OnInit {
   }
 
   loadData(): void {
-    this.oidc.getAdminSettings().subscribe({
+    this.oidc.getAdminSettings().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (settings) => {
         this.oidcSignal.set({ ...this.oidcInit, ...settings });
         this.loading.set(false);
       },
-      error: (err: any) => {
+      error: (err: ApiError) => {
         this.error.set((err as ApiError) ?? "Failed to load OIDC settings");
         this.loading.set(false);
       },
     });
   }
 
-  async save(f: any): Promise<void> {
+  async save(): Promise<void> {
     this.successMessage.set(null);
     this.error.set(null);
 
     try {
-      await firstValueFrom(this.oidc.saveAdminSettings(f().value()));
+      await firstValueFrom(this.oidc.saveAdminSettings(this.oidcSignal()));
       this.successMessage.set("OIDC settings saved successfully");
       setTimeout(() => this.successMessage.set(null), 4000);
     } catch (err: unknown) {
