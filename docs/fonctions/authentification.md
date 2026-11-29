@@ -46,14 +46,14 @@ Double-submit cookie: for any unsafe method (`POST`/`PUT`/`PATCH`/`DELETE`) on a
 
 ## Rate limiting
 
-`RateLimitMiddleware` applies a per-IP sliding window (`SlidingWindowRateLimiter`) on every `/api/*` route (except `/api/health`):
+`RateLimitMiddleware` applies a per-IP fixed window (`services/rate_limit.py`) on every `/api/*` route (except `/api/health`):
 
 - Global threshold: `RATE_LIMIT_MAX_REQUESTS` requests / `RATE_LIMIT_WINDOW_SECONDS`.
 - Stricter threshold on `/api/auth/login` and `/api/auth/token`: `RATE_LIMIT_AUTH_MAX_REQUESTS` (lower, to slow down brute-force attempts).
 - The IP used is the one resolved by `client_ip(request)` (`proxy.py`), which only trusts `X-Forwarded-For` if the caller is listed in `TRUSTED_PROXIES`.
 
-!!! note "Implementation limitation"
-The counter is **in-memory**, suited to the single-worker deployment of the provided image. For multi-process or multi-replica setups, a shared store (Redis) would be needed.
+!!! note "Shared counters"
+The counters are stored in the `rate_limit_counters` table and updated by one atomic upsert (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) per request: every Uvicorn worker, and every replica sharing a PostgreSQL database, counts the same requests. Counters of finished windows are deleted as new windows start.
 
 ## Security headers
 

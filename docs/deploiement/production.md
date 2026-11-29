@@ -28,7 +28,7 @@ See the details in [Authentication & security](../fonctions/authentification.md)
 Enabled by default (`RATE_LIMIT_ENABLED=true`). Adjust `RATE_LIMIT_MAX_REQUESTS`/`RATE_LIMIT_WINDOW_SECONDS` to your normal traffic, and keep `RATE_LIMIT_AUTH_MAX_REQUESTS` low to limit brute-force attempts on `/api/auth/login`.
 
 !!! warning "Single-worker deployment"
-The rate-limiter and the WireGuard service state are managed **in memory, per process**. The image must not be scaled horizontally (multiple containers running simultaneously) without revisiting this architecture — a single `wireguard-ui` container must manage a given `wg0` interface.
+The WireGuard interface is managed by the container itself (rate limiting is shared through the database). The image must not be scaled horizontally (multiple containers running simultaneously) without revisiting this architecture — a single `wireguard-ui` container must manage a given `wg0` interface.
 
 ## Backups
 

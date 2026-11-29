@@ -46,7 +46,7 @@ app = FastAPI(
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SecurityHeadersMiddleware` | Adds security headers (CSP, HSTS, X-Frame-Options, etc.) to every response.                                                                                                                               |
 | `CsrfMiddleware`            | _Double-submit cookie_ CSRF protection: for unsafe methods (`POST`/`PUT`/`PATCH`/`DELETE`) on a cookie-authenticated `/api/*` route, requires the `X-CSRF-Token` header to match the `csrf_token` cookie. |
-| `RateLimitMiddleware`       | Limits the number of requests per IP (sliding window), with a stricter threshold for `/api/auth/login` and `/api/auth/token`.                                                                             |
+| `RateLimitMiddleware`       | Limits the number of requests per IP (fixed window, counters shared in the database), with a stricter threshold for `/api/auth/login` and `/api/auth/token`.                                              |
 
 Full details: [Authentication & security](../fonctions/authentification.md).
 

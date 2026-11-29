@@ -46,14 +46,14 @@ Cookies en double soumission (_double-submit cookie_) : sur toute méthode non s
 
 ## Rate limiting
 
-`RateLimitMiddleware` applique une fenêtre glissante par IP (`SlidingWindowRateLimiter`) sur tout `/api/*` (hors `/api/health`) :
+`RateLimitMiddleware` applique une fenêtre fixe par IP (`services/rate_limit.py`) sur tout `/api/*` (hors `/api/health`) :
 
 - Seuil global : `RATE_LIMIT_MAX_REQUESTS` requêtes / `RATE_LIMIT_WINDOW_SECONDS`.
 - Seuil renforcé sur `/api/auth/login` et `/api/auth/token` : `RATE_LIMIT_AUTH_MAX_REQUESTS` (plus bas, pour freiner le brute-force).
 - L'IP utilisée est celle résolue par `client_ip(request)` (`proxy.py`), qui ne fait confiance à `X-Forwarded-For` que si l'appelant figure dans `TRUSTED_PROXIES`.
 
-!!! note "Limite d'implémentation"
-Le compteur est **en mémoire**, adapté au déploiement mono-worker de l'image fournie. Pour du multi-process ou multi-réplica, il faudrait un store partagé (Redis).
+!!! note "Compteurs partagés"
+Les compteurs sont stockés dans la table `rate_limit_counters` et mis à jour par un upsert atomique (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) à chaque requête : tous les workers Uvicorn, et toutes les réplicas qui partagent une base PostgreSQL, comptent les mêmes requêtes. Les compteurs des fenêtres terminées sont supprimés au début des nouvelles fenêtres.
 
 ## En-têtes de sécurité
 

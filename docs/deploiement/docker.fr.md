@@ -74,7 +74,7 @@ cd /app
 exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-C'est **ce script**, et non `main.py`, qui applique les migrations de base de données à chaque démarrage du conteneur — voir [Base de données & migrations](../architecture/base-de-donnees.md#appliquer-les-migrations). `--workers 1` : un seul worker Uvicorn, cohérent avec le rate-limiter et le service WireGuard qui sont gérés **en mémoire, par process** (pas de coordination multi-worker prévue).
+C'est **ce script**, et non `main.py`, qui applique les migrations de base de données à chaque démarrage du conteneur — voir [Base de données & migrations](../architecture/base-de-donnees.md#appliquer-les-migrations). `--workers 1` : un seul worker Uvicorn, qui pilote l'interface WireGuard (le rate limiting, lui, est partagé par tous les workers via la base).
 
 ## `docker-compose.yaml` (build local)
 

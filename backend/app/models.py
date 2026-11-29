@@ -238,3 +238,17 @@ class GlobalSettings(SQLModel, table=True):
 
     def __repr__(self) -> str:
         return f"<GlobalSettings endpoint={self.endpoint_address}>"
+
+
+class RateLimitCounter(SQLModel, table=True):
+    """Requests counted for one key (scope and client IP) in the current window.
+
+    Stored in the database so that every Uvicorn worker shares the same counters.
+    """
+
+    __tablename__ = "rate_limit_counters"  # type: ignore
+
+    key: str = Field(primary_key=True, max_length=128)
+    # Start of the fixed window, in seconds since the epoch.
+    window_start: int = Field(index=True)
+    count: int = Field(default=0)
