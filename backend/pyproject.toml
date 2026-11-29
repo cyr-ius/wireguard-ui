@@ -11,7 +11,7 @@ dependencies = [
     "sqlmodel==0.0.50",
     "sqlalchemy[asyncio]",
     "alembic",
-    "pyjwt[crypto]>=2.10.1",
+    "pyjwt[crypto]>=2.15.1",
     "python-multipart",
     "aiosqlite>=0.22.1",
     "bcrypt>=5.0.0",

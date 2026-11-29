@@ -106,7 +106,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pydantic", extras = ["email"] },
     { name = "pydantic-settings" },
-    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10.1" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
     { name = "python-multipart" },
     { name = "qrcode", specifier = ">=8.2" },
     { name = "sqlalchemy", extras = ["asyncio"] },
