@@ -24,3 +24,6 @@ jobs:
       backend-run: |
         (cd "$GITHUB_WORKSPACE" && uv run --project backend prek run --all-files --show-diff-on-failure)
         uv run pytest
+      frontend-run: |
+        npm test
+        npm run build

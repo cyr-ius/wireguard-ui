@@ -6,7 +6,8 @@
     "start": "ng serve --host 0.0.0.0",
     "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
-    "patch": "npm version patch"
+    "patch": "npm version patch",
+    "test": "ng test --no-watch"
   },
   "private": true,
   "dependencies": {
@@ -14,6 +15,7 @@
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",
@@ -25,7 +27,9 @@
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@types/bootstrap": "^5.2.10",
-    "typescript": "~6.0.0"
+    "jsdom": "31.0.1",
+    "typescript": "~6.0.0",
+    "vitest": "5.1.0"
   },
   "allowScripts": {
     "esbuild@0.28.1": true,
