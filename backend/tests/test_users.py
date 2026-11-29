@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import httpx
 import pytest
 
 from backend.app.config import app_settings
@@ -68,3 +69,66 @@ async def test_password_set_by_an_admin_must_be_changed(api: ClientFactory) -> N
 
     assert created.status_code == 201
     assert created.json()["must_change_password"] is True
+
+
+async def _admin_and_its_id(api: ClientFactory) -> tuple[httpx.AsyncClient, int]:
+    """Return a client of the seeded administrator, the only active admin, and its id."""
+    await set_password(app_settings.admin_username)
+    admin = await api(app_settings.admin_username)
+    me = (await admin.get("/api/auth/me")).json()
+    return admin, me["id"]
+
+
+async def test_the_last_active_admin_cannot_be_demoted_deactivated_or_deleted(
+    api: ClientFactory,
+) -> None:
+    admin, admin_id = await _admin_and_its_id(api)
+    roles = {r["name"]: r["id"] for r in (await admin.get("/api/users/utils/roles")).json()}
+
+    demoted = await admin.patch(f"/api/users/{admin_id}", json={"role_ids": [roles["user"]]})
+    deactivated = await admin.patch(f"/api/users/{admin_id}", json={"active": False})
+
+    assert demoted.status_code == 400
+    assert deactivated.status_code == 400
+    assert (await admin.get(f"/api/users/{admin_id}")).json()["active"] is True
+
+
+async def test_an_admin_cannot_delete_their_own_account(api: ClientFactory) -> None:
+    admin, admin_id = await _admin_and_its_id(api)
+
+    assert (await admin.delete(f"/api/users/{admin_id}")).status_code == 400
+    assert (await admin.get(f"/api/users/{admin_id}")).status_code == 200
+
+
+async def test_an_admin_deletes_another_user(api: ClientFactory) -> None:
+    admin, _ = await _admin_and_its_id(api)
+    user = await create_user("dave")
+
+    assert (await admin.delete(f"/api/users/{user.id}")).status_code == 204
+    assert (await admin.get(f"/api/users/{user.id}")).status_code == 404
+
+
+async def test_the_identity_of_an_oidc_account_cannot_be_changed(api: ClientFactory) -> None:
+    admin, _ = await _admin_and_its_id(api)
+    user = await create_user("erin", auth_source="oidc")
+
+    response = await admin.patch(f"/api/users/{user.id}", json={"email": "other@example.com"})
+
+    assert response.status_code == 422
+    assert (await admin.get(f"/api/users/{user.id}")).json()["email"] == "erin@example.test"
+
+
+async def test_username_and_email_must_be_unique(api: ClientFactory) -> None:
+    admin, _ = await _admin_and_its_id(api)
+    await create_user("frank")
+    body = {"password": "Admin-chosen-pw-4", "role_ids": [2]}
+
+    same_name = await admin.post(
+        "/api/users", json={**body, "username": "frank", "email": "new@example.com"}
+    )
+    same_email = await admin.post(
+        "/api/users", json={**body, "username": "frankie", "email": "frank@example.test"}
+    )
+
+    assert same_name.status_code == 422
+    assert same_email.status_code == 422
