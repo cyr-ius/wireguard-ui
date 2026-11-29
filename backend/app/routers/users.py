@@ -56,6 +56,8 @@ async def create_user(
 
     payload = data.model_dump(exclude={"password", "role_ids"})
     payload["hashed_password"] = hash_password(data.password)
+    # The administrator chose this password: the user replaces it at first login.
+    payload["must_change_password"] = True
     user = User.model_validate(payload)
     user.roles = await load_roles(db, data.role_ids)
     db.add(user)
@@ -162,6 +164,8 @@ async def update_user(
     if new_password:
         # The password policy is enforced by UserUpdate.
         u.hashed_password = hash_password(new_password)
+        # Set by an administrator for someone else: to be replaced at next login.
+        u.must_change_password = u.id != current_admin.id
 
     u.sqlmodel_update(payload)
 

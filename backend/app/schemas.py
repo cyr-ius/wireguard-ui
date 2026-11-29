@@ -79,6 +79,7 @@ class UserResponse(SQLModel):
     last_name: str | None = None
     active: bool
     auth_source: str = "local"
+    must_change_password: bool = False
     roles: list[RoleResponse] = Field(default_factory=list)
     model_config = {"from_attributes": True}
 

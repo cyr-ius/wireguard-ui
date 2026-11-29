@@ -151,10 +151,30 @@ async def get_token(
     return token
 
 
+# Routes a user whose password must be changed may still call.
+PASSWORD_CHANGE_ALLOWED_PATHS = frozenset(
+    {"/api/auth/me", "/api/auth/config", "/api/auth/change-password"}
+)
+
+
 async def get_current_user(
+    request: Request,
     token: str = Depends(get_token),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    """Return the authenticated user; 403 while their password must be changed."""
+    user = await _resolve_user(token, db)
+    if user.must_change_password and request.url.path not in (
+        PASSWORD_CHANGE_ALLOWED_PATHS
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Password change required",
+        )
+    return user
+
+
+async def _resolve_user(token: str, db: AsyncSession) -> User:
     """Resolve the authenticated User from a JWT session or a PAT, raise 401 if invalid."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -195,7 +215,7 @@ async def get_current_user_optional(request: Request, db: AsyncSession) -> User 
     if not token:
         return None
     try:
-        return await get_current_user(token, db)
+        return await _resolve_user(token, db)
     except HTTPException:
         return None
 

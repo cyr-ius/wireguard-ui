@@ -72,7 +72,11 @@ async def database(anyio_backend: str) -> AsyncIterator[None]:
 
 
 async def create_user(
-    username: str, *, role: str = "user", auth_source: str = "local"
+    username: str,
+    *,
+    role: str = "user",
+    auth_source: str = "local",
+    must_change_password: bool = False,
 ) -> User:
     """Create an active user with the role ``role`` and the password ``PASSWORD``."""
     async with AsyncSessionLocal() as db:
@@ -84,6 +88,7 @@ async def create_user(
                 "hashed_password": hash_password(PASSWORD),
                 "active": True,
                 "auth_source": auth_source,
+                "must_change_password": must_change_password,
             }
         )
         user.roles = [db_role]

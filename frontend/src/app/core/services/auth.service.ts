@@ -17,6 +17,7 @@ export interface TokenResponse {
     username: string;
     roles: Array<{ name: string }>;
     auth_source?: string;
+    must_change_password?: boolean;
   };
 }
 
@@ -24,6 +25,8 @@ export interface CurrentUser {
   username: string;
   role: "admin" | "user";
   authSource: string;
+  /** The password was set by someone else: the API only allows changing it. */
+  mustChangePassword: boolean;
 }
 
 const STORAGE_KEY = "wg_auth";
@@ -44,6 +47,7 @@ export class AuthService {
   readonly username = computed(() => this._currentUser()?.username ?? "");
   readonly authSource = computed(() => this._currentUser()?.authSource ?? "local");
   readonly isOidc = computed(() => this.authSource() === "oidc");
+  readonly mustChangePassword = computed(() => this._currentUser()?.mustChangePassword === true);
 
   /** Login: exchange credentials for JWT token. */
   login(username: string, password: string) {
@@ -52,6 +56,14 @@ export class AuthService {
 
   loginWithTokenResponse(response: TokenResponse): void {
     this.applyTokenResponse(response);
+  }
+
+  /** Record that the user replaced the password chosen for them. */
+  passwordChanged(): void {
+    const user = this._currentUser();
+    if (user) {
+      this.storeUser({ ...user, mustChangePassword: false });
+    }
   }
 
   /** Logout: clear the server session cookie, local state, and redirect. */
@@ -80,7 +92,12 @@ export class AuthService {
       username: response.user.username,
       role: isAdmin ? "admin" : "user",
       authSource: response.user.auth_source ?? "local",
+      mustChangePassword: response.user.must_change_password === true,
     };
+    this.storeUser(user);
+  }
+
+  private storeUser(user: CurrentUser): void {
     this._currentUser.set(user);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
   }

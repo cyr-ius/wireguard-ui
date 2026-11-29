@@ -61,8 +61,9 @@ one with the administration CLI — it is printed once, on your terminal only:
 docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 ```
 
-Open **http://localhost:8000** and log in with `admin` and this password. The same
-command resets the password of any local account.
+Open **http://localhost:8000**, log in with `admin` and this password, then choose
+your own password: until then, only the Profile page opens. The same command resets the
+password of any local account.
 
 Or with Docker Compose:
 

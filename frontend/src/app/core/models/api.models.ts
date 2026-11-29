@@ -33,6 +33,7 @@ export interface User {
   last_name?: string;
   active: boolean;
   auth_source?: string;
+  must_change_password?: boolean;
   roles: Role[];
 }
 

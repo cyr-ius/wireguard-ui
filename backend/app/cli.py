@@ -47,6 +47,8 @@ async def reset_password(username: str) -> int:
 
         password = generate_password()
         user.hashed_password = hash_password(password)
+        # Printed on a terminal: the user must replace it at their next login.
+        user.must_change_password = True
         db.add(user)
         await db.commit()
         await log_event(

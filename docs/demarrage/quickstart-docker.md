@@ -74,9 +74,10 @@ docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 ```
 
 The same command resets the password of any local account (exit code `1` for an
-unknown or OIDC account). You can then choose your own password from the **Profile**
-page: at least 12 characters, with a lowercase and an uppercase letter, a digit and a
-non-alphanumeric character.
+unknown or OIDC account). At the first login with this password, the application only
+opens the **Profile** page until you choose your own password: at least 12 characters,
+with a lowercase and an uppercase letter, a digit and a non-alphanumeric character. The
+same applies to an account whose password an administrator set.
 
 ## Step 4 — Check that the service is healthy
 

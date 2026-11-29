@@ -41,7 +41,7 @@ async def test_admin_cannot_set_a_weak_password(api: ClientFactory) -> None:
         "/api/users",
         json={
             "username": "dave",
-            "email": "dave@example.test",
+            "email": "dave@example.com",
             "password": "short",
             "role_ids": [1],
         },
@@ -52,3 +52,23 @@ async def test_admin_cannot_set_a_weak_password(api: ClientFactory) -> None:
 
     assert created.status_code == 422
     assert updated.status_code == 422
+    for response in (created, updated):
+        assert [d["kind"] for d in response.json()["details"]] == ["password"]
+
+
+async def test_password_set_by_an_admin_must_be_changed(api: ClientFactory) -> None:
+    await set_password(app_settings.admin_username)
+    admin = await api(app_settings.admin_username)
+
+    created = await admin.post(
+        "/api/users",
+        json={
+            "username": "gina",
+            "email": "gina@example.com",
+            "password": "Admin-chosen-pw-4",
+            "role_ids": [2],
+        },
+    )
+
+    assert created.status_code == 201
+    assert created.json()["must_change_password"] is True

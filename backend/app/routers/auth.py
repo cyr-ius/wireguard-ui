@@ -132,7 +132,18 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect",
         )
-    current_user.sqlmodel_update({"hashed_password": hash_password(body.new_password)})
+    # Otherwise a forced change could be skipped by typing the same password.
+    if verify_password(body.new_password, str(current_user.hashed_password)):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The new password must differ from the current one",
+        )
+    current_user.sqlmodel_update(
+        {
+            "hashed_password": hash_password(body.new_password),
+            "must_change_password": False,
+        }
+    )
     db.add(current_user)
     await db.commit()
     await log_event(db, "auth.password_changed", actor=current_user, request=request)

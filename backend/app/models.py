@@ -62,6 +62,9 @@ class User(SQLModel, table=True):
     oidc_issuer: str | None = Field(default=None, max_length=512)
     oidc_subject: str | None = Field(default=None, max_length=255)
     active: bool = Field(default=True)
+    # Set when the password was chosen by someone else (CLI, administrator):
+    # the API refuses everything but the password change until it is cleared.
+    must_change_password: bool = Field(default=False)
     fs_uniquifier: str = Field(
         default_factory=lambda: uuid.uuid4().hex,
         max_length=64,

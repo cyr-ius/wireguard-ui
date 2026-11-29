@@ -7,6 +7,7 @@
 import { Routes } from "@angular/router";
 import { adminGuard } from "./core/guards/admin.guard";
 import { authGuard } from "./core/guards/auth.guard";
+import { passwordChangeGuard } from "./core/guards/password-change.guard";
 import { setupCompleteGuard, setupRequiredGuard } from "./core/guards/setup.guard";
 
 export const routes: Routes = [
@@ -21,6 +22,7 @@ export const routes: Routes = [
   {
     path: "",
     canActivate: [authGuard],
+    canActivateChild: [passwordChangeGuard],
     loadComponent: () => import("./shared/components/layout/layout.component").then((m) => m.LayoutComponent),
     children: [
       { path: "", redirectTo: "status", pathMatch: "full" },

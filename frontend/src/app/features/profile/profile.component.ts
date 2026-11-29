@@ -32,6 +32,7 @@ export class ProfileComponent implements OnInit {
   readonly username = computed(() => this.authService.username());
   readonly role = computed(() => (this.authService.isAdmin() ? "Administrator" : "User"));
   readonly isOidc = computed(() => this.authService.isOidc());
+  readonly mustChangePassword = computed(() => this.authService.mustChangePassword());
 
   // ── Personal Access Tokens ───────────────────────────────────────────────
 
@@ -48,7 +49,8 @@ export class ProfileComponent implements OnInit {
     this.api.getAppConfig().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (config) => {
         this.apiKeysEnabled.set(config.api_keys_enabled);
-        if (config.api_keys_enabled) {
+        // The API refuses token calls until the password is changed.
+        if (config.api_keys_enabled && !this.mustChangePassword()) {
           this.loadTokens();
         }
       },
@@ -144,6 +146,11 @@ export class ProfileComponent implements OnInit {
     try {
       await firstValueFrom(this.api.changePassword(current_password, new_password));
       this.passwordForm().reset({ ...this.formInit });
+      const wasForced = this.mustChangePassword();
+      this.authService.passwordChanged();
+      if (wasForced && this.apiKeysEnabled()) {
+        this.loadTokens();
+      }
       this.successMessage.set("Password changed successfully");
       setTimeout(() => this.successMessage.set(null), 4000);
     } catch (err: unknown) {

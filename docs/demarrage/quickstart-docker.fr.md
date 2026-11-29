@@ -74,9 +74,11 @@ docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 ```
 
 La même commande réinitialise le mot de passe de n'importe quel compte local (code de
-sortie `1` pour un compte inconnu ou OIDC). Vous pouvez ensuite choisir votre propre
-mot de passe depuis la page **Profil** : au moins 12 caractères, avec une minuscule,
-une majuscule, un chiffre et un caractère non alphanumérique.
+sortie `1` pour un compte inconnu ou OIDC). À la première connexion avec ce mot de
+passe, l'application n'ouvre que la page **Profil** jusqu'à ce que vous choisissiez le
+vôtre : au moins 12 caractères, avec une minuscule, une majuscule, un chiffre et un
+caractère non alphanumérique. Il en va de même pour un compte dont un administrateur a
+défini le mot de passe.
 
 ## Étape 4 — Vérifier que le service est en bonne santé
 

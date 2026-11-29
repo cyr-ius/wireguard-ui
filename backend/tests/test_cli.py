@@ -30,6 +30,7 @@ async def test_reset_password_prints_a_working_password(
     async with AsyncSessionLocal() as db:
         user = (await db.exec(select(User).where(User.username == username))).one()
         assert verify_password(password, user.hashed_password)
+        assert user.must_change_password is True
         events = (await db.exec(select(AuditLog))).all()
         assert [(e.action, e.actor_username) for e in events] == [
             ("auth.password_reset", "cli")

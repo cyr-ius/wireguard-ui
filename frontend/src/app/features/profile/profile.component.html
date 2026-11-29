@@ -7,6 +7,13 @@
     </div>
   </div>
 
+  @if (mustChangePassword()) {
+    <div class="alert alert-warning" role="alert" data-testid="password-change-required">
+      <i class="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+      Your password was set by an administrator. Choose a new one to continue.
+    </div>
+  }
+
   <div-error [errorRef]="error()" [successRef]="successMessage()"></div-error>
 
   <form class="config-form" [formRoot]="passwordForm">
