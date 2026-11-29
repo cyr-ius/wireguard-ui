@@ -119,13 +119,13 @@ async def create_client(
                 lang,
             )
             logger.info(
-                "Scheduled config email for client '%s' to %s",
+                "Scheduled config email for client %r to %r",
                 client.name,
                 client.email,
             )
         else:
             logger.warning(
-                "Email sending requested for client '%s' but SMTP is not configured.",
+                "Email sending requested for client %r but SMTP is not configured.",
                 client.name,
             )
 
@@ -333,7 +333,7 @@ async def send_client_email(
     )
 
     logger.info(
-        "Scheduled config email for client '%s' (language: %s)",
+        "Scheduled config email for client %r (language: %s)",
         client.name,
         lang,
     )

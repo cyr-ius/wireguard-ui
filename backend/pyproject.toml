@@ -38,12 +38,16 @@ target-version = "py314"
 
 [tool.ruff.lint]
 # FAST: FastAPI parameters and dependencies declared with Annotated.
-select = ["E", "F", "W", "I", "B", "C4", "UP", "N", "FAST"]
+# D10x: every public module, class and function has a docstring (FastAPI standard).
+select = ["E", "F", "W", "I", "B", "C4", "UP", "N", "FAST", "D100", "D101", "D102", "D103"]
 ignore = ["E501"]  # line length is handled by the formatter
 
 [tool.ruff.lint.per-file-ignores]
 # The environment is isolated before the application is imported.
 "tests/conftest.py" = ["E402"]
+# Test names describe the case; migrations follow the Alembic template.
+"tests/**" = ["D100", "D101", "D102", "D103"]
+"alembic/**" = ["D100", "D101", "D102", "D103"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "backend"]

@@ -10,7 +10,7 @@ All variables are read by `AppSettings` (`backend/app/config.py`, `pydantic-sett
 | `ADMIN_EMAIL`                  | `admin@wg.ui`               | Email associated with this account.                                                                                                                                                                       |
 | `SECRET_KEY`                   | _(generated automatically)_ | JWT signing key. **Required in production**; if absent, a random key is generated once and persisted in `SECRET_KEY_FILE`. The application refuses to start if this file can be neither read nor created. |
 | `SECRET_KEY_FILE`              | `DATA_DIR/secret_key`       | File holding the generated key (mode `0600`, created atomically so that every worker uses the same key).                                                                                                  |
-| `ACCESS_TOKEN_EXPIRE_MINUTES`  | `60`                        | Lifetime of JWT tokens (minutes).                                                                                                                                                                         |
+| `TOKEN_EXPIRE_MINUTES`         | `60`                        | Lifetime of JWT tokens (minutes). Earlier name `ACCESS_TOKEN_EXPIRE_MINUTES` is still read.                                                                                                               |
 | `BCRYPT_ROUNDS`                | `12`                        | bcrypt hashing cost for passwords.                                                                                                                                                                        |
 | `JWT_ALGORITHM`                | `HS256`                     | Signing algorithm of session JWTs: `HS256`, `HS384` or `HS512` (any other value is refused at startup).                                                                                                   |
 | `RATE_LIMIT_ENABLED`           | `true`                      | Enables per-IP rate limiting on the API.                                                                                                                                                                  |
@@ -38,11 +38,11 @@ Without this variable set, two side effects appear behind a TLS reverse proxy:
 
 ## Database
 
-| Variable   | Default                                                     | Description                                                                                                                                                             |
-| ---------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DB_PATH`  | `sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db` | Async SQLAlchemy connection URL. Also accepts a raw path, a `sqlite:///` URL, or `postgres://`/`postgresql://` (automatically converted to the async `asyncpg` driver). |
-| `DATA_DIR` | `/var/lib/wireguard-ui`                                     | Application data directory (default DB, generated secret key).                                                                                                          |
-| `DB_ECHO`  | `false`                                                     | Logs every SQL statement (debugging only: the logs then contain query parameters).                                                                                      |
+| Variable        | Default                                                     | Description                                                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`  | `sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db` | Async SQLAlchemy connection URL. Also accepts a raw path, a `sqlite:///` URL, or `postgres://`/`postgresql://` (automatically converted to the async `asyncpg` driver). Earlier name `DB_PATH` is still read. |
+| `DATA_DIR`      | `/var/lib/wireguard-ui`                                     | Application data directory (default DB, generated secret key).                                                                                                                                                |
+| `DATABASE_ECHO` | `false`                                                     | Logs every SQL statement (debugging only: the logs then contain query parameters). Earlier name `DB_ECHO` is still read.                                                                                      |
 
 ## WireGuard
 

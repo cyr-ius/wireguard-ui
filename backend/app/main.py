@@ -19,6 +19,7 @@ from .config import app_settings
 from .database import engine
 from .exceptions import (
     http_exception_handler,
+    unexpected_error_handler,
     validation_exception_handler,
     wireguard_error_handler,
 )
@@ -93,6 +94,7 @@ app.add_middleware(RateLimitMiddleware)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)  # pyright: ignore[reportArgumentType]
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # pyright: ignore[reportArgumentType]
 app.add_exception_handler(WireGuardError, wireguard_error_handler)
+app.add_exception_handler(Exception, unexpected_error_handler)
 
 # ── API routers ───────────────────────────────────────────────────────────────
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
@@ -114,6 +116,7 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 # ── Self-hosted Swagger UI ────────────────────────────────────────────────────
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
+    """Serve the self-hosted Swagger UI, when SWAGGER_ENABLED is true."""
     if not app_settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
     return get_swagger_ui_html(
@@ -129,7 +132,8 @@ async def swagger_ui() -> HTMLResponse:
 @app.get("/api/health")
 async def health_check():
     """Health check endpoint."""
-    return {"status": "healthy", "app": app.title, "version": app.version}
+    # No version nor configuration: the endpoint is public.
+    return {"status": "healthy"}
 
 
 # ── Serve Angular SPA (must be last) ─────────────────────────────────────────

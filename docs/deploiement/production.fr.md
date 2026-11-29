@@ -41,10 +41,10 @@ Deux volumes à sauvegarder régulièrement :
 
 ## Base de données en production
 
-SQLite convient pour un déploiement mono-instance. Pour un environnement plus exigeant (sauvegardes centralisées, réplication), configurez `DB_PATH` vers une instance PostgreSQL :
+SQLite convient pour un déploiement mono-instance. Pour un environnement plus exigeant (sauvegardes centralisées, réplication), configurez `DATABASE_URL` vers une instance PostgreSQL :
 
 ```env
-DB_PATH=postgresql://user:password@host:5432/wireguard_ui
+DATABASE_URL=postgresql://user:password@host:5432/wireguard_ui
 ```
 
 L'URL est automatiquement convertie vers le driver asynchrone `asyncpg` — voir [`config.py`](../architecture/backend.md#configpy).

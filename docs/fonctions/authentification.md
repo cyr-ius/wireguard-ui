@@ -28,7 +28,7 @@ flowchart TD
 
 1. `local_login_allowed(db)` checks that **OIDC-only** mode is not active — otherwise `403`.
 2. `authenticate_user(db, username, password)`: rejects `auth_source == "oidc"` accounts (no local password) and verifies the password via `verify_password`.
-3. `create_access_token({"sub": user.username})` signs a JWT (`HS256`, `SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES` expiration).
+3. `create_access_token({"sub": user.username})` signs a JWT (`HS256`, `SECRET_KEY`, `TOKEN_EXPIRE_MINUTES` expiration).
 4. `set_auth_cookies()` sets two cookies:
    - `access_token` — **HttpOnly**, `SameSite=Lax`, `Secure` if the request is HTTPS (detected via `TRUSTED_PROXIES`/`X-Forwarded-Proto`).
    - `csrf_token` — JS-readable, random value independent of the JWT.

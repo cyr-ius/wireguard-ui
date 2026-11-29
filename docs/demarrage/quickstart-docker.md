@@ -86,7 +86,7 @@ curl http://localhost:8000/api/health
 ```
 
 ```json
-{ "status": "healthy", "app": "WireGuard UI", "version": "..." }
+{ "status": "healthy" }
 ```
 
 ## Why these `cap_add` / `sysctl` are necessary

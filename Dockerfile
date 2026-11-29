@@ -29,7 +29,8 @@ RUN apk add --no-cache \
     ca-certificates
 
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+# Pinned by version and digest: Dependabot (docker ecosystem) proposes the updates.
+COPY --from=ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb225fd82d8ce6d66a81254bac85 /uv /usr/local/bin/uv
 
 # Copy Supervisor configuration template file
 COPY ./docker/entrypoint.sh /entrypoint.sh

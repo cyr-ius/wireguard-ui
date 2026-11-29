@@ -41,10 +41,10 @@ Two volumes to back up regularly:
 
 ## Database in production
 
-SQLite is suitable for a single-instance deployment. For a more demanding environment (centralized backups, replication), point `DB_PATH` to a PostgreSQL instance:
+SQLite is suitable for a single-instance deployment. For a more demanding environment (centralized backups, replication), point `DATABASE_URL` to a PostgreSQL instance:
 
 ```env
-DB_PATH=postgresql://user:password@host:5432/wireguard_ui
+DATABASE_URL=postgresql://user:password@host:5432/wireguard_ui
 ```
 
 The URL is automatically converted to the async `asyncpg` driver — see [`config.py`](../architecture/backend.md#configpy).

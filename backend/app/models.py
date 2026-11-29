@@ -13,6 +13,8 @@ def utc_now() -> datetime:
 
 
 class UserRoleLink(SQLModel, table=True):
+    """Association table between users and roles."""
+
     __tablename__ = "user_roles"  # type: ignore
 
     user_id: int = Field(foreign_key="users.id", primary_key=True)
@@ -35,6 +37,7 @@ class Role(SQLModel, table=True):
     users: list["User"] = Relationship(back_populates="roles", link_model=UserRoleLink)  # noqa: UP037
 
     def has_permission(self, permission: str) -> bool:
+        """Whether this role grants ``permission``."""
         if not self.permissions:
             return False
         return permission in self.permissions.split(",")
@@ -78,9 +81,11 @@ class User(SQLModel, table=True):
     roles: list[Role] = Relationship(back_populates="users", link_model=UserRoleLink)
 
     def has_role(self, role_name: str) -> bool:
+        """Whether the user holds the role ``role_name``."""
         return any(r.name == role_name for r in self.roles)
 
     def has_permission(self, permission: str) -> bool:
+        """Whether one of the user's roles grants ``permission``."""
         return any(r.has_permission(permission) for r in self.roles)
 
     def __repr__(self) -> str:

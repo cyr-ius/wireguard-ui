@@ -69,7 +69,7 @@ ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
 def test_every_documented_variable_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     names = re.findall(r"^# ([A-Z][A-Z0-9_]+)=", ENV_EXAMPLE.read_text(), re.MULTILINE)
     # Variables whose effect cannot be seen from a sample value.
-    sample = {"DATA_DIR": "/tmp/x", "DB_PATH": "/tmp/x.db", "SECRET_KEY_FILE": "/tmp/k"}
+    sample = {"DATA_DIR": "/tmp/x", "DATABASE_URL": "/tmp/x.db", "SECRET_KEY_FILE": "/tmp/k"}
     defaults = AppSettings(_env_file=None)
 
     unread = []
@@ -103,3 +103,21 @@ def _changed(value: object) -> str:
     if value == "HS256":
         return "HS512"
     return "changed"
+
+
+@pytest.mark.parametrize(
+    ("earlier_name", "field", "value"),
+    [
+        ("DB_PATH", "db_path", "sqlite+aiosqlite:////tmp/old.db"),
+        ("DB_ECHO", "db_echo", True),
+        ("ACCESS_TOKEN_EXPIRE_MINUTES", "access_token_expire_minutes", 15),
+    ],
+)
+def test_earlier_variable_names_are_still_read(
+    monkeypatch: pytest.MonkeyPatch, earlier_name: str, field: str, value: object
+) -> None:
+    for name in ("DATABASE_URL", "DATABASE_ECHO", "TOKEN_EXPIRE_MINUTES"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(earlier_name, str(value).lower() if isinstance(value, bool) else str(value))
+
+    assert getattr(AppSettings(_env_file=None), field) == value

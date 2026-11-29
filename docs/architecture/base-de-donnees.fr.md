@@ -137,4 +137,4 @@ Un hook post-écriture (`alembic.ini`) exécute automatiquement `ruff check --fi
 
 ## Base de données par défaut
 
-Par défaut, l'application utilise **SQLite** (`DB_PATH=sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db`), suffisant pour un déploiement mono-instance. **PostgreSQL** est également supporté : il suffit de fournir une URL `postgres://` ou `postgresql://`, automatiquement convertie vers le driver asynchrone `asyncpg` par le validateur `normalize_db_path` de [`config.py`](backend.md#configpy).
+Par défaut, l'application utilise **SQLite** (`DATABASE_URL=sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db`), suffisant pour un déploiement mono-instance. **PostgreSQL** est également supporté : il suffit de fournir une URL `postgres://` ou `postgresql://`, automatiquement convertie vers le driver asynchrone `asyncpg` par le validateur `normalize_db_path` de [`config.py`](backend.md#configpy).

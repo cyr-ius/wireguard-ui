@@ -26,7 +26,7 @@ for _name in list(os.environ):
 os.environ.update(
     {
         "DATA_DIR": str(TEST_DIR),
-        "DB_PATH": f"sqlite+aiosqlite:///{TEST_DIR}/test.db",
+        "DATABASE_URL": f"sqlite+aiosqlite:///{TEST_DIR}/test.db",
         "SECRET_KEY": "test-only-secret-key-" + "x" * 32,
         "BCRYPT_ROUNDS": "4",
         "RATE_LIMIT_ENABLED": "false",

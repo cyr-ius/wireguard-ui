@@ -1,3 +1,5 @@
+"""HTTP middlewares: rate limiting, CSRF protection and security headers."""
+
 import secrets
 
 from fastapi import Request, status
@@ -28,6 +30,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next):
+        """Count the request and answer 429 once its client is over the limit."""
         path = request.url.path
         if app_settings.rate_limit_enabled and path.startswith("/api") and path != "/api/health":
             if path in AUTH_PATHS:
@@ -59,6 +62,7 @@ class CsrfMiddleware(BaseHTTPMiddleware):
     SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 
     async def dispatch(self, request: Request, call_next):
+        """Reject an unsafe cookie-authenticated request without a matching CSRF token."""
         if (
             request.method not in self.SAFE_METHODS
             and request.url.path.startswith("/api")
@@ -99,6 +103,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
 
     async def dispatch(self, request: Request, call_next):
+        """Add the security headers to the response."""
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"

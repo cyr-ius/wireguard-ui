@@ -92,43 +92,35 @@ async def test_smtp_settings(
         )
 
     try:
-        try:
-            mail_from = _resolve_mail_from(smtp)
-        except ValueError as exc:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        mail_from = _resolve_mail_from(smtp)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-        email_config = ConnectionConfig(
-            MAIL_USERNAME=smtp.username or "",
-            MAIL_PASSWORD=SecretStr(smtp.password or ""),
-            MAIL_PORT=smtp.port,
-            MAIL_SERVER=smtp.server,
-            MAIL_STARTTLS=smtp.tls,
-            MAIL_SSL_TLS=smtp.ssl,
-            USE_CREDENTIALS=bool(smtp.username),
-            VALIDATE_CERTS=smtp.verify,
-            MAIL_FROM=mail_from,
-            MAIL_FROM_NAME=smtp.from_name or "WireGuard UI",
-        )
+    email_config = ConnectionConfig(
+        MAIL_USERNAME=smtp.username or "",
+        MAIL_PASSWORD=SecretStr(smtp.password or ""),
+        MAIL_PORT=smtp.port,
+        MAIL_SERVER=smtp.server,
+        MAIL_STARTTLS=smtp.tls,
+        MAIL_SSL_TLS=smtp.ssl,
+        USE_CREDENTIALS=bool(smtp.username),
+        VALIDATE_CERTS=smtp.verify,
+        MAIL_FROM=mail_from,
+        MAIL_FROM_NAME=smtp.from_name or "WireGuard UI",
+    )
 
-        message = MessageSchema(
-            subject="WireGuard UI — SMTP Test Email",
-            recipients=cast(list[NameEmail], [str(body.recipient)]),
-            body=(
-                "<h2>SMTP Configuration Test</h2>"
-                "<p>Your SMTP settings are correctly configured.</p>"
-                "<p>This test email was sent by <strong>WireGuard UI</strong>.</p>"
-            ),
-            subtype=MessageType.html,
-        )
+    message = MessageSchema(
+        subject="WireGuard UI — SMTP Test Email",
+        recipients=cast(list[NameEmail], [str(body.recipient)]),
+        body=(
+            "<h2>SMTP Configuration Test</h2>"
+            "<p>Your SMTP settings are correctly configured.</p>"
+            "<p>This test email was sent by <strong>WireGuard UI</strong>.</p>"
+        ),
+        subtype=MessageType.html,
+    )
 
-        fm = FastMail(email_config)
-        background_tasks.add_task(fm.send_message, message)
+    fm = FastMail(email_config)
+    background_tasks.add_task(fm.send_message, message)
 
-        logger.info("SMTP test email scheduled to %s", body.recipient)
-
-    except Exception as exc:
-        logger.exception("SMTP test failed: %s", exc)
-        raise HTTPException(
-            status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="SMTP test failed due to an internal error. Check server logs.",
-        ) from exc
+    logger.info("SMTP test email scheduled to %r", str(body.recipient))

@@ -32,15 +32,18 @@ class AppSettings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
     )
 
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = Field(
+        default=60,
+        validation_alias=AliasChoices("TOKEN_EXPIRE_MINUTES", "ACCESS_TOKEN_EXPIRE_MINUTES"),
+    )
     admin_email: str = "admin@wg.ui"
     admin_username: str = "admin"
     app_version: str = "Development"
     bcrypt_rounds: int = Field(default=12, ge=4, validation_alias="BCRYPT_ROUNDS")
     data_dir: Path = DEFAULT_DATA_DIR
-    db_echo: bool = False
+    db_echo: bool = Field(default=False, validation_alias=AliasChoices("DATABASE_ECHO", "DB_ECHO"))
     # Empty → SQLite database in DATA_DIR (filled in by _default_db_path).
-    db_path: str = ""
+    db_path: str = Field(default="", validation_alias=AliasChoices("DATABASE_URL", "DB_PATH"))
     # Symmetric algorithms only: the key is SECRET_KEY ("none" is never accepted).
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     log_level: str = "INFO"

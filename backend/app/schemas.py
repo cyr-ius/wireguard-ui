@@ -49,11 +49,15 @@ def _validate_ip_or_cidr_list(value: str, label: str) -> str:
 
 
 class LoginRequest(SQLModel):
+    """Credentials of a local login."""
+
     username: str = Field(..., min_length=1)
     password: str = Field(..., min_length=1)
 
 
 class PasswordChangeRequest(SQLModel):
+    """Current and new password of the authenticated user."""
+
     current_password: str = Field(..., min_length=1, max_length=PASSWORD_MAX_LENGTH)
     new_password: str = Field(..., max_length=PASSWORD_MAX_LENGTH)
 
@@ -64,6 +68,8 @@ class PasswordChangeRequest(SQLModel):
 
 
 class RoleResponse(SQLModel):
+    """A role and its permissions."""
+
     id: int
     name: str
     description: str | None = None
@@ -72,6 +78,8 @@ class RoleResponse(SQLModel):
 
 
 class UserResponse(SQLModel):
+    """Public profile of a user (never the password hash)."""
+
     id: int
     username: str
     email: str
@@ -85,6 +93,8 @@ class UserResponse(SQLModel):
 
 
 class TokenResponse(SQLModel):
+    """Session token returned at login, with the user profile."""
+
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
@@ -94,6 +104,8 @@ class TokenResponse(SQLModel):
 
 
 class UserCreate(SQLModel):
+    """Account created by an administrator."""
+
     username: str = Field(..., min_length=3, max_length=255)
     email: EmailStr
     first_name: str | None = None
@@ -109,6 +121,8 @@ class UserCreate(SQLModel):
 
 
 class UserUpdate(SQLModel):
+    """Partial update of an account by an administrator."""
+
     email: EmailStr | None = None
     first_name: str | None = None
     last_name: str | None = None
@@ -127,6 +141,8 @@ class UserUpdate(SQLModel):
 
 
 class ServerCreate(SQLModel):
+    """WireGuard server interface to create or replace."""
+
     address: str = Field(..., description="CIDR notation, e.g. 10.0.0.1/24")
     listen_port: int = Field(default=51820, ge=1, le=65535)
     private_key: str
@@ -141,6 +157,8 @@ class ServerCreate(SQLModel):
 
 
 class ServerResponse(SQLModel):
+    """WireGuard server interface, as configured."""
+
     id: int
     address: str
     listen_port: int
@@ -153,6 +171,8 @@ class ServerResponse(SQLModel):
 
 
 class KeyPairResponse(SQLModel):
+    """A freshly generated WireGuard key pair."""
+
     private_key: str
     public_key: str
 
@@ -161,6 +181,8 @@ class KeyPairResponse(SQLModel):
 
 
 class ClientCreate(SQLModel):
+    """WireGuard peer to create."""
+
     name: str = Field(..., min_length=1)
     email: EmailStr
     allocated_ips: str
@@ -183,6 +205,8 @@ class ClientCreate(SQLModel):
 
 
 class ClientUpdate(SQLModel):
+    """Partial update of a WireGuard peer."""
+
     name: str | None = None
     email: EmailStr | None = None
     allocated_ips: str | None = None
@@ -205,6 +229,8 @@ class ClientUpdate(SQLModel):
 
 
 class ClientResponse(SQLModel):
+    """A WireGuard peer, as stored."""
+
     id: int
     name: str
     email: str
@@ -220,6 +246,8 @@ class ClientResponse(SQLModel):
 
 
 class ClientConfigResponse(SQLModel):
+    """Configuration file of a peer, with an optional QR code."""
+
     client_id: int
     config: str
     qr_code_base64: str | None = None
@@ -241,6 +269,8 @@ class SuggestIpResponse(SQLModel):
 
 
 class SettingsUpdate(SQLModel):
+    """Partial update of the global settings."""
+
     endpoint_address: str | None = None
     dns_servers: list[str] | None = None
     mtu: int | None = Field(default=None, ge=576, le=9000)
@@ -250,6 +280,8 @@ class SettingsUpdate(SQLModel):
 
 
 class SettingsResponse(SQLModel):
+    """Global settings."""
+
     id: int
     endpoint_address: str | None = None
     dns_servers: list[str] | None = None
@@ -305,6 +337,8 @@ class SmtpTestRequest(SQLModel):
 
 
 class OidcSettingsUpdate(SQLModel):
+    """OIDC provider settings to save."""
+
     enabled: bool = False
     oidc_only: bool = False
     issuer: str | None = None
@@ -317,6 +351,8 @@ class OidcSettingsUpdate(SQLModel):
 
 
 class OidcSettingsResponse(SQLModel):
+    """OIDC provider settings (the client secret is never returned)."""
+
     enabled: bool
     oidc_only: bool = False
     issuer: str
@@ -329,6 +365,8 @@ class OidcSettingsResponse(SQLModel):
 
 
 class OidcPublicConfig(SQLModel):
+    """OIDC settings the login page needs, without any secret."""
+
     enabled: bool
     oidc_only: bool = False
     issuer: str
@@ -342,11 +380,15 @@ class OidcPublicConfig(SQLModel):
 
 
 class OidcCallbackRequest(SQLModel):
+    """Authorization code and state sent back by the identity provider."""
+
     code: str = Field(..., min_length=1, max_length=4096)
     state: str = Field(..., min_length=1, max_length=256)
 
 
 class OidcAuthorizeResponse(SQLModel):
+    """URL of the identity provider to redirect the browser to."""
+
     authorization_url: str
 
 
@@ -354,6 +396,8 @@ class OidcAuthorizeResponse(SQLModel):
 
 
 class AuditLogResponse(SQLModel):
+    """One audit event."""
+
     id: int
     created_at: datetime
     action: str
@@ -366,6 +410,8 @@ class AuditLogResponse(SQLModel):
 
 
 class AuditLogPage(SQLModel):
+    """A page of audit events and the total count."""
+
     items: list[AuditLogResponse]
     total: int
 
@@ -376,11 +422,15 @@ PatDuration = Literal["7d", "30d", "90d", "1y", "unlimited"]
 
 
 class PatCreate(SQLModel):
+    """Personal access token to create."""
+
     name: str = Field(..., min_length=1, max_length=255)
     duration: PatDuration = "30d"
 
 
 class PatResponse(SQLModel):
+    """A personal access token, without its secret value."""
+
     id: int
     name: str
     token_prefix: str
@@ -392,6 +442,8 @@ class PatResponse(SQLModel):
 
 
 class PatCreateResponse(SQLModel):
+    """A new personal access token, with its secret shown only once."""
+
     token: str
     pat: PatResponse
 
@@ -400,6 +452,8 @@ class PatCreateResponse(SQLModel):
 
 
 class AppConfigResponse(SQLModel):
+    """Feature flags the web app needs."""
+
     api_keys_enabled: bool
 
 
@@ -407,6 +461,8 @@ class AppConfigResponse(SQLModel):
 
 
 class PeerStatus(SQLModel):
+    """Live status of one WireGuard peer."""
+
     public_key: str
     endpoint: str | None = None
     latest_handshake: str | None = None
@@ -416,6 +472,8 @@ class PeerStatus(SQLModel):
 
 
 class WireGuardStatus(SQLModel):
+    """Live status of the WireGuard interface and its peers."""
+
     state: str  # "running" | "stopped" | "error"
     interface: str | None = None
     public_key: str | None = None
@@ -424,16 +482,22 @@ class WireGuardStatus(SQLModel):
 
 
 class IPAddressInfo(SQLModel):
+    """An address of the host, with its interface."""
+
     name: str
     ip_address: str
 
 
 class AppVersionResponse(SQLModel):
+    """Version of the application and its repository."""
+
     repository: str
     version: str
 
 
 class GithubReleaseResponse(SQLModel):
+    """Latest release published on GitHub."""
+
     html_url: str
     name: str
     tag_name: str
