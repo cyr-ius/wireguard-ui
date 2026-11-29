@@ -89,10 +89,7 @@ async def reset_server(
 @router.post("/keypair", response_model=KeyPairResponse)
 async def gen_keypair(_: Annotated[User, Depends(get_current_admin)]):
     """Generate and return a new WireGuard key pair."""
-    try:
-        return KeyPairResponse(**(await generate_keypair()))
-    except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    return KeyPairResponse(**(await generate_keypair()))
 
 
 @router.post("/apply", status_code=status.HTTP_204_NO_CONTENT)

@@ -32,7 +32,6 @@ from ..services.email import SupportedLanguage, send_client_config_email
 from ..services.ip_suggestion import suggest_next_ip
 from ..services.qr import generate_qr_code_base64
 from ..services.wireguard import (
-    WireGuardError,
     build_client_config,
     generate_keypair,
     get_machine_ips,
@@ -77,10 +76,7 @@ async def create_client(
         if (await db.exec(select(WireGuardClient).where(field == value))).one_or_none():
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=msg)
 
-    try:
-        keys = await generate_keypair()
-    except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    keys = await generate_keypair()
 
     payload = data.model_dump(exclude={"send_email", "email_language"})
     payload["public_key"] = keys["public_key"]
@@ -93,11 +89,8 @@ async def create_client(
     await db.refresh(client)
 
     if client.enabled:
-        try:
-            await write_server_config()
-            await reload_peers()
-        except WireGuardError as exc:
-            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+        await write_server_config()
+        await reload_peers()
 
     # Optionally send configuration email in background
     if data.send_email:
@@ -169,10 +162,7 @@ async def generate_client_keypair(
     _: Annotated[User, Depends(get_current_admin)],
 ) -> KeyPairResponse:
     """Generate a new WireGuard key pair for a client."""
-    try:
-        return KeyPairResponse(**(await generate_keypair()))
-    except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    return KeyPairResponse(**(await generate_keypair()))
 
 
 @router.get("/utils/machine-ips")
@@ -229,11 +219,8 @@ async def update_client(
     await db.commit()
     await db.refresh(c)
 
-    try:
-        await write_server_config()
-        await reload_peers()
-    except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    await write_server_config()
+    await reload_peers()
 
     await log_event(
         db,
@@ -260,11 +247,8 @@ async def delete_client(
     await db.delete(c)
     await db.commit()
 
-    try:
-        await write_server_config()
-        await reload_peers()
-    except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    await write_server_config()
+    await reload_peers()
 
     await log_event(
         db,
