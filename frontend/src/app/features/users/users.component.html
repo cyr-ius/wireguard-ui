@@ -12,7 +12,58 @@
 
   <div-error [errorRef]="error()"></div-error>
 
-  @if (loading()) {
+  <div class="d-flex flex-wrap align-items-end gap-2 mb-3" role="search">
+    <div class="flex-grow-1">
+      <label for="users-search" class="form-label small mb-1">Search</label>
+      <input
+        id="users-search"
+        type="search"
+        class="form-control form-control-sm"
+        placeholder="Username, name or email"
+        maxlength="100"
+        data-testid="users-search"
+        #searchBox
+        [value]="search()"
+        (input)="onSearch(searchBox.value)"
+      />
+    </div>
+    <div>
+      <label for="users-status" class="form-label small mb-1">Status</label>
+      <select
+        id="users-status"
+        class="form-select form-select-sm"
+        #statusBox
+        [value]="activeFilter()"
+        (change)="filterActive(statusBox.value)"
+      >
+        <option value="">All</option>
+        <option value="true">Active</option>
+        <option value="false">Inactive</option>
+      </select>
+    </div>
+    <div>
+      <label for="users-role" class="form-label small mb-1">Role</label>
+      <select
+        id="users-role"
+        class="form-select form-select-sm"
+        #roleBox
+        [value]="roleFilter()"
+        (change)="filterRole(roleBox.value)"
+      >
+        <option value="">All</option>
+        @for (role of roles(); track role.id) {
+          <option [value]="role.name">{{ role.name }}</option>
+        }
+      </select>
+    </div>
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilters()">
+        <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Clear
+      </button>
+    }
+  </div>
+
+  @if (loading() && users().length === 0) {
     <div class="loading-state">
       <div class="spinner-border text-primary" role="status"></div>
       <p>Loading users...</p>
@@ -23,10 +74,10 @@
         <table class="table users-table">
           <thead>
             <tr>
-              <th>User</th>
-              <th>Email</th>
+              <th appSortHeader="username" [sort]="sort()" (sortChange)="sortBy($event)">User</th>
+              <th appSortHeader="email" [sort]="sort()" (sortChange)="sortBy($event)">Email</th>
               <th>Roles</th>
-              <th>Status</th>
+              <th appSortHeader="active" [sort]="sort()" (sortChange)="sortBy($event)">Status</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -78,6 +129,12 @@
                       </button>
                     }
                   </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  {{ hasFilters() ? 'No user matches these filters.' : 'No users yet.' }}
                 </td>
               </tr>
             }

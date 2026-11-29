@@ -148,3 +148,25 @@ async def test_users_are_listed_by_page(api: ClientFactory) -> None:
     assert not {u["id"] for u in first["items"]} & {u["id"] for u in last["items"]}
     assert all("hashed_password" not in u for u in first["items"])
     assert (await admin.get("/api/users", params={"limit": 501})).status_code == 422
+
+
+async def test_users_are_sorted_searched_and_filtered(api: ClientFactory) -> None:
+    admin, _ = await _admin_and_its_id(api)
+    await create_user("alice_ops")
+    await create_user("bobby")
+    inactive = await create_user("carl")
+    await admin.patch(f"/api/users/{inactive.id}", json={"active": False})
+
+    async def names(**params: str) -> list[str]:
+        page = (await admin.get("/api/users", params=params)).json()
+        return [u["username"] for u in page["items"]]
+
+    assert await names(sort="username", order="desc") == ["carl", "bobby", "alice_ops", "admin"]
+    assert await names(search="BOB") == ["bobby"]
+    # "_" is a literal underscore, not the LIKE wildcard for any character.
+    assert await names(search="e_o") == ["alice_ops"]
+    assert await names(search="%") == []
+    assert await names(active="false") == ["carl"]
+    assert await names(role="admin") == ["admin"]
+    assert (await admin.get("/api/users", params={"sort": "hashed_password"})).status_code == 422
+    assert (await admin.get("/api/users", params={"search": "x" * 101})).status_code == 422

@@ -9,7 +9,8 @@ from sqlmodel.sql.expression import SelectOfScalar
 
 from ..exceptions import BadRequestError, NotFoundError, UnprocessableError
 from ..models import Role, User
-from ..schemas import UserCreate, UserUpdate
+from ..schemas import UserCreate, UserListQuery, UserUpdate
+from .listing import contains_text, sorted_by
 from .passwords import hash_password
 
 
@@ -49,11 +50,28 @@ def _with_roles(query: SelectOfScalar[User]) -> SelectOfScalar[User]:
     return query.options(selectinload(User.roles))  # type: ignore[arg-type]
 
 
-async def list_users(db: AsyncSession, *, limit: int, offset: int) -> tuple[Sequence[User], int]:
-    """Return a page of users with their roles, ordered by username, and the total count."""
-    total = (await db.exec(select(func.count()).select_from(User))).one()
-    query = _with_roles(select(User)).order_by(User.username).offset(offset).limit(limit)
-    return (await db.exec(query)).all(), total
+async def list_users(db: AsyncSession, query: UserListQuery) -> tuple[Sequence[User], int]:
+    """Return a page of users with their roles and the count of the matching users."""
+    conditions = []
+    if query.search:
+        conditions.append(
+            contains_text(
+                [User.username, User.email, User.first_name, User.last_name], query.search
+            )
+        )
+    if query.active is not None:
+        conditions.append(User.active == query.active)
+    if query.role:
+        conditions.append(User.roles.any(Role.name == query.role))  # type: ignore[attr-defined]
+
+    total = (await db.exec(select(func.count()).select_from(User).where(*conditions))).one()
+    page = sorted_by(
+        _with_roles(select(User).where(*conditions)),
+        getattr(User, query.sort),
+        query.order,
+        User.id,
+    )
+    return (await db.exec(page.offset(query.offset).limit(query.limit))).all(), total
 
 
 async def list_roles(db: AsyncSession) -> Sequence[Role]:

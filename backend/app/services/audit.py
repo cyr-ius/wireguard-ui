@@ -10,6 +10,8 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..config import app_settings
 from ..models import AuditLog, User, utc_now
+from ..schemas import AuditListQuery
+from .listing import contains_text, sorted_by
 
 
 async def log_event(
@@ -62,20 +64,23 @@ async def _prune(db: AsyncSession) -> None:
     await db.commit()
 
 
-async def list_events(
-    db: AsyncSession, *, limit: int, offset: int, action: str | None = None
-) -> tuple[Sequence[AuditLog], int]:
-    """Return a page of audit events, most recent first, and the total count."""
-    query = select(AuditLog)
-    count_query = select(func.count()).select_from(AuditLog)
-    if action:
-        query = query.where(AuditLog.action == action)
-        count_query = count_query.where(AuditLog.action == action)
-
-    total = (await db.exec(count_query)).one()
-    items = (
-        await db.exec(
-            query.order_by(AuditLog.created_at.desc()).offset(offset).limit(limit)  # type: ignore[attr-defined]
+async def list_events(db: AsyncSession, query: AuditListQuery) -> tuple[Sequence[AuditLog], int]:
+    """Return a page of audit events and the count of the matching events."""
+    conditions = []
+    if query.search:
+        conditions.append(
+            contains_text(
+                [AuditLog.action, AuditLog.actor_username, AuditLog.target, AuditLog.ip_address],
+                query.search,
+            )
         )
-    ).all()
-    return items, total
+    if query.action:
+        conditions.append(AuditLog.action == query.action)
+    if query.success is not None:
+        conditions.append(AuditLog.success == query.success)
+
+    total = (await db.exec(select(func.count()).select_from(AuditLog).where(*conditions))).one()
+    page = sorted_by(
+        select(AuditLog).where(*conditions), getattr(AuditLog, query.sort), query.order, AuditLog.id
+    )
+    return (await db.exec(page.offset(query.offset).limit(query.limit))).all(), total

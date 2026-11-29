@@ -5,14 +5,49 @@
       <h1 class="page-title"><i class="bi bi-journal-text me-2"></i>Audit Log</h1>
       <p class="page-subtitle">Security-relevant actions performed in this application</p>
     </div>
-    <button class="btn btn-outline-primary" (click)="load()">
-      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    <button class="btn btn-outline-primary" [disabled]="loading()" (click)="load()">
+      <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()" aria-hidden="true"></i>Refresh
     </button>
   </div>
 
   <div-error [errorRef]="error()"></div-error>
 
-  @if (loading()) {
+  <div class="d-flex flex-wrap align-items-end gap-2 mb-3" role="search">
+    <div class="flex-grow-1">
+      <label for="audit-search" class="form-label small mb-1">Search</label>
+      <input
+        id="audit-search"
+        type="search"
+        class="form-control form-control-sm"
+        placeholder="Action, user, target or IP"
+        maxlength="100"
+        #searchBox
+        [value]="search()"
+        (input)="onSearch(searchBox.value)"
+      />
+    </div>
+    <div>
+      <label for="audit-result" class="form-label small mb-1">Result</label>
+      <select
+        id="audit-result"
+        class="form-select form-select-sm"
+        #resultBox
+        [value]="resultFilter()"
+        (change)="filterResult(resultBox.value)"
+      >
+        <option value="">All</option>
+        <option value="true">Success</option>
+        <option value="false">Failed</option>
+      </select>
+    </div>
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="clearFilters()">
+        <i class="bi bi-x-lg me-1" aria-hidden="true"></i>Clear
+      </button>
+    }
+  </div>
+
+  @if (loading() && entries().length === 0) {
     <div class="loading-state">
       <div class="spinner-border text-primary" role="status"></div>
       <p>Loading audit log...</p>
@@ -23,12 +58,14 @@
         <table class="table audit-table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Action</th>
-              <th>User</th>
-              <th>Target</th>
-              <th>IP</th>
-              <th>Result</th>
+              <th appSortHeader="created_at" [sort]="sort()" (sortChange)="sortBy($event)">Date</th>
+              <th appSortHeader="action" [sort]="sort()" (sortChange)="sortBy($event)">Action</th>
+              <th appSortHeader="actor_username" [sort]="sort()" (sortChange)="sortBy($event)">
+                User
+              </th>
+              <th appSortHeader="target" [sort]="sort()" (sortChange)="sortBy($event)">Target</th>
+              <th appSortHeader="ip_address" [sort]="sort()" (sortChange)="sortBy($event)">IP</th>
+              <th appSortHeader="success" [sort]="sort()" (sortChange)="sortBy($event)">Result</th>
             </tr>
           </thead>
           <tbody>
@@ -51,7 +88,13 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="empty-state">No audit events recorded yet.</td>
+                <td colspan="6" class="empty-state">
+                  {{
+                    hasFilters()
+                      ? 'No event matches these filters.'
+                      : 'No audit events recorded yet.'
+                  }}
+                </td>
               </tr>
             }
           </tbody>

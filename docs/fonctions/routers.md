@@ -75,14 +75,14 @@ Global VPN settings (`GlobalSettings`, single row): `endpoint` address, DNS serv
 
 ## `users.py` — `/api/users` (admin)
 
-| Method   | Route          | Description                                                                                             |
-| -------- | -------------- | ------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/`            | Paginated list of the users with their roles, sorted by username (`limit`, `offset`): `{items, total}`. |
-| `GET`    | `/utils/roles` | Lists available roles.                                                                                  |
-| `POST`   | `/`            | Creates a user (checks username/email uniqueness, hashes the password).                                 |
-| `GET`    | `/{user_id}`   | Details of a user.                                                                                      |
-| `PATCH`  | `/{user_id}`   | Partial update.                                                                                         |
-| `DELETE` | `/{user_id}`   | Deletes a user.                                                                                         |
+| Method   | Route          | Description                                                                                                                                                                                                                                          |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`            | Paginated list of the users with their roles (`limit`, `offset`): `{items, total}`. Sort with `sort` (`username`, `email`, `auth_source`, `active`) and `order` (`asc`, `desc`); filter with `search` (username, names, email), `active` and `role`. |
+| `GET`    | `/utils/roles` | Lists available roles.                                                                                                                                                                                                                               |
+| `POST`   | `/`            | Creates a user (checks username/email uniqueness, hashes the password).                                                                                                                                                                              |
+| `GET`    | `/{user_id}`   | Details of a user.                                                                                                                                                                                                                                   |
+| `PATCH`  | `/{user_id}`   | Partial update.                                                                                                                                                                                                                                      |
+| `DELETE` | `/{user_id}`   | Deletes a user.                                                                                                                                                                                                                                      |
 
 Important safeguards:
 
@@ -92,9 +92,9 @@ Important safeguards:
 
 ## `audit.py` — `/api/audit` (admin, read-only)
 
-| Method | Route | Description                                                                                                       |
-| ------ | ----- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/`   | Paginated list of the audit log (`limit`, `offset`, optional `action` filter), sorted from most recent to oldest. |
+| Method | Route | Description                                                                                                                                                                                                                                                                    |
+| ------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/`   | Paginated list of the audit log (`limit`, `offset`): `{items, total}`, most recent first. Sort with `sort` (`created_at`, `action`, `actor_username`, `target`, `ip_address`, `success`) and `order`; filter with `search` (action, user, target, IP), `action` and `success`. |
 
 ## `pat.py` — `/api/pat` (logged-in user)
 

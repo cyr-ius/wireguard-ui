@@ -10,10 +10,9 @@ from ..database import get_db
 from ..models import User
 from ..proxy import client_ip
 from ..schemas import (
-    DEFAULT_PAGE_SIZE,
-    MAX_PAGE_SIZE,
     RoleResponse,
     UserCreate,
+    UserListQuery,
     UserPage,
     UserResponse,
     UserUpdate,
@@ -28,11 +27,10 @@ router = APIRouter()
 async def list_users(
     _: Annotated[User, Depends(get_current_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
-    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    query: Annotated[UserListQuery, Query()],
 ) -> UserPage:
-    """Return a page of users ordered by username."""
-    items, total = await users_service.list_users(db, limit=limit, offset=offset)
+    """Return a page of users, sorted, searched and filtered as asked."""
+    items, total = await users_service.list_users(db, query)
     return UserPage(items=list(items), total=total)  # type: ignore[arg-type]
 
 

@@ -271,6 +271,39 @@ export interface AuditLogEntry {
   success: boolean;
 }
 
+/** Columns the API sorts the user list by. */
+export const USER_SORT_COLUMNS = ['username', 'email', 'auth_source', 'active'] as const;
+export type UserSortColumn = (typeof USER_SORT_COLUMNS)[number];
+
+/** Columns the API sorts the audit log by. */
+export const AUDIT_SORT_COLUMNS = [
+  'created_at',
+  'action',
+  'actor_username',
+  'target',
+  'ip_address',
+  'success',
+] as const;
+export type AuditSortColumn = (typeof AUDIT_SORT_COLUMNS)[number];
+
+/** Page, sort and filters of a list request; empty filters are not sent. */
+export interface ListQuery<C extends string> {
+  limit: number;
+  offset: number;
+  sort: C;
+  order: 'asc' | 'desc';
+  search?: string;
+}
+
+export interface UserListQuery extends ListQuery<UserSortColumn> {
+  active?: boolean;
+  role?: string;
+}
+
+export interface AuditListQuery extends ListQuery<AuditSortColumn> {
+  success?: boolean;
+}
+
 /** A page of users and the total count. */
 export interface UserPage {
   items: User[];

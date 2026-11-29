@@ -419,6 +419,39 @@ DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 500
 
 
+SortOrder = Literal["asc", "desc"]
+# Longest text accepted by the search box of a list.
+SEARCH_MAX_LENGTH = 100
+
+
+class PageQuery(SQLModel):
+    """Query parameters shared by the paginated lists."""
+
+    limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
+    offset: int = Field(default=0, ge=0)
+    search: str | None = Field(default=None, max_length=SEARCH_MAX_LENGTH)
+
+
+class UserListQuery(PageQuery):
+    """Sort and filters of the user list; ``search`` looks in names and email."""
+
+    sort: Literal["username", "email", "auth_source", "active"] = "username"
+    order: SortOrder = "asc"
+    active: bool | None = None
+    role: str | None = Field(default=None, max_length=100)
+
+
+class AuditListQuery(PageQuery):
+    """Sort and filters of the audit log; ``search`` looks in action, user, target and IP."""
+
+    sort: Literal["created_at", "action", "actor_username", "target", "ip_address", "success"] = (
+        "created_at"
+    )
+    order: SortOrder = "desc"
+    action: str | None = Field(default=None, max_length=100)
+    success: bool | None = None
+
+
 class UserPage(SQLModel):
     """A page of users and the total count."""
 

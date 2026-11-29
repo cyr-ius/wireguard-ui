@@ -75,14 +75,14 @@ Réglages globaux du VPN (`GlobalSettings`, ligne unique) : adresse d'`endpoint`
 
 ## `users.py` — `/api/users` (admin)
 
-| Méthode  | Route          | Description                                                                                            |
-| -------- | -------------- | ------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/`            | Liste paginée des utilisateurs avec leurs rôles, triés par nom (`limit`, `offset`) : `{items, total}`. |
-| `GET`    | `/utils/roles` | Liste les rôles disponibles.                                                                           |
-| `POST`   | `/`            | Crée un utilisateur (vérifie l'unicité username/email, hash du mot de passe).                          |
-| `GET`    | `/{user_id}`   | Détail d'un utilisateur.                                                                               |
-| `PATCH`  | `/{user_id}`   | Mise à jour partielle.                                                                                 |
-| `DELETE` | `/{user_id}`   | Supprime un utilisateur.                                                                               |
+| Méthode  | Route          | Description                                                                                                                                                                                                                                              |
+| -------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`            | Liste paginée des utilisateurs avec leurs rôles (`limit`, `offset`) : `{items, total}`. Tri par `sort` (`username`, `email`, `auth_source`, `active`) et `order` (`asc`, `desc`) ; filtres `search` (nom d'utilisateur, nom, email), `active` et `role`. |
+| `GET`    | `/utils/roles` | Liste les rôles disponibles.                                                                                                                                                                                                                             |
+| `POST`   | `/`            | Crée un utilisateur (vérifie l'unicité username/email, hash du mot de passe).                                                                                                                                                                            |
+| `GET`    | `/{user_id}`   | Détail d'un utilisateur.                                                                                                                                                                                                                                 |
+| `PATCH`  | `/{user_id}`   | Mise à jour partielle.                                                                                                                                                                                                                                   |
+| `DELETE` | `/{user_id}`   | Supprime un utilisateur.                                                                                                                                                                                                                                 |
 
 Garde-fous importants :
 
@@ -92,9 +92,9 @@ Garde-fous importants :
 
 ## `audit.py` — `/api/audit` (admin, lecture seule)
 
-| Méthode | Route | Description                                                                                                           |
-| ------- | ----- | --------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/`   | Liste paginée du journal d'audit (`limit`, `offset`, filtre optionnel `action`), triée du plus récent au plus ancien. |
+| Méthode | Route | Description                                                                                                                                                                                                                                                                                 |
+| ------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/`   | Liste paginée du journal d'audit (`limit`, `offset`) : `{items, total}`, du plus récent au plus ancien. Tri par `sort` (`created_at`, `action`, `actor_username`, `target`, `ip_address`, `success`) et `order` ; filtres `search` (action, utilisateur, cible, IP), `action` et `success`. |
 
 ## `pat.py` — `/api/pat` (utilisateur connecté)
 
