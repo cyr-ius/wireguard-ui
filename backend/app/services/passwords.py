@@ -44,8 +44,6 @@ def check_password_policy(password: str) -> str:
 def generate_password() -> str:
     """Return a random password that satisfies the password policy."""
     while True:
-        password = "".join(
-            secrets.choice(_GENERATED_ALPHABET) for _ in range(_GENERATED_LENGTH)
-        )
+        password = "".join(secrets.choice(_GENERATED_ALPHABET) for _ in range(_GENERATED_LENGTH))
         if not password_policy_errors(password):
             return password

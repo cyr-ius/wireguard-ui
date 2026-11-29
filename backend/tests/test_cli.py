@@ -32,9 +32,7 @@ async def test_reset_password_prints_a_working_password(
         assert verify_password(password, user.hashed_password)
         assert user.must_change_password is True
         events = (await db.exec(select(AuditLog))).all()
-        assert [(e.action, e.actor_username) for e in events] == [
-            ("auth.password_reset", "cli")
-        ]
+        assert [(e.action, e.actor_username) for e in events] == [("auth.password_reset", "cli")]
 
 
 @pytest.mark.parametrize("auth_source", [None, "oidc"])

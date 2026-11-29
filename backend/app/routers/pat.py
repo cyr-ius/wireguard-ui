@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -27,8 +29,8 @@ def _require_api_keys_enabled() -> None:
 
 @router.get("", response_model=list[PatResponse])
 async def list_tokens(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """List the current user's Personal Access Tokens (never the token value)."""
     _require_api_keys_enabled()
@@ -44,8 +46,8 @@ async def list_tokens(
 async def create_token(
     data: PatCreate,
     request: Request,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Issue a new Personal Access Token. The raw token is only ever returned here."""
     _require_api_keys_enabled()
@@ -78,8 +80,8 @@ async def create_token(
 async def revoke_token(
     token_id: int,
     request: Request,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Revoke (delete) one of the current user's Personal Access Tokens."""
     pat = (
@@ -97,6 +99,4 @@ async def revoke_token(
     await db.delete(pat)
     await db.commit()
 
-    await log_event(
-        db, "pat.revoked", actor=current_user, target=f"pat:{name}", request=request
-    )
+    await log_event(db, "pat.revoked", actor=current_user, target=f"pat:{name}", request=request)

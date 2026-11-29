@@ -8,7 +8,7 @@ import base64
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
 import bcrypt
 import jwt
@@ -125,16 +125,14 @@ def verify_password(plain: str, hashed: str) -> bool:
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Create and return a signed JWT."""
     payload = data.copy()
-    payload["exp"] = datetime.now(UTC) + (
-        expires_delta or timedelta(minutes=EXPIRE_MIN)
-    )
+    payload["exp"] = datetime.now(UTC) + (expires_delta or timedelta(minutes=EXPIRE_MIN))
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 async def get_token(
     request: Request,
-    bearer: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    oauth_bearer: str | None = Depends(oauth2_scheme),
+    bearer: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    oauth_bearer: Annotated[str | None, Depends(oauth2_scheme)],
 ) -> str:
     """Return the session JWT or PAT, from the cookie or either Bearer scheme."""
     token = (
@@ -159,14 +157,12 @@ PASSWORD_CHANGE_ALLOWED_PATHS = frozenset(
 
 async def get_current_user(
     request: Request,
-    token: str = Depends(get_token),
-    db: AsyncSession = Depends(get_db),
+    token: Annotated[str, Depends(get_token)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
     """Return the authenticated user; 403 while their password must be changed."""
     user = await _resolve_user(token, db)
-    if user.must_change_password and request.url.path not in (
-        PASSWORD_CHANGE_ALLOWED_PATHS
-    ):
+    if user.must_change_password and request.url.path not in (PASSWORD_CHANGE_ALLOWED_PATHS):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Password change required",
@@ -194,7 +190,7 @@ async def _resolve_user(token: str, db: AsyncSession) -> User:
         if not username:
             raise credentials_exception
     except jwt.InvalidTokenError:
-        raise credentials_exception
+        raise credentials_exception from None
 
     result = await db.exec(
         select(User).where(User.username == username).options(selectinload(User.roles))  # type: ignore
@@ -221,7 +217,7 @@ async def get_current_user_optional(request: Request, db: AsyncSession) -> User 
 
 
 async def get_current_admin(
-    current_user: User = Depends(get_current_user),
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """Raise 403 unless the current user has the 'admin' role."""
     if not current_user.has_role("admin"):

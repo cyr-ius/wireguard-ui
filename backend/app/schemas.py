@@ -194,9 +194,7 @@ class ClientUpdate(SQLModel):
     @field_validator("allocated_ips")
     @classmethod
     def _check_allocated_ips(cls, value: str | None) -> str | None:
-        return (
-            None if value is None else _validate_ip_or_cidr_list(value, "allocated IP")
-        )
+        return None if value is None else _validate_ip_or_cidr_list(value, "allocated IP")
 
     @field_validator("allowed_ips")
     @classmethod

@@ -47,9 +47,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("token_hash"),
     )
-    op.create_index(
-        "ix_personal_access_tokens_user_id", "personal_access_tokens", ["user_id"]
-    )
+    op.create_index("ix_personal_access_tokens_user_id", "personal_access_tokens", ["user_id"])
     op.create_index(
         "ix_personal_access_tokens_token_prefix",
         "personal_access_tokens",

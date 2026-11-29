@@ -1,5 +1,7 @@
 """User management router — admin only."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
@@ -21,7 +23,7 @@ router = APIRouter()
 
 @router.get("", response_model=list[UserResponse])
 async def list_users(
-    _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
+    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
 ):
     """Return all users ordered by username."""
     result = await db.exec(
@@ -32,7 +34,7 @@ async def list_users(
 
 @router.get("/utils/roles", response_model=list[RoleResponse])
 async def list_roles(
-    _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
+    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
 ):
     """Return all available roles."""
     result = await db.exec(select(Role).order_by(Role.name))
@@ -43,8 +45,8 @@ async def list_roles(
 async def create_user(
     data: UserCreate,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Create a new user with hashed password and assigned roles."""
     for field, value, msg in [
@@ -80,8 +82,8 @@ async def create_user(
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: int,
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Return a single user by ID."""
     u = (
@@ -99,8 +101,8 @@ async def update_user(
     user_id: int,
     data: UserUpdate,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Partially update a user's profile and roles."""
     u = (
@@ -122,35 +124,23 @@ async def update_user(
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=(
-                    "Email, name and password of externally managed accounts "
-                    "cannot be changed here"
+                    "Email, name and password of externally managed accounts cannot be changed here"
                 ),
             )
 
     if "email" in payload and payload["email"] != u.email:
-        if (
-            await db.exec(select(User).where(User.email == payload["email"]))
-        ).one_or_none():
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Email already in use"
-            )
+        if (await db.exec(select(User).where(User.email == payload["email"]))).one_or_none():
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Email already in use")
 
-    new_roles = (
-        await load_roles(db, payload["role_ids"]) if "role_ids" in payload else None
-    )
+    new_roles = await load_roles(db, payload["role_ids"]) if "role_ids" in payload else None
 
     # Guard against locking every admin out: block deactivating or demoting
     # this user if they are currently the last active administrator.
     was_active_admin = u.active and u.has_role("admin")
     if was_active_admin:
         will_be_active = payload.get("active", u.active)
-        will_be_admin = (
-            any(r.name == "admin" for r in new_roles) if new_roles is not None else True
-        )
-        if (
-            not (will_be_active and will_be_admin)
-            and await count_active_admins(db) <= 1
-        ):
+        will_be_admin = any(r.name == "admin" for r in new_roles) if new_roles is not None else True
+        if not (will_be_active and will_be_admin) and await count_active_admins(db) <= 1:
             raise HTTPException(
                 status.HTTP_400_BAD_REQUEST,
                 detail="Cannot deactivate or demote the last active administrator",
@@ -186,14 +176,12 @@ async def update_user(
 async def delete_user(
     user_id: int,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Delete a user, preventing self-deletion and removal of the last admin."""
     if user_id == current_admin.id:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, detail="Cannot delete your own account"
-        )
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Cannot delete your own account")
     u = (
         await db.exec(
             select(User).where(User.id == user_id).options(selectinload(User.roles))  # type: ignore[arg-type]

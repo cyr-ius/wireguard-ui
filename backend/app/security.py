@@ -88,11 +88,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
-        if (
-            app_settings.rate_limit_enabled
-            and path.startswith("/api")
-            and path != "/api/health"
-        ):
+        if app_settings.rate_limit_enabled and path.startswith("/api") and path != "/api/health":
             if path in AUTH_PATHS:
                 limiter, scope = auth_limiter, "auth"
             else:
@@ -168,8 +164,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Permissions-Policy"] = (
             "camera=(), microphone=(), geolocation=(), payment=()"
         )
-        response.headers["Strict-Transport-Security"] = (
-            "max-age=31536000; includeSubDomains"
-        )
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         response.headers["Content-Security-Policy"] = self._CSP
         return response

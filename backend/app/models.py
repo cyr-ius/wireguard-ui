@@ -48,9 +48,7 @@ class User(SQLModel, table=True):
 
     __tablename__ = "users"  # type: ignore
     # An OIDC account is identified by (issuer, sub), never by username/email.
-    __table_args__ = (
-        Index("ix_users_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),
-    )
+    __table_args__ = (Index("ix_users_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),)
 
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(max_length=255, unique=True, index=True)
@@ -128,9 +126,7 @@ class WireGuardClient(SQLModel, table=True):
     private_key: str = Field(max_length=255)
     preshared_key: str | None = Field(default="")
     allocated_ips: str = Field(max_length=255)
-    allowed_ips: list[str] = Field(
-        default=["0.0.0.0/0"], max_length=255, sa_column=Column(JSON)
-    )
+    allowed_ips: list[str] = Field(default=["0.0.0.0/0"], max_length=255, sa_column=Column(JSON))
     use_server_dns: bool = Field(default=True)
     enabled: bool = Field(default=True)
     created_at: datetime = Field(default_factory=utc_now)

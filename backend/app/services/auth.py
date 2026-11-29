@@ -42,7 +42,5 @@ async def authenticate_user(db: AsyncSession, username: str, password: str) -> U
             headers={"WWW-Authenticate": "Bearer"},
         )
     if user.active is False:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
     return user

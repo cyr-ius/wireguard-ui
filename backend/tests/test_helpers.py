@@ -21,9 +21,7 @@ def frontend(tmp_path: Path) -> Path:
 
 
 def test_asset_inside_the_frontend_is_served(frontend: Path) -> None:
-    assert (
-        resolve_safe_path("assets/app.js", frontend) == frontend / "assets" / "app.js"
-    )
+    assert resolve_safe_path("assets/app.js", frontend) == frontend / "assets" / "app.js"
 
 
 @pytest.mark.parametrize(

@@ -1,5 +1,7 @@
 """Authentication router: login, current user, password change."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -33,8 +35,8 @@ router = APIRouter()
 async def login_for_access_token(
     request: Request,
     response: Response,
-    credentials: OAuth2PasswordRequestForm = Depends(),
-    db: AsyncSession = Depends(get_db),
+    credentials: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """OAuth2 password-flow token endpoint used by the Swagger UI."""
     if not await local_login_allowed(db):
@@ -64,7 +66,7 @@ async def login(
     credentials: LoginRequest,
     request: Request,
     response: Response,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Authenticate and return a JWT access token, setting the session cookie."""
     if not await local_login_allowed(db):
@@ -93,7 +95,7 @@ async def login(
 async def logout(
     request: Request,
     response: Response,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Clear the session and CSRF cookies, regardless of whether they were still valid."""
     clear_auth_cookies(response, request)
@@ -103,13 +105,13 @@ async def logout(
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_me(current_user: User = Depends(get_current_user)):
+async def get_me(current_user: Annotated[User, Depends(get_current_user)]):
     """Return the authenticated user's profile."""
     return UserResponse.model_validate(current_user)
 
 
 @router.get("/config", response_model=AppConfigResponse)
-async def get_app_config(_: User = Depends(get_current_user)):
+async def get_app_config(_: Annotated[User, Depends(get_current_user)]):
     """Return client-facing feature flags (e.g. whether PATs are enabled)."""
     return AppConfigResponse(api_keys_enabled=app_settings.api_keys_enabled)
 
@@ -118,8 +120,8 @@ async def get_app_config(_: User = Depends(get_current_user)):
 async def change_password(
     body: PasswordChangeRequest,
     request: Request,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Change the current user's password after verifying the old one."""
     if current_user.auth_source != "local":

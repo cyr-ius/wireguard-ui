@@ -75,20 +75,14 @@ def test_every_documented_variable_is_read(monkeypatch: pytest.MonkeyPatch) -> N
     unread = []
     for name in names:
         field = next(
-            (
-                f
-                for f, info in AppSettings.model_fields.items()
-                if _reads(name, f, info)
-            ),
+            (f for f, info in AppSettings.model_fields.items() if _reads(name, f, info)),
             None,
         )
         if field is None:
             unread.append(name)
             continue
         monkeypatch.setenv(name, sample.get(name, _changed(getattr(defaults, field))))
-        assert getattr(AppSettings(_env_file=None), field) != getattr(
-            defaults, field
-        ), name
+        assert getattr(AppSettings(_env_file=None), field) != getattr(defaults, field), name
         monkeypatch.delenv(name)
     assert names and unread == []
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
 from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -16,11 +18,11 @@ router = APIRouter()
 
 @router.get("", response_model=AuditLogPage)
 async def list_audit_events(
-    limit: int = Query(default=50, ge=1, le=500),
-    offset: int = Query(default=0, ge=0),
-    action: str | None = Query(default=None),
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    action: Annotated[str | None, Query()] = None,
 ) -> AuditLogPage:
     """Return paginated audit log entries, most recent first."""
     query = select(AuditLog)

@@ -1,5 +1,7 @@
 """OIDC settings and authentication router."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -37,7 +39,7 @@ router = APIRouter()
 
 @router.get("/settings", response_model=OidcSettingsResponse)
 async def get_oidc_settings(
-    _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
+    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
 ):
     """Return the current OIDC settings."""
     return to_oidc_response(await get_or_create_oidc_settings(db))
@@ -47,8 +49,8 @@ async def get_oidc_settings(
 async def update_oidc_settings(
     payload: OidcSettingsUpdate,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Update OIDC settings, validating OIDC-only mode requirements."""
     if payload.oidc_only and not payload.enabled:
@@ -80,7 +82,7 @@ async def update_oidc_settings(
 
 @router.get("/config", response_model=OidcPublicConfig)
 async def get_oidc_public_config(
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> OidcPublicConfig:
     """Return public OIDC config including authorization and logout endpoints."""
     settings = await get_or_create_oidc_settings(db)
@@ -114,7 +116,7 @@ async def get_oidc_public_config(
 async def oidc_authorize(
     request: Request,
     response: Response,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> OidcAuthorizeResponse:
     """Start a login: return the IdP authorization URL (state, nonce, PKCE S256).
 
@@ -139,7 +141,7 @@ async def oidc_callback(
     body: OidcCallbackRequest,
     request: Request,
     response: Response,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Exchange an OIDC authorization code for an application JWT and session cookie.
 
@@ -165,8 +167,8 @@ async def oidc_callback(
 @router.delete("/reset", status_code=status.HTTP_204_NO_CONTENT)
 async def reset_oidc_settings(
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Reset OIDC settings to their defaults."""
     settings = await get_or_create_oidc_settings(db)

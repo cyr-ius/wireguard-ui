@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import cast
+from typing import Annotated, cast
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi_mail import (
@@ -36,8 +36,8 @@ router = APIRouter()
 
 @router.get("", response_model=SmtpSettingsResponse)
 async def get_smtp_settings(
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SmtpSettingsResponse:
     """Return current SMTP configuration (password excluded)."""
     return build_smtp_response(await get_or_create_smtp_settings(db))
@@ -47,8 +47,8 @@ async def get_smtp_settings(
 async def update_smtp_settings(
     payload: SmtpSettingsUpdate,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SmtpSettingsResponse:
     """Update SMTP settings, preserving the password if not provided."""
     smtp = await get_or_create_smtp_settings(db)
@@ -63,8 +63,8 @@ async def update_smtp_settings(
 
 @router.delete("/reset", response_model=SmtpSettingsResponse)
 async def reset_smtp_settings(
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SmtpSettingsResponse:
     """Reset all mail-related settings to their defaults."""
     smtp = await get_or_create_smtp_settings(db)
@@ -79,8 +79,8 @@ async def reset_smtp_settings(
 async def test_smtp_settings(
     body: SmtpTestRequest,
     background_tasks: BackgroundTasks,
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     """Schedule a test email to verify the current SMTP configuration."""
     smtp = (await db.exec(select(SmtpSettings))).one_or_none()
@@ -131,4 +131,4 @@ async def test_smtp_settings(
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="SMTP test failed due to an internal error. Check server logs.",
-        )
+        ) from exc

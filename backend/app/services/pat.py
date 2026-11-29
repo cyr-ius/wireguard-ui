@@ -49,9 +49,7 @@ async def resolve_user_from_pat(db: AsyncSession, raw_token: str) -> User | None
     token_hash = hash_token(raw_token)
     pat = (
         await db.exec(
-            select(PersonalAccessToken).where(
-                PersonalAccessToken.token_hash == token_hash
-            )
+            select(PersonalAccessToken).where(PersonalAccessToken.token_hash == token_hash)
         )
     ).one_or_none()
     if pat is None or pat.revoked:
@@ -59,9 +57,7 @@ async def resolve_user_from_pat(db: AsyncSession, raw_token: str) -> User | None
     if pat.expires_at is not None:
         # SQLite round-trips datetimes as naive; assume UTC (as stored) before comparing.
         expires_at = (
-            pat.expires_at.replace(tzinfo=UTC)
-            if pat.expires_at.tzinfo is None
-            else pat.expires_at
+            pat.expires_at.replace(tzinfo=UTC) if pat.expires_at.tzinfo is None else pat.expires_at
         )
         if expires_at < utc_now():
             return None

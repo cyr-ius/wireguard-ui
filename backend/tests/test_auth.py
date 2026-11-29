@@ -37,9 +37,7 @@ async def test_forced_password_change_blocks_the_api_until_done(
     assert (await client.get("/api/auth/me")).json()["must_change_password"] is True
     assert (await client.get("/api/pat")).status_code == 403
     # Typing the current password again does not lift the obligation.
-    same = await client.post(
-        change, json={"current_password": PASSWORD, "new_password": PASSWORD}
-    )
+    same = await client.post(change, json={"current_password": PASSWORD, "new_password": PASSWORD})
     assert same.status_code == 400
 
     new = {"current_password": PASSWORD, "new_password": "Brand-new-pass-3"}

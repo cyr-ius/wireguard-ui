@@ -33,11 +33,13 @@ dev = [
 
 # ── Ruff (linter PEP8) ──────────────────────────────────────────────────────
 [tool.ruff]
-line-length = 88
+line-length = 100
+target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
-ignore = ["E501"]
+# FAST: FastAPI parameters and dependencies declared with Annotated.
+select = ["E", "F", "W", "I", "B", "C4", "UP", "N", "FAST"]
+ignore = ["E501"]  # line length is handled by the formatter
 
 [tool.ruff.lint.per-file-ignores]
 # The environment is isolated before the application is imported.

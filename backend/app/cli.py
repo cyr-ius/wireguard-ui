@@ -32,9 +32,7 @@ async def reset_password(username: str) -> int:
     identity provider (OIDC) are refused: they have no local password.
     """
     async with AsyncSessionLocal() as db:
-        user = (
-            await db.exec(select(User).where(User.username == username))
-        ).one_or_none()
+        user = (await db.exec(select(User).where(User.username == username))).one_or_none()
         if user is None:
             sys.stderr.write(f"error: no user named {username!r}\n")
             return EXIT_ERROR
@@ -51,9 +49,7 @@ async def reset_password(username: str) -> int:
         user.must_change_password = True
         db.add(user)
         await db.commit()
-        await log_event(
-            db, "auth.password_reset", actor="cli", target=f"user:{username}"
-        )
+        await log_event(db, "auth.password_reset", actor="cli", target=f"user:{username}")
 
     sys.stdout.write(f"New password of {username!r}: {password}\n")
     return EXIT_OK

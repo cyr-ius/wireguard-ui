@@ -104,9 +104,7 @@ def build_token_request(
 
     if client_secret and "client_secret_basic" in supported_methods:
         credentials = f"{client_id}:{client_secret}".encode()
-        headers["Authorization"] = (
-            f"Basic {base64.b64encode(credentials).decode('ascii')}"
-        )
+        headers["Authorization"] = f"Basic {base64.b64encode(credentials).decode('ascii')}"
         token_data["client_id"] = client_id
     elif client_secret and "client_secret_post" in supported_methods:
         token_data["client_id"] = client_id
@@ -182,9 +180,7 @@ async def fetch_json(
     """Execute an async HTTP request and return the parsed JSON dict."""
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.request(
-                method, url, data=data, headers=headers or {}
-            )
+            response = await client.request(method, url, data=data, headers=headers or {})
             response.raise_for_status()
             parsed = response.json()
     except httpx.HTTPStatusError as exc:
@@ -259,9 +255,7 @@ async def verify_id_token(
             options={"require": ["exp", "iss", "aud", "sub"]},
         )
         token_nonce = claims.get("nonce")
-        if not isinstance(token_nonce, str) or not secrets.compare_digest(
-            token_nonce, nonce
-        ):
+        if not isinstance(token_nonce, str) or not secrets.compare_digest(token_nonce, nonce):
             raise jwt.InvalidTokenError("nonce mismatch")
         return claims
     except (jwt.PyJWTError, KeyError, ValueError) as exc:
@@ -273,9 +267,7 @@ async def verify_id_token(
 
 def expected_issuer(discovery: dict[str, Any], settings: OidcSettings) -> str:
     """Return the issuer the provider's tokens must carry (discovery first)."""
-    return str(discovery.get("issuer", "")).strip() or _normalize_issuer(
-        settings.issuer
-    )
+    return str(discovery.get("issuer", "")).strip() or _normalize_issuer(settings.issuer)
 
 
 def select_signing_key(jwk_set: jwt.PyJWKSet, id_token: str) -> jwt.PyJWK:
@@ -317,14 +309,10 @@ def safe_subject(claims: dict[str, Any]) -> str:
 def email_is_verified(claims: dict[str, Any]) -> bool:
     """Return True only when the provider asserts the email is verified."""
     verified = claims.get("email_verified")
-    return verified is True or (
-        isinstance(verified, str) and verified.lower() == "true"
-    )
+    return verified is True or (isinstance(verified, str) and verified.lower() == "true")
 
 
-async def get_user_by_oidc_identity(
-    db: AsyncSession, issuer: str, subject: str
-) -> User | None:
+async def get_user_by_oidc_identity(db: AsyncSession, issuer: str, subject: str) -> User | None:
     """Look up the OIDC account bound to (issuer, sub), eager-loading roles."""
     result = await db.exec(
         select(User)
@@ -379,9 +367,7 @@ async def generate_unique_username(db: AsyncSession, base: str) -> str:
     candidate = base[:255] or "oidc-user"
     suffix = 1
     while True:
-        if (
-            await db.exec(select(User).where(User.username == candidate))
-        ).one_or_none() is None:
+        if (await db.exec(select(User).where(User.username == candidate))).one_or_none() is None:
             return candidate
         suffix += 1
         suffix_text = f"-{suffix}"
@@ -410,9 +396,7 @@ async def sync_oidc_user(
 
     if email != user.email:
         conflict = (
-            await db.exec(
-                select(User).where((User.email == email) & (User.id != user.id))
-            )
+            await db.exec(select(User).where((User.email == email) & (User.id != user.id)))
         ).first()
         if conflict is None:
             updates["email"] = email
@@ -432,9 +416,7 @@ async def sync_oidc_user(
     return result.one()
 
 
-async def find_or_create_user(
-    db: AsyncSession, claims: dict[str, Any], issuer: str
-) -> User:
+async def find_or_create_user(db: AsyncSession, claims: dict[str, Any], issuer: str) -> User:
     """Return the User bound to the claims' (issuer, sub), linking or creating it.
 
     An OIDC account is identified by (issuer, sub) only: username and email are

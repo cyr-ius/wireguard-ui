@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlmodel import select
@@ -46,7 +47,7 @@ router = APIRouter()
 
 @router.get("", response_model=list[ClientResponse])
 async def list_clients(
-    _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
+    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
 ) -> list[ClientResponse]:
     """List all WireGuard clients ordered by name."""
     result = await db.exec(select(WireGuardClient).order_by(WireGuardClient.name))
@@ -58,8 +59,8 @@ async def create_client(
     data: ClientCreate,
     background_tasks: BackgroundTasks,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ClientResponse:
     """Create a new WireGuard client peer and optionally send a config email."""
 
@@ -79,7 +80,7 @@ async def create_client(
     try:
         keys = await generate_keypair()
     except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
     payload = data.model_dump(exclude={"send_email", "email_language"})
     payload["public_key"] = keys["public_key"]
@@ -96,9 +97,7 @@ async def create_client(
             await write_server_config()
             await reload_peers()
         except WireGuardError as exc:
-            raise HTTPException(
-                status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
-            ) from exc
+            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
     # Optionally send configuration email in background
     if data.send_email:
@@ -109,9 +108,7 @@ async def create_client(
         if server and settings and smtp and smtp.server:
             config_content = build_client_config(client, server, settings)
             default_language = (
-                smtp.default_language
-                if smtp.default_language in ("en", "fr", "es")
-                else "en"
+                smtp.default_language if smtp.default_language in ("en", "fr", "es") else "en"
             )
             lang: SupportedLanguage = (
                 data.email_language
@@ -151,8 +148,8 @@ async def create_client(
 
 @router.get("/suggest-ip", response_model=SuggestIpResponse)
 async def suggest_ip(
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SuggestIpResponse:
     """Return the next available IP address in the server network range."""
     server = (await db.exec(select(WireGuardServer))).one_or_none()
@@ -169,17 +166,17 @@ async def suggest_ip(
 
 @router.get("/utils/keypair", response_model=KeyPairResponse)
 async def generate_client_keypair(
-    _: User = Depends(get_current_admin),
+    _: Annotated[User, Depends(get_current_admin)],
 ) -> KeyPairResponse:
     """Generate a new WireGuard key pair for a client."""
     try:
         return KeyPairResponse(**(await generate_keypair()))
     except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
 
 @router.get("/utils/machine-ips")
-async def machine_ips(_: User = Depends(get_current_admin)) -> list[dict]:
+async def machine_ips(_: Annotated[User, Depends(get_current_admin)]) -> list[dict]:
     """Return all non-loopback IP addresses on the host machine."""
     return get_machine_ips()
 
@@ -187,8 +184,8 @@ async def machine_ips(_: User = Depends(get_current_admin)) -> list[dict]:
 @router.get("/{client_id}", response_model=ClientResponse)
 async def get_client(
     client_id: int,
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ClientResponse:
     """Retrieve a single client by ID."""
     c = await db.get(WireGuardClient, client_id)
@@ -202,8 +199,8 @@ async def update_client(
     client_id: int,
     data: ClientUpdate,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ClientResponse:
     """Partially update a client's configuration."""
     c = await db.get(WireGuardClient, client_id)
@@ -222,9 +219,7 @@ async def update_client(
         if payload[field_name] == getattr(c, field_name):
             continue
         existing = (
-            await db.exec(
-                select(WireGuardClient).where(model_field == payload[field_name])
-            )
+            await db.exec(select(WireGuardClient).where(model_field == payload[field_name]))
         ).one_or_none()
         if existing:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=message)
@@ -238,9 +233,7 @@ async def update_client(
         await write_server_config()
         await reload_peers()
     except WireGuardError as exc:
-        raise HTTPException(
-            status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
-        ) from exc
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
     await log_event(
         db,
@@ -256,8 +249,8 @@ async def update_client(
 async def delete_client(
     client_id: int,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     """Delete a client and remove its peer configuration."""
     c = await db.get(WireGuardClient, client_id)
@@ -271,9 +264,7 @@ async def delete_client(
         await write_server_config()
         await reload_peers()
     except WireGuardError as exc:
-        raise HTTPException(
-            status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)
-        ) from exc
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
     await log_event(
         db,
@@ -287,8 +278,8 @@ async def delete_client(
 @router.get("/{client_id}/config", response_model=ClientConfigResponse)
 async def get_client_config(
     client_id: int,
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ClientConfigResponse:
     """Return the .conf content and QR code for a client."""
     client = await db.get(WireGuardClient, client_id)
@@ -300,9 +291,7 @@ async def get_client_config(
     if not server:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Server not configured")
     if not settings:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, detail="Settings not configured"
-        )
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Settings not configured")
 
     config_content = build_client_config(client, server, settings)
     qr_code_base64 = generate_qr_code_base64(config_content)
@@ -319,8 +308,8 @@ async def send_client_email(
     client_id: int,
     body: SendClientEmailRequest,
     background_tasks: BackgroundTasks,
-    _: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    _: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     """Schedule a WireGuard config email to the client in the requested language."""
     client = await db.get(WireGuardClient, client_id)
@@ -334,9 +323,7 @@ async def send_client_email(
     if not server:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Server not configured")
     if not settings:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, detail="Settings not configured"
-        )
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Settings not configured")
     if not smtp or not smtp.server or not smtp.port:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

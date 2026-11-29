@@ -1,6 +1,7 @@
 """WireGuard server configuration and service control router."""
 
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlmodel import delete, select
@@ -26,14 +27,12 @@ logger = logging.getLogger(__name__)
 
 @router.get("", response_model=ServerResponse)
 async def get_server(
-    _: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)
+    _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
 ):
     """Return the saved WireGuard server configuration."""
     server = (await db.exec(select(WireGuardServer))).one_or_none()
     if not server:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Server not configured yet"
-        )
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Server not configured yet")
     return server
 
 
@@ -41,8 +40,8 @@ async def get_server(
 async def upsert_server(
     data: ServerCreate,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Create or replace the WireGuard server configuration."""
     server = (await db.exec(select(WireGuardServer))).one_or_none()
@@ -63,13 +62,13 @@ async def upsert_server(
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to apply WireGuard configuration. Check server logs.",
-        )
+        ) from exc
     except Exception as exc:
         logger.exception("Unexpected error while applying WireGuard config: %s", exc)
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to apply WireGuard configuration. Check server logs.",
-        )
+        ) from exc
 
     await log_event(db, "server.updated", actor=current_admin, request=request)
     return server
@@ -78,8 +77,8 @@ async def upsert_server(
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
 async def reset_server(
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Remove the saved WireGuard server configuration."""
     await db.exec(delete(WireGuardServer))
@@ -88,19 +87,19 @@ async def reset_server(
 
 
 @router.post("/keypair", response_model=KeyPairResponse)
-async def gen_keypair(_: User = Depends(get_current_admin)):
+async def gen_keypair(_: Annotated[User, Depends(get_current_admin)]):
     """Generate and return a new WireGuard key pair."""
     try:
         return KeyPairResponse(**(await generate_keypair()))
     except WireGuardError as exc:
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
 
 
 @router.post("/apply", status_code=status.HTTP_204_NO_CONTENT)
 async def apply_config(
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """Write config to disk and restart WireGuard."""
     try:
@@ -111,13 +110,13 @@ async def apply_config(
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to apply WireGuard configuration. Check server logs.",
-        )
+        ) from exc
     except Exception as exc:
         logger.exception("Unexpected error while applying WireGuard config: %s", exc)
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to apply WireGuard configuration. Check server logs.",
-        )
+        ) from exc
     await log_event(db, "server.apply", actor=current_admin, request=request)
 
 
@@ -125,8 +124,8 @@ async def apply_config(
 async def control_service(
     action: str,
     request: Request,
-    current_admin: User = Depends(get_current_admin),
-    db: AsyncSession = Depends(get_db),
+    current_admin: Annotated[User, Depends(get_current_admin)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ):
     """start | stop | restart the WireGuard interface."""
     try:
@@ -140,15 +139,11 @@ async def control_service(
                 await write_server_config()
                 await restart_service()
             case _:
-                raise HTTPException(
-                    status.HTTP_400_BAD_REQUEST, detail=f"Unknown action: {action}"
-                )
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=f"Unknown action: {action}")
     except WireGuardError as exc:
         logger.exception("WireGuard service action '%s' failed: %s", action, exc)
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="WireGuard service action failed. Check server logs.",
-        )
-    await log_event(
-        db, f"server.service.{action}", actor=current_admin, request=request
-    )
+        ) from exc
+    await log_event(db, f"server.service.{action}", actor=current_admin, request=request)

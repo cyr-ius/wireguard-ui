@@ -23,9 +23,7 @@ MANAGEMENT_ROUTES = [
 
 
 @pytest.mark.parametrize("path", MANAGEMENT_ROUTES)
-async def test_management_routes_require_the_admin_role(
-    api: ClientFactory, path: str
-) -> None:
+async def test_management_routes_require_the_admin_role(api: ClientFactory, path: str) -> None:
     await create_user("bob")
 
     assert (await (await api()).get(path)).status_code == 401
@@ -46,9 +44,7 @@ async def test_admin_cannot_set_a_weak_password(api: ClientFactory) -> None:
             "role_ids": [1],
         },
     )
-    updated = await admin.patch(
-        f"/api/users/{user.id}", json={"password": "longbutnosymbol1A"}
-    )
+    updated = await admin.patch(f"/api/users/{user.id}", json={"password": "longbutnosymbol1A"})
 
     assert created.status_code == 422
     assert updated.status_code == 422

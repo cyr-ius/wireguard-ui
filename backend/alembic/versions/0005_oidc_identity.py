@@ -18,12 +18,8 @@ depends_on = None
 def upgrade() -> None:
     # Nullable: local accounts have none, and existing OIDC accounts are bound
     # to their (issuer, sub) at their next login with a verified email.
-    op.add_column(
-        "users", sa.Column("oidc_issuer", sa.String(length=512), nullable=True)
-    )
-    op.add_column(
-        "users", sa.Column("oidc_subject", sa.String(length=255), nullable=True)
-    )
+    op.add_column("users", sa.Column("oidc_issuer", sa.String(length=512), nullable=True))
+    op.add_column("users", sa.Column("oidc_subject", sa.String(length=255), nullable=True))
     op.create_index(
         "ix_users_oidc_identity",
         "users",

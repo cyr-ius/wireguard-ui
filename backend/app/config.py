@@ -58,16 +58,12 @@ class AppSettings(BaseSettings):
     # socket peer / real scheme are used.
     trusted_proxies: str = ""
     rate_limit_enabled: bool = True
-    rate_limit_window: int = Field(
-        default=60, validation_alias="RATE_LIMIT_WINDOW_SECONDS"
-    )
+    rate_limit_window: int = Field(default=60, validation_alias="RATE_LIMIT_WINDOW_SECONDS")
     rate_limit_max: int = Field(default=100, validation_alias="RATE_LIMIT_MAX_REQUESTS")
     # RATE_LIMIT_AUTH_MAX is the name read by earlier releases.
     rate_limit_auth_max: int = Field(
         default=5,
-        validation_alias=AliasChoices(
-            "RATE_LIMIT_AUTH_MAX_REQUESTS", "RATE_LIMIT_AUTH_MAX"
-        ),
+        validation_alias=AliasChoices("RATE_LIMIT_AUTH_MAX_REQUESTS", "RATE_LIMIT_AUTH_MAX"),
     )
 
     # Audit log retention: events beyond either bound are pruned after each write.
@@ -100,9 +96,7 @@ class AppSettings(BaseSettings):
         if raw.startswith("postgres://"):
             return raw.replace("postgres://", "postgresql+asyncpg://", 1)
 
-        if raw.startswith("postgresql://") and not raw.startswith(
-            "postgresql+asyncpg://"
-        ):
+        if raw.startswith("postgresql://") and not raw.startswith("postgresql+asyncpg://"):
             return raw.replace("postgresql://", "postgresql+asyncpg://", 1)
 
         return raw
@@ -165,13 +159,9 @@ def _resolve_secret_key(settings: AppSettings) -> SecretStr:
     Never falls back to a built-in or in-memory key: when no key can be read or
     stored, the application refuses to start.
     """
-    provided = (
-        settings.secret_key.get_secret_value().strip() if settings.secret_key else ""
-    )
+    provided = settings.secret_key.get_secret_value().strip() if settings.secret_key else ""
     if provided == LEGACY_PLACEHOLDER_SECRET_KEY:
-        logger.warning(
-            "SECRET_KEY is the placeholder of earlier releases; it is ignored"
-        )
+        logger.warning("SECRET_KEY is the placeholder of earlier releases; it is ignored")
         provided = ""
     if provided:
         return SecretStr(provided)

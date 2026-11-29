@@ -28,12 +28,8 @@ async def test_initial_admin_password_is_never_logged(
 
     async with AsyncSessionLocal() as db:
         admin = (
-            await db.exec(
-                select(User).where(User.username == app_settings.admin_username)
-            )
+            await db.exec(select(User).where(User.username == app_settings.admin_username))
         ).one()
     assert "reset-password" in caplog.text
     # No word of the logs is the password that was hashed.
-    assert not any(
-        verify_password(word, admin.hashed_password) for word in caplog.text.split()
-    )
+    assert not any(verify_password(word, admin.hashed_password) for word in caplog.text.split())
