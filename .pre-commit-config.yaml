@@ -22,9 +22,9 @@ repos:
 
   # ── Python: Ruff (formatter + linter + import sort) ──────────────────────────────────
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.1
+    rev: v0.17.5 # same version as backend/uv.lock
     hooks:
-      - id: ruff
+      - id: ruff-check
         args: [--fix]
         exclude: .agents
       - id: ruff-format

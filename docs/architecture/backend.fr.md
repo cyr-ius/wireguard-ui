@@ -34,7 +34,7 @@ app = FastAPI(
     title="WireGuard UI",
     version=app_settings.app_version,
     lifespan=lifespan,
-    docs_url=None,        # Swagger géré manuellement (auto-hébergé)
+    docs_url=None,  # Swagger géré manuellement (auto-hébergé)
     redoc_url=None,
     openapi_url="/api/openapi.json" if app_settings.swagger_enabled else None,
 )
