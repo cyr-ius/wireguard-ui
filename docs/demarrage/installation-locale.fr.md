@@ -3,13 +3,13 @@
 Le projet est découpé en deux applications indépendantes qui communiquent via une API REST :
 
 - `backend/` — API FastAPI (Python 3.14+)
-- `frontend/` — application Angular (Node.js 22+)
+- `frontend/` — application Angular (Node.js 24+)
 
 ## Prérequis
 
 - **Python 3.14+**
 - [**uv**](https://docs.astral.sh/uv/) — gestionnaire de dépendances/environnement Python utilisé par le projet
-- **Node.js 22+** et npm
+- **Node.js 24+** et npm 11 (le npm de Node 22 refuse le fichier de verrouillage)
 - Les outils WireGuard (`wireguard-tools`, `iptables`) si vous voulez tester les fonctionnalités qui pilotent réellement une interface `wg0` (facultatif pour développer l'UI/API elles-mêmes)
 
 ## Étape 1 — Cloner le dépôt

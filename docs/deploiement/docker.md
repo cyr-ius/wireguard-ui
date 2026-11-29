@@ -16,7 +16,7 @@ docker compose up -d --build
 ### Stage 1 — Angular frontend build
 
 ```dockerfile
-FROM node:22-alpine AS frontend-builder
+FROM node:24-alpine AS frontend-builder
 WORKDIR /build/frontend
 COPY frontend/package.json ./
 RUN npm install
