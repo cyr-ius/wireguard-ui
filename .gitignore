@@ -15,8 +15,9 @@ venv/
 .env
 *.env.local
 
-# IDE
-.vscode/
+# IDE (shared editor settings are committed)
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 .ruff_cache/

@@ -1,12 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, model, signal } from "@angular/core";
-import { FormValueControl, ValidationError } from "@angular/forms/signals";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  model,
+  signal,
+} from '@angular/core';
+import { FormValueControl, ValidationError } from '@angular/forms/signals';
 
 @Component({
-  selector: "form-tags-field",
+  selector: 'form-tags-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
-  templateUrl: "./form-field-tags.component.html",
-  styleUrl: "./form-field-tags.component.css",
+  templateUrl: './form-field-tags.component.html',
+  styleUrl: './form-field-tags.component.css',
 })
 export class FormTagsField implements FormValueControl<string[]> {
   value = model<string[]>([]);
@@ -23,10 +31,10 @@ export class FormTagsField implements FormValueControl<string[]> {
   readonly stopPropagation = input<boolean>(true);
 
   class = input<string>();
-  inputValue = signal<string>("");
+  inputValue = signal<string>('');
   readonly containerClass = computed(() => {
-    const validity = !this.touched() ? "" : this.invalid() ? " is-invalid" : " is-valid";
-    return (this.class() ?? "") + validity;
+    const validity = !this.touched() ? '' : this.invalid() ? ' is-invalid' : ' is-valid';
+    return (this.class() ?? '') + validity;
   });
 
   constructor() {
@@ -34,7 +42,7 @@ export class FormTagsField implements FormValueControl<string[]> {
     effect(() => {
       if (this.disabled()) {
         this.value.set([]);
-        this.inputValue.set("");
+        this.inputValue.set('');
       }
     });
   }
@@ -61,18 +69,18 @@ export class FormTagsField implements FormValueControl<string[]> {
   addTag() {
     const newValue = this.inputValue().trim();
     if (newValue && !this.value().includes(newValue)) {
-      this.value.update((v) => [...v, newValue]);
-      this.inputValue.set("");
+      this.value.update(v => [...v, newValue]);
+      this.inputValue.set('');
     }
   }
 
   addTagFromSuggestion(option: string) {
     if (!this.value().includes(option)) {
-      this.value.update((v) => [...v, option]);
+      this.value.update(v => [...v, option]);
     }
   }
 
   removeTag(tag: string) {
-    this.value.update((v) => v.filter((t) => t !== tag));
+    this.value.update(v => v.filter(t => t !== tag));
   }
 }

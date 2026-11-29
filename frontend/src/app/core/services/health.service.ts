@@ -6,16 +6,16 @@
  * The persisted value is always re-validated immediately in the background.
  */
 
-import { HttpClient } from "@angular/common/http";
-import { computed, DestroyRef, inject, Injectable, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { catchError, interval, of, startWith, switchMap, tap } from "rxjs";
+import { HttpClient } from '@angular/common/http';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, interval, of, startWith, switchMap, tap } from 'rxjs';
 
 /** Polling interval in milliseconds */
 const HEALTH_CHECK_INTERVAL_MS = 30_000;
 
 /** sessionStorage key used to persist the last known health state */
-const STORAGE_KEY = "wg_api_health";
+const STORAGE_KEY = 'wg_api_health';
 
 /** Response shape from the /api/health endpoint */
 interface HealthResponse {
@@ -23,7 +23,7 @@ interface HealthResponse {
   app: string;
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class HealthService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly http = inject(HttpClient);
@@ -39,16 +39,17 @@ export class HealthService {
       .pipe(
         startWith(0),
         switchMap(() =>
-          this.http.get<HealthResponse>("/api/health").pipe(
+          this.http.get<HealthResponse>('/api/health').pipe(
             tap(() => this._setAvailability(true)),
             catchError(() => {
               this._setAvailability(false);
               return of(null);
-            }),
-          ),
-        ),
+            })
+          )
+        )
       )
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   checkNow(): void {
@@ -58,14 +59,15 @@ export class HealthService {
     }
 
     this.http
-      .get<HealthResponse>("/api/health")
+      .get<HealthResponse>('/api/health')
       .pipe(
         catchError(() => {
           this._setAvailability(false);
           return of(null);
-        }),
+        })
       )
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((response) => {
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(response => {
         if (response !== null) {
           this._setAvailability(true);
         }
@@ -86,8 +88,8 @@ export class HealthService {
   private _loadFromStorage(): boolean | null {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (raw === "true") return true;
-      if (raw === "false") return false;
+      if (raw === 'true') return true;
+      if (raw === 'false') return false;
     } catch {
       // sessionStorage unavailable; fall through to null.
     }

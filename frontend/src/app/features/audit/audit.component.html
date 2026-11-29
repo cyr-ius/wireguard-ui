@@ -34,18 +34,18 @@
           <tbody>
             @for (entry of entries(); track entry.id) {
               <tr>
-                <td class="text-nowrap">{{ entry.created_at | date: "short" }}</td>
+                <td class="text-nowrap">{{ entry.created_at | date: 'short' }}</td>
                 <td class="text-capitalize">{{ actionLabel(entry.action) }}</td>
-                <td>{{ entry.actor_username || "—" }}</td>
-                <td>{{ entry.target || "—" }}</td>
-                <td>{{ entry.ip_address || "—" }}</td>
+                <td>{{ entry.actor_username || '—' }}</td>
+                <td>{{ entry.target || '—' }}</td>
+                <td>{{ entry.ip_address || '—' }}</td>
                 <td>
                   <span
                     class="status-pill"
                     [class.active]="entry.success"
                     [class.inactive]="!entry.success"
                   >
-                    {{ entry.success ? "Success" : "Failed" }}
+                    {{ entry.success ? 'Success' : 'Failed' }}
                   </span>
                 </td>
               </tr>

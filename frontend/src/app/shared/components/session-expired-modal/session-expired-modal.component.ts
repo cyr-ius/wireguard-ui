@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { Router } from "@angular/router";
-import { SessionExpiredService } from "../../../core/services/session-expired.service";
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { SessionExpiredService } from '../../../core/services/session-expired.service';
 
 @Component({
-  selector: "app-session-expired-modal",
+  selector: 'app-session-expired-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: "./session-expired-modal.component.html",
-  styleUrl: "./session-expired-modal.component.css",
+  templateUrl: './session-expired-modal.component.html',
+  styleUrl: './session-expired-modal.component.css',
 })
 export class SessionExpiredModalComponent {
   private readonly sessionExpired = inject(SessionExpiredService);
@@ -17,6 +17,6 @@ export class SessionExpiredModalComponent {
 
   backToLogin(): void {
     this.sessionExpired.hide();
-    this.router.navigate(["/login"]);
+    this.router.navigate(['/login']);
   }
 }

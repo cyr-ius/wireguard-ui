@@ -1,17 +1,36 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { RouterLink } from "@angular/router";
-import { email, form, FormField, FormRoot, required } from "@angular/forms/signals";
-import { catchError, firstValueFrom, forkJoin, of } from "rxjs";
-import { ErrorField } from "../../core/applets/error-field.component";
-import { FormExtraFields } from "../../core/applets/form-extra-fields.component";
-import { FormTagsField } from "../../core/applets/form-field-tags.component";
-import { ApiError } from "../../core/models/api-error.model";
-import { ClientCreate, ClientUpdate, GlobalSettings, WireGuardClient, WireGuardServer } from "../../core/models/api.models";
-import { ClientsService, ServerService, SettingsService, SmtpService } from "../../core/services/api.service";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
+import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { ErrorField } from '../../core/applets/error-field.component';
+import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
+import { FormTagsField } from '../../core/applets/form-field-tags.component';
+import { ApiError } from '../../core/models/api-error.model';
+import {
+  ClientCreate,
+  ClientUpdate,
+  GlobalSettings,
+  WireGuardClient,
+  WireGuardServer,
+} from '../../core/models/api.models';
+import {
+  ClientsService,
+  ServerService,
+  SettingsService,
+  SmtpService,
+} from '../../core/services/api.service';
 
 /** Modal display modes */
-type ModalMode = "create" | "edit" | null;
+type ModalMode = 'create' | 'edit' | null;
 
 interface SetupChecklist {
   endpointAddress: boolean;
@@ -20,18 +39,18 @@ interface SetupChecklist {
 
 /** Email language options */
 const EMAIL_LANGUAGES = [
-  { code: "en", label: "English" },
-  { code: "fr", label: "Français" },
-  { code: "es", label: "Español" },
+  { code: 'en', label: 'English' },
+  { code: 'fr', label: 'Français' },
+  { code: 'es', label: 'Español' },
 ] as const;
 
 @Component({
-  selector: "app-clients",
+  selector: 'app-clients',
   standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField, FormTagsField, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: "./clients.component.html",
-  styleUrls: ["./clients.component.css"],
+  templateUrl: './clients.component.html',
+  styleUrls: ['./clients.component.css'],
 })
 export class ClientsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -73,15 +92,15 @@ export class ClientsComponent implements OnInit {
   readonly sendingEmail = signal(false);
   readonly emailSuccess = signal<string | null>(null);
   readonly emailError = signal<ApiError | null>(null);
-  readonly selectedEmailLang = signal<string>("en");
-  readonly defaultEmailLanguage = signal<string>("en");
+  readonly selectedEmailLang = signal<string>('en');
+  readonly defaultEmailLanguage = signal<string>('en');
 
   // ── IP suggestion signal ──────────────────────────────────────────────────
   readonly suggestedIp = signal<string | null>(null);
 
   // ── Computed values ───────────────────────────────────────────────────────
   readonly filteredClients = computed(() => this.clients());
-  readonly enabledCount = computed(() => this.clients().filter((c) => c.enabled).length);
+  readonly enabledCount = computed(() => this.clients().filter(c => c.enabled).length);
   readonly canCreateClients = computed(() => {
     const checklist = this.setupChecklist();
     return checklist.endpointAddress && checklist.serverInterface;
@@ -91,11 +110,11 @@ export class ClientsComponent implements OnInit {
     const items: string[] = [];
 
     if (!checklist.endpointAddress) {
-      items.push("Endpoint Address");
+      items.push('Endpoint Address');
     }
 
     if (!checklist.serverInterface) {
-      items.push("WireGuard interface configuration");
+      items.push('WireGuard interface configuration');
     }
 
     return items;
@@ -103,32 +122,32 @@ export class ClientsComponent implements OnInit {
 
   // ── Client creation form ──────────────────────────────────────────────────
   readonly clientInit = {
-    name: "",
-    email: "",
-    allocated_ips: "",
-    allowed_ips: ["0.0.0.0/0","::0"],
+    name: '',
+    email: '',
+    allocated_ips: '',
+    allowed_ips: ['0.0.0.0/0', '::0'],
     use_server_dns: true,
     enabled: true,
-    preshared_key: "",
+    preshared_key: '',
     send_email: false,
-    email_language: "en",
+    email_language: 'en',
   };
   readonly clientModel = signal({ ...this.clientInit });
   readonly clientForm = form(
     this.clientModel,
-    (f) => {
-      required(f.name, { message: "The name is required" });
-      required(f.email, { message: "The email is required" });
-      required(f.allocated_ips, { message: "Allocated ips are required" });
-      required(f.allowed_ips, { message: "Allowed ips are required" });
+    f => {
+      required(f.name, { message: 'The name is required' });
+      required(f.email, { message: 'The email is required' });
+      required(f.allocated_ips, { message: 'Allocated ips are required' });
+      required(f.allowed_ips, { message: 'Allowed ips are required' });
       required(f.email_language);
-      email(f.email, { message: "Invalid email address" });
+      email(f.email, { message: 'Invalid email address' });
     },
     {
       submission: {
         action: async () => this.saveClient(),
       },
-    },
+    }
   );
 
   ngOnInit(): void {
@@ -138,40 +157,49 @@ export class ClientsComponent implements OnInit {
   }
 
   loadDefaultEmailLanguage(): void {
-    this.smtpService.get().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (settings) => {
-        const language = settings.default_email_language ?? "en";
-        this.defaultEmailLanguage.set(language);
-        this.selectedEmailLang.set(language);
-      },
-      error: () => {
-        this.defaultEmailLanguage.set("en");
-      },
-    });
+    this.smtpService
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: settings => {
+          const language = settings.default_email_language ?? 'en';
+          this.defaultEmailLanguage.set(language);
+          this.selectedEmailLang.set(language);
+        },
+        error: () => {
+          this.defaultEmailLanguage.set('en');
+        },
+      });
   }
 
   loadSetupChecklist(): void {
     this.setupLoading.set(true);
 
     forkJoin({
-      settings: this.settingsService.get().pipe(catchError((err) => of(err?.status === 404 ? null : null))),
-      server: this.serverService.get().pipe(catchError((err) => of(err?.status === 404 ? null : null))),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ settings, server }) => {
-        this.setupChecklist.set({
-          endpointAddress: this.hasEndpointAddress(settings),
-          serverInterface: this.hasServerInterface(server),
-        });
-        this.setupLoading.set(false);
-      },
-      error: () => {
-        this.setupChecklist.set({
-          endpointAddress: false,
-          serverInterface: false,
-        });
-        this.setupLoading.set(false);
-      },
-    });
+      settings: this.settingsService
+        .get()
+        .pipe(catchError(err => of(err?.status === 404 ? null : null))),
+      server: this.serverService
+        .get()
+        .pipe(catchError(err => of(err?.status === 404 ? null : null))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ settings, server }) => {
+          this.setupChecklist.set({
+            endpointAddress: this.hasEndpointAddress(settings),
+            serverInterface: this.hasServerInterface(server),
+          });
+          this.setupLoading.set(false);
+        },
+        error: () => {
+          this.setupChecklist.set({
+            endpointAddress: false,
+            serverInterface: false,
+          });
+          this.setupLoading.set(false);
+        },
+      });
   }
 
   private hasEndpointAddress(settings: GlobalSettings | null): boolean {
@@ -186,16 +214,19 @@ export class ClientsComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
-    this.clientsService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (clients) => {
-        this.clients.set(clients);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.error.set((err as ApiError) ?? "Failed to load clients");
-        this.loading.set(false);
-      },
-    });
+    this.clientsService
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: clients => {
+          this.clients.set(clients);
+          this.loading.set(false);
+        },
+        error: err => {
+          this.error.set((err as ApiError) ?? 'Failed to load clients');
+          this.loading.set(false);
+        },
+      });
   }
 
   /** Open the creation modal and pre-fill the suggested IP */
@@ -204,24 +235,27 @@ export class ClientsComponent implements OnInit {
 
     this.clientForm().reset({ ...this.clientInit });
     this.formError.set(null);
-    this.modalMode.set("create");
+    this.modalMode.set('create');
 
     // Fetch the suggested IP from the server
     this.getSuggestIp();
   }
 
   getSuggestIp(): void {
-    this.clientsService.suggestIp().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (response) => {
-        if (response.suggested_ip) {
-          this.suggestedIp.set(response.suggested_ip);
-          this.clientForm.allocated_ips().value.set(response.suggested_ip);
-        }
-      },
-      error: () => {
-        this.suggestedIp.set(null);
-      },
-    });
+    this.clientsService
+      .suggestIp()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: response => {
+          if (response.suggested_ip) {
+            this.suggestedIp.set(response.suggested_ip);
+            this.clientForm.allocated_ips().value.set(response.suggested_ip);
+          }
+        },
+        error: () => {
+          this.suggestedIp.set(null);
+        },
+      });
   }
 
   openEditModal(client: WireGuardClient): void {
@@ -233,12 +267,12 @@ export class ClientsComponent implements OnInit {
       allowed_ips: client.allowed_ips,
       use_server_dns: client.use_server_dns,
       enabled: client.enabled,
-      preshared_key: client.preshared_key ?? "",
+      preshared_key: client.preshared_key ?? '',
       send_email: false,
       email_language: this.defaultEmailLanguage(),
     });
     this.formError.set(null);
-    this.modalMode.set("edit");
+    this.modalMode.set('edit');
   }
 
   closeModal(): void {
@@ -255,7 +289,7 @@ export class ClientsComponent implements OnInit {
     const mode = this.modalMode();
 
     try {
-      if (mode === "create") {
+      if (mode === 'create') {
         const createData: ClientCreate = {
           ...formData,
           email_language: formData.email_language ?? this.defaultEmailLanguage(),
@@ -263,7 +297,7 @@ export class ClientsComponent implements OnInit {
         await firstValueFrom(this.clientsService.create(createData));
         this.closeModal();
         this.loadClients();
-      } else if (mode === "edit") {
+      } else if (mode === 'edit') {
         const clientId = this.selectedClient()!.id;
         // send_email and email_language only apply to a creation.
         const { send_email: _sendEmail, email_language: _language, ...update } = formData;
@@ -271,15 +305,18 @@ export class ClientsComponent implements OnInit {
         this.closeModal();
         this.loadClients();
       } else {
-        this.formError.set({ code: "state", message: "Invalid form state" } as ApiError);
+        this.formError.set({ code: 'state', message: 'Invalid form state' } as ApiError);
       }
     } catch (err: unknown) {
-      this.formError.set(err as ApiError ?? `Failed to ${mode} client`);
+      this.formError.set((err as ApiError) ?? `Failed to ${mode} client`);
     }
   }
 
   toggleEnabled(client: WireGuardClient): void {
-    this.clientsService.update(client.id, { enabled: !client.enabled }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => this.loadClients() });
+    this.clientsService
+      .update(client.id, { enabled: !client.enabled })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.loadClients() });
   }
 
   openDeleteConfirm(client: WireGuardClient): void {
@@ -290,39 +327,48 @@ export class ClientsComponent implements OnInit {
     const target = this.deleteTarget();
     if (!target) return;
 
-    this.clientsService.delete(target.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.deleteTarget.set(null);
-        this.loadClients();
-      },
-      error: (err) => this.error.set((err as ApiError) ?? "Failed to delete client"),
-    });
+    this.clientsService
+      .delete(target.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deleteTarget.set(null);
+          this.loadClients();
+        },
+        error: err => this.error.set((err as ApiError) ?? 'Failed to delete client'),
+      });
   }
 
   // ── Config viewer ─────────────────────────────────────────────────────────
 
   viewConfig(client: WireGuardClient): void {
-    this.clientsService.getConfig(client.id, false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data) => {
-        this.configContent.set(data.config);
-        this.showConfig.set(true);
-      },
-      error: (err) => this.error.set((err as ApiError) ?? "Failed to load configuration"),
-    });
+    this.clientsService
+      .getConfig(client.id, false)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => {
+          this.configContent.set(data.config);
+          this.showConfig.set(true);
+        },
+        error: err => this.error.set((err as ApiError) ?? 'Failed to load configuration'),
+      });
   }
 
   downloadConfig(client: WireGuardClient): void {
-    this.clientsService.getConfig(client.id, false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data) => {
-        const blob = new Blob([data.config], { type: "text/plain" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${client.name}.conf`;
-        a.click();
-        URL.revokeObjectURL(url);
-      },
-    });
+    this.clientsService
+      .getConfig(client.id, false)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => {
+          const blob = new Blob([data.config], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${client.name}.conf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+      });
   }
 
   closeConfig(): void {
@@ -337,17 +383,20 @@ export class ClientsComponent implements OnInit {
     this.qrCodeBase64.set(null);
     this.qrLoading.set(true);
 
-    this.clientsService.getConfig(client.id, true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (data) => {
-        this.qrCodeBase64.set(data.qr_code_base64 ?? null);
-        this.qrLoading.set(false);
-      },
-      error: (err) => {
-        this.error.set((err as ApiError) ?? "Failed to generate QR code");
-        this.qrLoading.set(false);
-        this.qrClient.set(null);
-      },
-    });
+    this.clientsService
+      .getConfig(client.id, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => {
+          this.qrCodeBase64.set(data.qr_code_base64 ?? null);
+          this.qrLoading.set(false);
+        },
+        error: err => {
+          this.error.set((err as ApiError) ?? 'Failed to generate QR code');
+          this.qrLoading.set(false);
+          this.qrClient.set(null);
+        },
+      });
   }
 
   closeQrModal(): void {
@@ -361,7 +410,7 @@ export class ClientsComponent implements OnInit {
     const client = this.qrClient();
     if (!qr || !client) return;
 
-    const link = document.createElement("a");
+    const link = document.createElement('a');
     link.href = `data:image/png;base64,${qr}`;
     link.download = `${client.name}-qrcode.png`;
     link.click();
@@ -391,16 +440,21 @@ export class ClientsComponent implements OnInit {
     this.emailSuccess.set(null);
     this.emailError.set(null);
 
-    this.clientsService.sendEmail(client.id, this.selectedEmailLang()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.sendingEmail.set(false);
-        this.emailSuccess.set(`Email successfully sent to ${client.email}`);
-        setTimeout(() => this.closeEmailModal(), 2500);
-      },
-      error: (err) => {
-        this.sendingEmail.set(false);
-        this.emailError.set((err as ApiError) ?? "Failed to send email. Check SMTP configuration.");
-      },
-    });
+    this.clientsService
+      .sendEmail(client.id, this.selectedEmailLang())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.sendingEmail.set(false);
+          this.emailSuccess.set(`Email successfully sent to ${client.email}`);
+          setTimeout(() => this.closeEmailModal(), 2500);
+        },
+        error: err => {
+          this.sendingEmail.set(false);
+          this.emailError.set(
+            (err as ApiError) ?? 'Failed to send email. Check SMTP configuration.'
+          );
+        },
+      });
   }
 }

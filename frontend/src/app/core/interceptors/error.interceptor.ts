@@ -1,11 +1,11 @@
 // src/app/core/interceptors/error.interceptor.ts
-import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
-import { inject } from "@angular/core";
-import { catchError, throwError } from "rxjs";
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 
-import { ApiError } from "../models/api-error.model";
-import { AuthService } from "../services/auth.service";
-import { SessionExpiredService } from "../services/session-expired.service";
+import { ApiError } from '../models/api-error.model';
+import { AuthService } from '../services/auth.service';
+import { SessionExpiredService } from '../services/session-expired.service';
 // import { NotificationService } from "../services/notification.service";
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
@@ -16,8 +16,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
       const apiError: ApiError = err.error ?? {
-        code: "UNKNOWN_ERROR",
-        message: "An unexpected error occurred",
+        code: 'UNKNOWN_ERROR',
+        message: 'An unexpected error occurred',
       };
 
       switch (err.status) {
@@ -46,6 +46,6 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
       // On retransmet une erreur typée
       return throwError(() => apiError);
-    }),
+    })
   );
 };

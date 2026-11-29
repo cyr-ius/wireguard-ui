@@ -60,7 +60,7 @@
                     [class.active]="user.active"
                     [class.inactive]="!user.active"
                   >
-                    {{ user.active ? "Active" : "Inactive" }}
+                    {{ user.active ? 'Active' : 'Inactive' }}
                   </span>
                 </td>
                 <td>
@@ -93,7 +93,7 @@
       <div class="modal-panel" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h2 class="modal-title">
-            {{ modalMode() === "create" ? "New User" : "Edit User" }}
+            {{ modalMode() === 'create' ? 'New User' : 'Edit User' }}
           </h2>
           <button class="modal-close" (click)="closeModal()">
             <i class="bi bi-x-lg"></i>
@@ -148,16 +148,16 @@
           @if (!isEditingOidc()) {
             <div class="form-group">
               <label class="form-label">{{
-                modalMode() === "create"
-                  ? "Password *"
-                  : "New Password (leave empty to keep current)"
+                modalMode() === 'create'
+                  ? 'Password *'
+                  : 'New Password (leave empty to keep current)'
               }}</label>
               <input type="password" class="form-control" [formField]="userForm.password" />
               <form-extra-fields
                 [fieldRef]="userForm.password"
                 class="form-error"
               ></form-extra-fields>
-              @if (modalMode() === "create" || userModel().password) {
+              @if (modalMode() === 'create' || userModel().password) {
                 <app-password-policy [password]="userModel().password" />
               }
             </div>
@@ -202,7 +202,7 @@
               @if (userForm().submitting()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ modalMode() === "create" ? "Create User" : "Save Changes" }}
+              {{ modalMode() === 'create' ? 'Create User' : 'Save Changes' }}
             </button>
           </div>
         </form>

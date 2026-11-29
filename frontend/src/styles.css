@@ -1,6 +1,6 @@
 /* Global styles for WireGuard UI */
 :root,
-[data-theme="dark"] {
+[data-theme='dark'] {
   --accent: #00b4d8;
   --accent-dark: #0077b6;
   --sidebar-width: 260px;
@@ -25,7 +25,7 @@
   --card-light-soft: #94a3b8;
 }
 
-[data-theme="light"] {
+[data-theme='light'] {
   --app-bg: #e9eff5;
   --page-bg: #f3f7fb;
   --panel-bg: #ffffff;
@@ -58,10 +58,10 @@ body {
   margin: 0;
   padding: 0;
   font-family:
-    "Inter",
+    'Inter',
     -apple-system,
     BlinkMacSystemFont,
-    "Segoe UI",
+    'Segoe UI',
     Roboto,
     sans-serif;
   font-size: 18px;
@@ -169,7 +169,7 @@ input:-webkit-autofill:focus {
 }
 
 .page-title {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -246,7 +246,7 @@ input:-webkit-autofill:focus {
 }
 
 .config-form .font-mono {
-  font-family: "Fira Code", monospace;
+  font-family: 'Fira Code', monospace;
   font-size: 0.8rem;
 }
 
@@ -281,68 +281,68 @@ input:-webkit-autofill:focus {
 }
 
 /* Dark theme readability overrides for pages that still used light cards */
-[data-theme="dark"] .page-title {
+[data-theme='dark'] .page-title {
   color: var(--text-primary) !important;
 }
 
-[data-theme="dark"] .page-subtitle,
-[data-theme="dark"] .loading-state,
-[data-theme="dark"] .form-label,
-[data-theme="dark"] .confirm-msg,
-[data-theme="dark"] .empty-state,
-[data-theme="dark"] .empty-state p {
+[data-theme='dark'] .page-subtitle,
+[data-theme='dark'] .loading-state,
+[data-theme='dark'] .form-label,
+[data-theme='dark'] .confirm-msg,
+[data-theme='dark'] .empty-state,
+[data-theme='dark'] .empty-state p {
   color: var(--text-muted) !important;
 }
 
-[data-theme="dark"] .config-card,
-[data-theme="dark"] .content-card,
-[data-theme="dark"] .client-card,
-[data-theme="dark"] .modal-panel,
-[data-theme="dark"] .modal-panel .modal-header,
-[data-theme="dark"] .action-btn,
-[data-theme="dark"] .client-card .client-actions .action-btn {
+[data-theme='dark'] .config-card,
+[data-theme='dark'] .content-card,
+[data-theme='dark'] .client-card,
+[data-theme='dark'] .modal-panel,
+[data-theme='dark'] .modal-panel .modal-header,
+[data-theme='dark'] .action-btn,
+[data-theme='dark'] .client-card .client-actions .action-btn {
   background: var(--panel-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--text-secondary) !important;
 }
 
-[data-theme="dark"] .users-table th,
-[data-theme="dark"] .client-card .client-actions,
-[data-theme="dark"] .role-tags .role-tag,
-[data-theme="dark"] .badge-count,
-[data-theme="dark"] .users-table tr:hover td,
-[data-theme="dark"] .client-card .client-details .detail-row .detail-value,
-[data-theme="dark"] .client-card .client-details .detail-row code.detail-value,
-[data-theme="dark"] .config-pre {
+[data-theme='dark'] .users-table th,
+[data-theme='dark'] .client-card .client-actions,
+[data-theme='dark'] .role-tags .role-tag,
+[data-theme='dark'] .badge-count,
+[data-theme='dark'] .users-table tr:hover td,
+[data-theme='dark'] .client-card .client-details .detail-row .detail-value,
+[data-theme='dark'] .client-card .client-details .detail-row code.detail-value,
+[data-theme='dark'] .config-pre {
   background: var(--panel-bg-alt) !important;
   color: var(--text-secondary) !important;
 }
 
-[data-theme="dark"] .users-table td,
-[data-theme="dark"] .client-card .client-card-header .client-info .client-name,
-[data-theme="dark"] .section-title,
-[data-theme="dark"] .confirm-title,
-[data-theme="dark"] .modal-panel .modal-header .modal-title {
+[data-theme='dark'] .users-table td,
+[data-theme='dark'] .client-card .client-card-header .client-info .client-name,
+[data-theme='dark'] .section-title,
+[data-theme='dark'] .confirm-title,
+[data-theme='dark'] .modal-panel .modal-header .modal-title {
   color: var(--text-primary) !important;
 }
 
-[data-theme="dark"] .users-table th,
-[data-theme="dark"] .users-table td,
-[data-theme="dark"] .client-card .client-card-header,
-[data-theme="dark"] .client-card .client-actions,
-[data-theme="dark"] .modal-panel .modal-header,
-[data-theme="dark"] .modal-panel .modal-footer,
-[data-theme="dark"] .section-title {
+[data-theme='dark'] .users-table th,
+[data-theme='dark'] .users-table td,
+[data-theme='dark'] .client-card .client-card-header,
+[data-theme='dark'] .client-card .client-actions,
+[data-theme='dark'] .modal-panel .modal-header,
+[data-theme='dark'] .modal-panel .modal-footer,
+[data-theme='dark'] .section-title {
   border-color: var(--border-muted) !important;
 }
 
-[data-theme="dark"] .form-control,
-[data-theme="dark"] .modal-panel .form-control {
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .modal-panel .form-control {
   background: var(--input-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--input-text) !important;
 }
 
-[data-theme="dark"] .modal-panel .form-control[readonly] {
+[data-theme='dark'] .modal-panel .form-control[readonly] {
   background: var(--panel-bg-alt) !important;
 }

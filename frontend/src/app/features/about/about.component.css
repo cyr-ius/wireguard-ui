@@ -12,7 +12,7 @@
 }
 
 .page-title {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -69,7 +69,7 @@
 }
 
 .section-header h2 {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-secondary);

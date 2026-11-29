@@ -23,7 +23,7 @@
 }
 
 .callback-card h2 {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   color: var(--text-primary);
   font-size: 1.3rem;
   margin: 0.8rem 0 0.3rem;

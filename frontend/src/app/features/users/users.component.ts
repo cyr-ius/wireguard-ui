@@ -1,25 +1,41 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { email, form, FormField, FormRoot, minLength, readonly, required } from "@angular/forms/signals";
-import { firstValueFrom } from "rxjs";
-import { ErrorField } from "../../core/applets/error-field.component";
-import { FormExtraFields } from "../../core/applets/form-extra-fields.component";
-import { ApiError } from "../../core/models/api-error.model";
-import { passwordPolicy } from "../../core/validators/password-policy";
-import { Role, User, UserCreate, UserUpdate } from "../../core/models/api.models";
-import { UsersService } from "../../core/services/api.service";
-import { AuthService } from "../../core/services/auth.service";
-import { PasswordPolicyComponent } from "../../shared/components/password-policy/password-policy.component";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  email,
+  form,
+  FormField,
+  FormRoot,
+  minLength,
+  readonly,
+  required,
+} from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+import { ErrorField } from '../../core/applets/error-field.component';
+import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
+import { ApiError } from '../../core/models/api-error.model';
+import { passwordPolicy } from '../../core/validators/password-policy';
+import { Role, User, UserCreate, UserUpdate } from '../../core/models/api.models';
+import { UsersService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { PasswordPolicyComponent } from '../../shared/components/password-policy/password-policy.component';
 
-type ModalMode = "create" | "edit" | null;
+type ModalMode = 'create' | 'edit' | null;
 
 @Component({
-  selector: "app-users",
+  selector: 'app-users',
   standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField, PasswordPolicyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: "./users.component.html",
-  styleUrls: ["./users.component.css"],
+  templateUrl: './users.component.html',
+  styleUrls: ['./users.component.css'],
 })
 export class UsersComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -35,31 +51,36 @@ export class UsersComponent implements OnInit {
   readonly selectedUser = signal<User | null>(null);
   readonly deleteTarget = signal<User | null>(null);
 
-  readonly currentUsername = computed(() => this.authService.currentUser()?.username ?? "");
-  readonly isEditingOidc = computed(() => this.modalMode() === "edit" && this.selectedUser()?.auth_source === "oidc");
+  readonly currentUsername = computed(() => this.authService.currentUser()?.username ?? '');
+  readonly isEditingOidc = computed(
+    () => this.modalMode() === 'edit' && this.selectedUser()?.auth_source === 'oidc'
+  );
 
   private readonly userInit = {
-    id: "",
-    username: "",
-    email: "",
-    first_name: "",
-    last_name: "",
-    password: "",
+    id: '',
+    username: '',
+    email: '',
+    first_name: '',
+    last_name: '',
+    password: '',
     active: true,
     role_ids: [] as number[],
   };
   readonly userModel = signal({ ...this.userInit });
   readonly userForm = form(
     this.userModel,
-    (p) => {
-      required(p.username, { message: "Username is required" });
-      required(p.password, { message: "Password is required", when: () => this.modalMode() === "create" });
+    p => {
+      required(p.username, { message: 'Username is required' });
+      required(p.password, {
+        message: 'Password is required',
+        when: () => this.modalMode() === 'create',
+      });
       required(p.email);
-      required(p.role_ids, { message: "At least one role is required" });
-      email(p.email, { message: "Invalid email format" });
-      minLength(p.username, 3, { message: "String should have at least 3 characters" });
+      required(p.role_ids, { message: 'At least one role is required' });
+      email(p.email, { message: 'Invalid email format' });
+      minLength(p.username, 3, { message: 'String should have at least 3 characters' });
       passwordPolicy(p.password);
-      readonly(p.username, () => this.modalMode() === "edit");
+      readonly(p.username, () => this.modalMode() === 'edit');
       // Identity fields of OIDC accounts are owned by the identity provider.
       readonly(p.email, () => this.isEditingOidc());
       readonly(p.first_name, () => this.isEditingOidc());
@@ -70,7 +91,7 @@ export class UsersComponent implements OnInit {
       submission: {
         action: async () => this.saveUser(),
       },
-    },
+    }
   );
 
   ngOnInit(): void {
@@ -79,25 +100,31 @@ export class UsersComponent implements OnInit {
 
   loadData(): void {
     this.loading.set(true);
-    this.usersService.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (users) => {
-        this.users.set(users);
-        this.loading.set(false);
-      },
-      error: (err) => {
-        this.error.set((err as ApiError) ?? "Failed to load users");
-        this.loading.set(false);
-      },
-    });
-    this.usersService.getRoles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (roles) => this.roles.set(roles),
-    });
+    this.usersService
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: users => {
+          this.users.set(users);
+          this.loading.set(false);
+        },
+        error: err => {
+          this.error.set((err as ApiError) ?? 'Failed to load users');
+          this.loading.set(false);
+        },
+      });
+    this.usersService
+      .getRoles()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: roles => this.roles.set(roles),
+      });
   }
 
   openCreateModal(): void {
     this.userForm().reset({ ...this.userInit });
     this.formError.set(null);
-    this.modalMode.set("create");
+    this.modalMode.set('create');
   }
 
   openEditModal(user: User): void {
@@ -106,14 +133,14 @@ export class UsersComponent implements OnInit {
       id: String(user.id),
       username: user.username,
       email: user.email,
-      first_name: user.first_name ?? "",
-      last_name: user.last_name ?? "",
-      password: "",
+      first_name: user.first_name ?? '',
+      last_name: user.last_name ?? '',
+      password: '',
       active: user.active,
-      role_ids: user.roles.map((r) => r.id),
+      role_ids: user.roles.map(r => r.id),
     });
     this.formError.set(null);
-    this.modalMode.set("edit");
+    this.modalMode.set('edit');
   }
 
   closeModal(): void {
@@ -127,7 +154,7 @@ export class UsersComponent implements OnInit {
     const mode = this.modalMode();
     const { id: _id, ...formData } = this.userModel();
     try {
-      if (mode === "create") {
+      if (mode === 'create') {
         await firstValueFrom(this.usersService.create(formData satisfies UserCreate));
         this.closeModal();
         this.loadData();
@@ -153,13 +180,16 @@ export class UsersComponent implements OnInit {
   confirmDelete(): void {
     const target = this.deleteTarget();
     if (!target) return;
-    this.usersService.delete(target.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.deleteTarget.set(null);
-        this.loadData();
-      },
-      error: (err: unknown) => this.error.set((err as ApiError) ?? "Failed to delete user"),
-    });
+    this.usersService
+      .delete(target.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deleteTarget.set(null);
+          this.loadData();
+        },
+        error: (err: unknown) => this.error.set((err as ApiError) ?? 'Failed to delete user'),
+      });
   }
 
   isRoleSelected(roleId: number): boolean {
@@ -168,7 +198,9 @@ export class UsersComponent implements OnInit {
 
   toggleRole(roleId: number): void {
     const current = this.userForm.role_ids().value() ?? [];
-    const updated = current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId];
+    const updated = current.includes(roleId)
+      ? current.filter(id => id !== roleId)
+      : [...current, roleId];
     this.userForm.role_ids().value.set(updated);
   }
 }

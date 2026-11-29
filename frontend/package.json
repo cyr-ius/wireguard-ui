@@ -7,7 +7,9 @@
     "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "patch": "npm version patch",
-    "test": "ng test --no-watch"
+    "test": "ng test --no-watch",
+    "prettier": "prettier --write \"src/**/*.{ts,html,css,json}\"",
+    "prettier:check": "prettier --check \"src/**/*.{ts,html,css,json}\""
   },
   "private": true,
   "dependencies": {
@@ -28,6 +30,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "@types/bootstrap": "^5.2.10",
     "jsdom": "31.0.1",
+    "prettier": "3.10.1",
     "typescript": "~6.0.0",
     "vitest": "5.1.0"
   },

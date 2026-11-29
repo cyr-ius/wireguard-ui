@@ -26,7 +26,7 @@
           [class.badge-red]="!s.is_running"
         >
           <span class="badge-dot"></span>
-          {{ s.is_running ? "Running" : "Stopped" }}
+          {{ s.is_running ? 'Running' : 'Stopped' }}
         </div>
       </div>
 
@@ -36,7 +36,7 @@
           <span>Public Key</span>
         </div>
         <div class="status-value monospace truncate">
-          {{ s.public_key || "—" }}
+          {{ s.public_key || '—' }}
         </div>
       </div>
 
@@ -45,7 +45,7 @@
           <i class="bi bi-ethernet"></i>
           <span>Listen Port</span>
         </div>
-        <div class="status-value">{{ s.listen_port || "—" }}</div>
+        <div class="status-value">{{ s.listen_port || '—' }}</div>
       </div>
 
       <div class="status-card highlight">
@@ -79,11 +79,11 @@
               @for (peer of s.peers; track peer.public_key) {
                 <tr>
                   <td class="monospace truncate-cell">{{ peer.public_key }}</td>
-                  <td>{{ peer.endpoint || "—" }}</td>
-                  <td>{{ peer.allowed_ips || "—" }}</td>
-                  <td>{{ peer.latest_handshake || "—" }}</td>
-                  <td class="text-success">{{ peer.transfer_rx || "—" }}</td>
-                  <td class="text-info">{{ peer.transfer_tx || "—" }}</td>
+                  <td>{{ peer.endpoint || '—' }}</td>
+                  <td>{{ peer.allowed_ips || '—' }}</td>
+                  <td>{{ peer.latest_handshake || '—' }}</td>
+                  <td class="text-success">{{ peer.transfer_rx || '—' }}</td>
+                  <td class="text-info">{{ peer.transfer_tx || '—' }}</td>
                 </tr>
               }
             </tbody>

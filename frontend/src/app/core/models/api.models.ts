@@ -235,7 +235,7 @@ export interface PeerStatus {
 }
 
 export interface WireGuardStatus {
-  state: "running" | "stopped" | "error";
+  state: 'running' | 'stopped' | 'error';
   interface?: string;
   public_key?: string | null;
   listen_port?: number | null;
@@ -278,7 +278,7 @@ export interface AuditLogPage {
 
 // ─── Personal Access Tokens ──────────────────────────────────────────────────
 
-export type PatDuration = "7d" | "30d" | "90d" | "1y" | "unlimited";
+export type PatDuration = '7d' | '30d' | '90d' | '1y' | 'unlimited';
 
 export interface PatCreate {
   name: string;

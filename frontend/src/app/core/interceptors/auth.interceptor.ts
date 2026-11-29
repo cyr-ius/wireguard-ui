@@ -7,12 +7,12 @@
  * (double-submit-cookie pattern). It logs the user out on 401 responses.
  */
 
-import { HttpErrorResponse, HttpInterceptorFn } from "@angular/common/http";
-import { inject } from "@angular/core";
-import { catchError, throwError } from "rxjs";
-import { AuthService } from "../services/auth.service";
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
+import { AuthService } from '../services/auth.service';
 
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Read a non-HttpOnly cookie value by name. */
 function readCookie(name: string): string | null {
@@ -22,14 +22,14 @@ function readCookie(name: string): string | null {
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
-  const isApiRequest = req.url.startsWith("/api");
+  const isApiRequest = req.url.startsWith('/api');
 
   let authReq = req;
   if (isApiRequest) {
     const setHeaders: Record<string, string> = {};
-    const csrf = readCookie("csrf_token");
+    const csrf = readCookie('csrf_token');
     if (csrf && MUTATING_METHODS.has(req.method.toUpperCase())) {
-      setHeaders["X-CSRF-Token"] = csrf;
+      setHeaders['X-CSRF-Token'] = csrf;
     }
     authReq = req.clone({ withCredentials: true, setHeaders });
   }
@@ -41,6 +41,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         authService.logout();
       }
       return throwError(() => error);
-    }),
+    })
   );
 };
