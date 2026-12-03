@@ -27,7 +27,6 @@ type ResultFilter = '' | 'true' | 'false';
 
 @Component({
   selector: 'app-audit',
-  standalone: true,
   imports: [ErrorField, DatePipe, PagerComponent, SortHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './audit.component.html',

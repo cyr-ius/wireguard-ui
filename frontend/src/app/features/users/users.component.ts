@@ -49,7 +49,6 @@ type ActiveFilter = '' | 'true' | 'false';
 
 @Component({
   selector: 'app-users',
-  standalone: true,
   imports: [
     FormRoot,
     FormField,

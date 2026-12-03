@@ -26,7 +26,6 @@ import { EnvLockComponent } from '../../shared/components/env-lock/env-lock.comp
 
 @Component({
   selector: 'app-oidc',
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField, EnvLockComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './oidc.component.html',

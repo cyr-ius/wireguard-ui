@@ -16,7 +16,6 @@ import { ApiService, ServerService } from '../../core/services/api.service';
 
 @Component({
   selector: 'app-server',
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './server.component.html',

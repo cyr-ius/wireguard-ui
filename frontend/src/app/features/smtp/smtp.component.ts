@@ -33,7 +33,6 @@ type SmtpField = 'smtp_server' | 'smtp_port' | 'smtp_from' | 'default_email_lang
 
 @Component({
   selector: 'app-smtp',
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField, EnvLockComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './smtp.component.html',

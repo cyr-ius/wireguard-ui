@@ -4,7 +4,6 @@ import { SessionExpiredService } from '../../../core/services/session-expired.se
 
 @Component({
   selector: 'app-session-expired-modal',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './session-expired-modal.component.html',
   styleUrl: './session-expired-modal.component.css',

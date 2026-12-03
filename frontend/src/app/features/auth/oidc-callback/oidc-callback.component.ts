@@ -16,7 +16,6 @@ import { AuthService } from '../../../core/services/auth.service';
 @Component({
   selector: 'app-oidc-callback',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [RouterLink, ErrorField],
   templateUrl: './oidc-callback.component.html',
   styleUrl: './oidc-callback.component.css',

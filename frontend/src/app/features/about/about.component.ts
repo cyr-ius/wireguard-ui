@@ -15,7 +15,6 @@ import { ApiService, GithubRelease } from '../../core/services/api.service';
 
 @Component({
   selector: 'app-about',
-  standalone: true,
   imports: [DatePipe, ErrorField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './about.component.html',

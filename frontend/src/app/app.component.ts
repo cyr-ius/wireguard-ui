@@ -13,7 +13,6 @@ import { SessionExpiredModalComponent } from './shared/components/session-expire
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [RouterOutlet, HealthlyComponent, SessionExpiredModalComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',

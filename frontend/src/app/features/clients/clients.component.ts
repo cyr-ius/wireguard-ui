@@ -50,7 +50,6 @@ const EMAIL_LANGUAGES = [
 
 @Component({
   selector: 'app-clients',
-  standalone: true,
   imports: [
     FormRoot,
     FormField,
