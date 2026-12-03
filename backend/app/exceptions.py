@@ -53,6 +53,7 @@ _CODES = {
     404: "NOT_FOUND",
     409: "CONFLICT",
     422: "UNPROCESSABLE_ENTITY",
+    429: "TOO_MANY_REQUESTS",
     500: "INTERNAL_SERVER_ERROR",
     502: "BAD_GATEWAY",
 }
@@ -118,6 +119,12 @@ class UnprocessableError(AppError):
     """The submitted data is refused (kept for the 422 answers of the API)."""
 
     status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+class TooManyRequestsError(AppError):
+    """The caller made too many attempts and must wait."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
 
 
 class UpstreamError(AppError):

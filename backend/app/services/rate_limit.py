@@ -11,6 +11,7 @@ import time
 
 from sqlalchemy import case, delete
 from sqlalchemy.dialects import postgresql, sqlite
+from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..models import RateLimitCounter
@@ -41,10 +42,44 @@ async def hit(
     count = (await db.execute(stmt)).scalar_one()
 
     if count == 1:
-        # A window starts for this key: drop the counters of finished windows.
-        await db.execute(delete(_TABLE).where(_TABLE.c.window_start < window_start))
+        # A window starts for this key: drop the finished windows of the same scope.
+        # Scopes use different window lengths, so other scopes are left alone.
+        await db.execute(
+            delete(_TABLE).where(
+                _TABLE.c.key.startswith(_scope(key), autoescape=True),
+                _TABLE.c.window_start < window_start,
+            )
+        )
     await db.commit()
 
     if count > limit:
         return max(int(window_start + window - now), 1)
     return None
+
+
+async def blocked_for(
+    db: AsyncSession, key: str, limit: int, window: int, now: float | None = None
+) -> int | None:
+    """Return the seconds to wait when ``key`` already reached ``limit``, without counting."""
+    now = time.time() if now is None else now
+    key = key[:KEY_MAX_LENGTH]
+    window_start = int(now // window) * window
+    count = (
+        await db.execute(
+            select(_TABLE.c.count).where(_TABLE.c.key == key, _TABLE.c.window_start == window_start)
+        )
+    ).scalar_one_or_none()
+    if count is not None and count >= limit:
+        return max(int(window_start + window - now), 1)
+    return None
+
+
+async def reset(db: AsyncSession, key: str) -> None:
+    """Forget the counter of ``key``."""
+    await db.exec(delete(_TABLE).where(_TABLE.c.key == key[:KEY_MAX_LENGTH]))
+    await db.commit()
+
+
+def _scope(key: str) -> str:
+    """Return the scope prefix of a key (``auth:`` of ``auth:1.2.3.4``)."""
+    return key.split(":", 1)[0] + ":"

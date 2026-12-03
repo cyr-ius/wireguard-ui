@@ -35,6 +35,16 @@ async def test_limit_per_key_and_window() -> None:
     assert keys == ["auth:1.2.3.4"]
 
 
+async def test_new_window_keeps_the_counters_of_other_scopes() -> None:
+    async with AsyncSessionLocal() as db:
+        await rate_limit.hit(db, "lockout:alice", 5, 900, NOW)
+        await rate_limit.hit(db, "global:1.2.3.4", 10, WINDOW, NOW + WINDOW)
+        keys = sorted((await db.exec(select(RateLimitCounter.key))).all())
+
+    # A 60 s window starting must not wipe a 15 min lockout counter.
+    assert keys == ["global:1.2.3.4", "lockout:alice"]
+
+
 async def test_overlong_key_is_truncated() -> None:
     async with AsyncSessionLocal() as db:
         await rate_limit.hit(db, "global:" + "1" * 500, 10, WINDOW, NOW)
@@ -71,5 +81,7 @@ async def test_login_is_throttled_through_the_database(
     assert [r.status_code for r in statuses] == [401, 401, 429]
     assert int(statuses[-1].headers["Retry-After"]) >= 1
     async with AsyncSessionLocal() as db:
-        counter = (await db.exec(select(RateLimitCounter))).one()
-    assert counter.key.startswith("auth:") and counter.count == 3
+        counter = (
+            await db.exec(select(RateLimitCounter).where(RateLimitCounter.key.startswith("auth:")))
+        ).one()
+    assert counter.count == 3

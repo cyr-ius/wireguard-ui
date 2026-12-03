@@ -55,6 +55,14 @@ Double-submit cookie: for any unsafe method (`POST`/`PUT`/`PATCH`/`DELETE`) on a
 !!! note "Shared counters"
 The counters are stored in the `rate_limit_counters` table and updated by one atomic upsert (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) per request: every Uvicorn worker, and every replica sharing a PostgreSQL database, counts the same requests. Counters of finished windows are deleted as new windows start.
 
+## Account lockout
+
+On top of the per-IP limit, `authenticate_user()` (`services/auth.py`) counts the failed logins of each username (key `lockout:<username>` in the same `rate_limit_counters` table). After **5 failures in a 15-minute window**, every login of that username is refused with `429 Too Many Requests` and a `Retry-After` header until the window ends, even with the right password. A successful login resets the counter.
+
+- Unknown usernames are counted and locked the same way: the answer never tells whether an account exists.
+- The lock applies even when `RATE_LIMIT_ENABLED=false`.
+- `wireguard-ui-cli reset-password <user>` lifts the lock of the account it resets.
+
 ## Security headers
 
 `SecurityHeadersMiddleware` adds to every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `Strict-Transport-Security`, and a strict **Content-Security-Policy** (`frame-ancestors 'none'`, no external CDN — Swagger UI is self-hosted for this reason).
