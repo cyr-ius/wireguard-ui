@@ -1,4 +1,5 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 type ResolvedTheme = 'light' | 'dark';
@@ -7,6 +8,7 @@ const STORAGE_KEY = 'wg_theme_mode';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
+  private readonly root = inject(DOCUMENT).documentElement;
   private readonly mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
   private readonly _systemTheme = signal<ResolvedTheme>(this.mediaQuery.matches ? 'dark' : 'light');
   private readonly _mode = signal<ThemeMode>(this.loadMode());
@@ -27,9 +29,9 @@ export class ThemeService {
       const mode = this._mode();
       const resolved = this.resolvedTheme();
 
-      document.documentElement.setAttribute('data-theme', resolved);
-      document.documentElement.setAttribute('data-theme-mode', mode);
-      document.documentElement.setAttribute('data-bs-theme', resolved);
+      this.root.setAttribute('data-theme', resolved);
+      this.root.setAttribute('data-theme-mode', mode);
+      this.root.setAttribute('data-bs-theme', resolved);
 
       localStorage.setItem(STORAGE_KEY, mode);
     });

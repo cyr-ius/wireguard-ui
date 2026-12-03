@@ -29,6 +29,7 @@ import {
   SettingsService,
   SmtpService,
 } from '../../core/services/api.service';
+import { DownloadService } from '../../core/services/download.service';
 
 /** Modal display modes */
 type ModalMode = 'create' | 'edit' | null;
@@ -69,6 +70,7 @@ export class ClientsComponent implements OnInit {
   private readonly smtpService = inject(SmtpService);
   private readonly settingsService = inject(SettingsService);
   private readonly serverService = inject(ServerService);
+  private readonly download = inject(DownloadService);
 
   // ── Available language options for email ──────────────────────────────────
   readonly emailLanguages = EMAIL_LANGUAGES;
@@ -385,15 +387,7 @@ export class ClientsComponent implements OnInit {
       .getConfig(client.id, false)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => {
-          const blob = new Blob([data.config], { type: 'text/plain' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${client.name}.conf`;
-          a.click();
-          URL.revokeObjectURL(url);
-        },
+        next: data => this.download.saveBlob(data.config, `${client.name}.conf`),
       });
   }
 
@@ -436,10 +430,7 @@ export class ClientsComponent implements OnInit {
     const client = this.qrClient();
     if (!qr || !client) return;
 
-    const link = document.createElement('a');
-    link.href = `data:image/png;base64,${qr}`;
-    link.download = `${client.name}-qrcode.png`;
-    link.click();
+    this.download.saveUrl(`data:image/png;base64,${qr}`, `${client.name}-qrcode.png`);
   }
 
   // ── Email sending modal ───────────────────────────────────────────────────
