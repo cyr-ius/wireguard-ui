@@ -61,18 +61,20 @@ Key points:
 - Built-in **`HEALTHCHECK`** on `/api/health`.
 - Two declared volumes: `/etc/wireguard` (WireGuard config) and `/var/lib/wireguard-ui` (application data).
 
+### Why the container runs as root
+
+The development standard asks for a non-root user; this image keeps root on purpose. The application drives the WireGuard interface itself: `wg-quick up/down` creates and removes the interface and its routes with `ip`, applies the `PostUp`/`PostDown` firewall rules with `iptables`, and the backend rewrites `/etc/wireguard/wg0.conf`. These need `CAP_NET_ADMIN` in the network namespace of the container, which a non-root process only gets through file capabilities on each binary, not on the shell scripts (`wg-quick`) or the commands an administrator writes in `PostUp`.
+
+What limits the risk:
+
+- The container gets **`NET_ADMIN` only** (`cap_add`), never `--privileged` nor the host network: root inside cannot reach the host's interfaces or files beyond the two volumes.
+- Commands are run with `create_subprocess_exec` and an argument list, never through a shell; WireGuard errors stay in the server logs.
+- Every route that changes the server or its peers requires the `admin` role.
+- Running behind a reverse proxy, or with `TLS_*`, keeps the API off the plain network.
+
 ## `docker/entrypoint.sh`
 
-```sh
-#!/bin/sh
-set -e
-
-cd /app/backend
-alembic upgrade head
-
-cd /app
-exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 1
-```
+The script applies the migrations (`alembic upgrade head`), then starts `uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 1`. When `TLS_CERTFILE` and `TLS_KEYFILE` are set it adds `--ssl-certfile`/`--ssl-keyfile` and serves HTTPS; `TLS_CLIENT_CA` also requires a client certificate (`--ssl-ca-certs`, `--ssl-cert-reqs 2`). `docker/healthcheck.sh` probes `/api/health` over HTTP or HTTPS accordingly, and only the listening port under mutual TLS.
 
 It is **this script**, not `main.py`, that applies database migrations on every container startup — see [Database & migrations](../architecture/base-de-donnees.md#applying-migrations). `--workers 1`: a single Uvicorn worker, which drives the WireGuard interface (rate limiting itself is shared by every worker through the database).
 

@@ -15,6 +15,10 @@ RUN npm run build
 # ─── Stage 2: Final container ─────────────────────────────────────────────
 FROM python:3.14-alpine
 
+# No USER: the process runs as root on purpose. wg-quick, ip and iptables need
+# CAP_NET_ADMIN, granted to the container with cap_add (never --privileged).
+# See docs/deploiement/docker.md, "Why the container runs as root".
+
 LABEL maintainer="cyr-ius <https://github.com/cyr-ius>"
 LABEL org.opencontainers.image.title="WireGuardUI"
 LABEL org.opencontainers.image.description="WireGuardUI - Secure tunnel management"
