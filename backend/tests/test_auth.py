@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from backend.app.services import auth as auth_service
 from backend.app.services.auth import LOCKOUT_MAX_FAILURES
 
 from .conftest import PASSWORD, ClientFactory, create_user
@@ -48,6 +49,30 @@ async def test_login_locks_the_username_after_repeated_failures(api: ClientFacto
     assert failures == [401] * LOCKOUT_MAX_FAILURES
     assert locked.status_code == 429 and int(locked.headers["Retry-After"]) >= 1
     assert unknown.status_code == 429 and unknown.json() == locked.json()
+
+
+@pytest.mark.parametrize("username", ["nobody", "oidc-user"])
+async def test_a_login_without_local_account_costs_a_password_check(
+    api: ClientFactory, monkeypatch: pytest.MonkeyPatch, username: str
+) -> None:
+    await create_user("oidc-user", auth_source="oidc")
+    checks: list[str] = []
+    real_verify = auth_service.verify_password
+
+    def counting_verify(plain: str, hashed: str) -> bool:
+        checks.append(hashed)
+        return real_verify(plain, hashed)
+
+    monkeypatch.setattr(auth_service, "verify_password", counting_verify)
+    client = await api()
+
+    response = await client.post(
+        "/api/auth/login", json={"username": username, "password": "Wrong-password-1"}
+    )
+
+    # Same answer and same bcrypt work as a wrong password: no timing oracle.
+    assert response.status_code == 401
+    assert len(checks) == 1 and checks[0].startswith("$2")
 
 
 async def test_forced_password_change_blocks_the_api_until_done(

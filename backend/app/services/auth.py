@@ -1,5 +1,8 @@
 """Local authentication service: user lookup and credential verification."""
 
+import secrets
+from functools import cache
+
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -59,19 +62,26 @@ async def _check_credentials(db: AsyncSession, username: str, password: str) -> 
     )
     user = result.one_or_none()
 
-    # OIDC-provisioned accounts have no usable local password and must only
-    # authenticate through the OIDC flow; reject them with the same generic
-    # error to avoid disclosing the account's auth source.
-    if user is not None and user.auth_source == AUTH_SOURCE_OIDC:
+    # An unknown username and an OIDC account (no usable local password) get the
+    # same error, after the same bcrypt work as a wrong password: neither the
+    # answer nor its timing tells whether a local account exists.
+    if user is None or user.auth_source == AUTH_SOURCE_OIDC:
+        verify_password(password, _dummy_hash())
         raise UnauthorizedError(
             "Incorrect username or password", headers={"WWW-Authenticate": "Bearer"}
         )
 
-    if not user or not verify_password(password, str(user.hashed_password)):
+    if not verify_password(password, str(user.hashed_password)):
         raise UnauthorizedError(
             "Incorrect username or password", headers={"WWW-Authenticate": "Bearer"}
         )
     return user
+
+
+@cache
+def _dummy_hash() -> str:
+    """Return a hash of a random password, checked when there is no account to check."""
+    return hash_password(secrets.token_urlsafe(32))
 
 
 async def change_password(db: AsyncSession, user: User, current: str, new: str) -> None:
