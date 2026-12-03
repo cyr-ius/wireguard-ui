@@ -7,12 +7,23 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { form, FormField, FormRoot, max, min, readonly, required } from '@angular/forms/signals';
+import {
+  form,
+  FormField,
+  FormRoot,
+  max,
+  min,
+  pattern,
+  readonly,
+  required,
+} from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { ErrorField } from '../../core/applets/error-field.component';
 import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
 import { ApiError } from '../../core/models/api-error.model';
 import { ApiService, ServerService } from '../../core/services/api.service';
+
+const SINGLE_LINE = /^[^\r\n]*$/;
 
 @Component({
   selector: 'app-server',
@@ -50,14 +61,18 @@ export class ServerComponent implements OnInit {
     this.serverModel,
     p => {
       required(p.address, { message: 'Address is required' });
-      (required(p.listen_port), { message: 'Listen port is required' });
+      required(p.listen_port, { message: 'Listen port is required' });
       min(p.listen_port, 1, { message: 'Listen port must be at least 1' });
       max(p.listen_port, 65535, {
         message: 'Listen port must be at most 65535',
       });
       required(p.private_key, { message: 'Private key is required' });
-      (required(p.public_key), { message: 'Public key is required' });
+      required(p.public_key, { message: 'Public key is required' });
       readonly(p.public_key);
+      // wg0.conf takes one line per directive: chain commands with ";".
+      const oneLine = { message: 'Write the commands on one line, separated by ";"' };
+      pattern(p.postup, SINGLE_LINE, oneLine);
+      pattern(p.postdown, SINGLE_LINE, oneLine);
     },
     {
       submission: {

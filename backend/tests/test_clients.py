@@ -207,8 +207,11 @@ async def test_create_still_succeeds_when_the_email_cannot_be_sent(
         {"preshared_key": "k" * 256},
         {"allowed_ips": ["10.0.0.0/32"] * 65},
         {"name": ""},
+        # A line break would add a directive to wg0.conf (PostUp runs as root).
+        {"name": "laptop\nPostUp = touch /tmp/pwned"},
+        {"preshared_key": "not-a-wireguard-key"},
     ],
-    ids=["name", "preshared key", "allowed ips", "empty name"],
+    ids=["name", "preshared key", "allowed ips", "empty name", "line break", "bad key"],
 )
 async def test_values_beyond_the_bounds_are_refused(
     api: ClientFactory, wireguard: list[str], oversized: dict[str, Any]

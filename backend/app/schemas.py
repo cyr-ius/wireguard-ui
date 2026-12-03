@@ -4,7 +4,10 @@ Pydantic v2 schemas for all request bodies and response models.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import ipaddress
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -43,6 +46,48 @@ def _validate_ip_or_cidr_list(value: str, label: str) -> str:
     if not tokens or any(not t for t in tokens):
         raise ValueError(f"{label} must be a comma-separated list of IP/CIDR values")
     return ",".join(_validate_ip_or_cidr(t, label) for t in tokens)
+
+
+_HOSTNAME = re.compile(
+    r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?$"
+)
+WIREGUARD_KEY_BYTES = 32
+
+
+def _validate_single_line(value: str, label: str) -> str:
+    """Refuse control characters (CR, LF, tab...): the value is written in wg0.conf.
+
+    A line break would start a new directive, such as a PostUp run as root.
+    """
+    if any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError(f"{label} must be a single line without control characters")
+    return value
+
+
+def _validate_wireguard_key(value: str, label: str) -> str:
+    """Validate a WireGuard key: the base64 encoding of exactly 32 bytes."""
+    token = value.strip()
+    try:
+        raw = base64.b64decode(token, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"Invalid {label}: not base64") from exc
+    if len(raw) != WIREGUARD_KEY_BYTES:
+        raise ValueError(f"Invalid {label}: a WireGuard key is 32 bytes")
+    return token
+
+
+def _validate_host(value: str, label: str) -> str:
+    """Validate an IP address or a host name, returning it trimmed."""
+    token = value.strip()
+    try:
+        ipaddress.ip_address(token.strip("[]"))
+        return token
+    except ValueError:
+        pass
+    if not _HOSTNAME.match(token):
+        raise ValueError(f"Invalid {label}: {token!r}")
+    return token
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
@@ -140,20 +185,33 @@ class UserUpdate(SQLModel):
 # ── WireGuard Server ──────────────────────────────────────────────────────────
 
 
+SERVER_HOOK_MAX_LENGTH = 2048
+
+
 class ServerCreate(SQLModel):
     """WireGuard server interface to create or replace."""
 
     address: str = Field(..., description="CIDR notation, e.g. 10.0.0.1/24")
     listen_port: int = Field(default=51820, ge=1, le=65535)
-    private_key: str
-    public_key: str
-    postup: str | None = None
-    postdown: str | None = None
+    private_key: str = Field(..., max_length=64)
+    public_key: str = Field(..., max_length=64)
+    postup: str | None = Field(default=None, max_length=SERVER_HOOK_MAX_LENGTH)
+    postdown: str | None = Field(default=None, max_length=SERVER_HOOK_MAX_LENGTH)
 
     @field_validator("address")
     @classmethod
     def _check_address(cls, value: str) -> str:
         return _validate_ip_or_cidr(value, "server address")
+
+    @field_validator("private_key", "public_key")
+    @classmethod
+    def _check_keys(cls, value: str) -> str:
+        return _validate_wireguard_key(value, "server key")
+
+    @field_validator("postup", "postdown")
+    @classmethod
+    def _check_hooks(cls, value: str | None) -> str | None:
+        return None if value is None else _validate_single_line(value, "PostUp / PostDown")
 
 
 class ServerResponse(SQLModel):
@@ -197,6 +255,16 @@ class ClientCreate(SQLModel):
     send_email: bool = False
     email_language: str = Field(default="en", max_length=5)
 
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        return _validate_single_line(value, "name")
+
+    @field_validator("preshared_key")
+    @classmethod
+    def _check_preshared_key(cls, value: str | None) -> str | None:
+        return _validate_wireguard_key(value, "preshared key") if value else value
+
     @field_validator("allocated_ips")
     @classmethod
     def _check_allocated_ips(cls, value: str) -> str:
@@ -218,6 +286,16 @@ class ClientUpdate(SQLModel):
     use_server_dns: bool | None = None
     enabled: bool | None = None
     preshared_key: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str | None) -> str | None:
+        return None if value is None else _validate_single_line(value, "name")
+
+    @field_validator("preshared_key")
+    @classmethod
+    def _check_preshared_key(cls, value: str | None) -> str | None:
+        return _validate_wireguard_key(value, "preshared key") if value else value
 
     @field_validator("allocated_ips")
     @classmethod
@@ -275,12 +353,24 @@ class SuggestIpResponse(SQLModel):
 class SettingsUpdate(SQLModel):
     """Partial update of the global settings."""
 
-    endpoint_address: str | None = None
-    dns_servers: list[str] | None = None
+    endpoint_address: str | None = Field(default=None, max_length=253)
+    dns_servers: list[str] | None = Field(default=None, max_length=16)
     mtu: int | None = Field(default=None, ge=576, le=9000)
     persistent_keepalive: int | None = Field(default=None, ge=0, le=65535)
     maintenance_mode: bool | None = None
     default_email_language: Lang | None = None
+
+    @field_validator("endpoint_address")
+    @classmethod
+    def _check_endpoint(cls, value: str | None) -> str | None:
+        return _validate_host(value, "endpoint address") if value else value
+
+    @field_validator("dns_servers")
+    @classmethod
+    def _check_dns(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return [_validate_host(item, "DNS server") for item in value if item.strip()]
 
 
 class SettingsResponse(SQLModel):

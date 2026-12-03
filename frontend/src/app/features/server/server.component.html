@@ -158,21 +158,33 @@
           <label for="server-postup" class="form-label">PostUp</label>
           <textarea
             id="server-postup"
+            aria-describedby="server-postup-feedback"
             class="form-control font-mono"
             rows="3"
             placeholder="EXT_IF=$(ip route show default | awk '/default/ {print $5; exit}'); iptables -A FORWARD -i wg0 -o $EXT_IF -j ACCEPT; iptables -A FORWARD -i $EXT_IF -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -A POSTROUTING -o $EXT_IF -j MASQUERADE"
             [formField]="serverForm.postup"
           ></textarea>
+          <form-extra-fields
+            id="server-postup-feedback"
+            [fieldRef]="serverForm.postup"
+            class="form-error"
+          ></form-extra-fields>
         </div>
         <div class="form-group">
           <label for="server-postdown" class="form-label">PostDown</label>
           <textarea
             id="server-postdown"
+            aria-describedby="server-postdown-feedback"
             class="form-control font-mono"
             rows="3"
             placeholder="EXT_IF=$(ip route show default | awk '/default/ {print $5; exit}'); iptables -D FORWARD -i wg0 -o $EXT_IF -j ACCEPT; iptables -D FORWARD -i $EXT_IF -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -D POSTROUTING -o $EXT_IF -j MASQUERADE"
             [formField]="serverForm.postdown"
           ></textarea>
+          <form-extra-fields
+            id="server-postdown-feedback"
+            [fieldRef]="serverForm.postdown"
+            class="form-error"
+          ></form-extra-fields>
         </div>
       </div>
 
