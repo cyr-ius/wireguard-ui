@@ -54,14 +54,17 @@ docker run -d \
   cyrius44/wireguard-ui:latest
 ```
 
-Un mot de passe admin est généré automatiquement au premier démarrage et
-**affiché une seule fois** dans les logs — l'utilisateur par défaut est `admin` :
+Au premier démarrage, le compte `admin` est créé **sans mot de passe**. Générez-en
+un avec la CLI d'administration — il est affiché une seule fois, dans votre terminal
+uniquement :
 
 ```bash
-docker logs wireguard-ui | grep -A4 "Initial admin account"
+docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 ```
 
-Ouvrez **http://localhost:8000** et connectez-vous avec `admin` et ce mot de passe.
+Ouvrez **http://localhost:8000**, connectez-vous avec `admin` et ce mot de passe, puis
+choisissez le vôtre : d'ici là, seule la page Profil s'ouvre. La même commande
+réinitialise le mot de passe de n'importe quel compte local.
 
 Ou avec Docker Compose :
 

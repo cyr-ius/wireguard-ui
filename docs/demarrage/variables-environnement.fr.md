@@ -4,18 +4,20 @@ Toutes les variables sont lues par `AppSettings` (`backend/app/config.py`, `pyda
 
 ## Sécurité / authentification
 
-| Variable                       | Défaut                     | Description                                                                                                                                                                                                         |
-| ------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ADMIN_USERNAME`               | `admin`                    | Identifiant du compte administrateur créé au premier démarrage.                                                                                                                                                     |
-| `ADMIN_EMAIL`                  | `admin@wg.ui`              | Email associé à ce compte.                                                                                                                                                                                          |
-| `SECRET_KEY`                   | _(généré automatiquement)_ | Clé de signature des JWT. **Obligatoire en production** ; si absente, une clé aléatoire est générée et persistée dans `DATA_DIR/secret_key`.                                                                        |
-| `ACCESS_TOKEN_EXPIRE_MINUTES`  | `60`                       | Durée de vie des tokens JWT (minutes).                                                                                                                                                                              |
-| `BCRYPT_ROUNDS`                | `12`                       | Coût de hachage bcrypt des mots de passe.                                                                                                                                                                           |
-| `RATE_LIMIT_ENABLED`           | `true`                     | Active le rate-limiting par IP sur l'API.                                                                                                                                                                           |
-| `RATE_LIMIT_MAX_REQUESTS`      | `100`                      | Nombre max de requêtes par IP sur `/api/*` par fenêtre glissante.                                                                                                                                                   |
-| `RATE_LIMIT_WINDOW_SECONDS`    | `60`                       | Durée de la fenêtre glissante (secondes).                                                                                                                                                                           |
-| `RATE_LIMIT_AUTH_MAX_REQUESTS` | `5`                        | Limite plus stricte sur `/api/auth/login` et `/api/auth/token`, pour freiner le brute-force.                                                                                                                        |
-| `TRUSTED_PROXIES`              | _(vide)_                   | IP/CIDR des reverse-proxies de confiance, séparés par des virgules (ex. `172.16.0.0/12`). Nécessaire pour que les en-têtes `X-Forwarded-For`/`X-Forwarded-Proto` soient pris en compte — voir l'encadré ci-dessous. |
+| Variable                       | Défaut                     | Description                                                                                                                                                                                                                  |
+| ------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ADMIN_USERNAME`               | `admin`                    | Identifiant du compte administrateur créé au premier démarrage.                                                                                                                                                              |
+| `ADMIN_EMAIL`                  | `admin@wg.ui`              | Email associé à ce compte.                                                                                                                                                                                                   |
+| `SECRET_KEY`                   | _(généré automatiquement)_ | Clé de signature des JWT. **Obligatoire en production** ; si absente, une clé aléatoire est générée une fois et persistée dans `SECRET_KEY_FILE`. L'application refuse de démarrer si ce fichier ne peut être ni lu ni créé. |
+| `SECRET_KEY_FILE`              | `DATA_DIR/secret_key`      | Fichier de la clé générée (droits `0600`, créé de façon atomique pour que tous les workers utilisent la même clé).                                                                                                           |
+| `TOKEN_EXPIRE_MINUTES`         | `60`                       | Durée de vie des tokens JWT (minutes). L'ancien nom `ACCESS_TOKEN_EXPIRE_MINUTES` est toujours lu.                                                                                                                           |
+| `BCRYPT_ROUNDS`                | `12`                       | Coût de hachage bcrypt des mots de passe.                                                                                                                                                                                    |
+| `JWT_ALGORITHM`                | `HS256`                    | Algorithme de signature des JWT de session : `HS256`, `HS384` ou `HS512` (toute autre valeur est refusée au démarrage).                                                                                                      |
+| `RATE_LIMIT_ENABLED`           | `true`                     | Active le rate-limiting par IP sur l'API.                                                                                                                                                                                    |
+| `RATE_LIMIT_MAX_REQUESTS`      | `100`                      | Nombre max de requêtes par IP sur `/api/*` par fenêtre fixe, comptées en base (partagées par tous les workers).                                                                                                              |
+| `RATE_LIMIT_WINDOW_SECONDS`    | `60`                       | Durée de la fenêtre (secondes).                                                                                                                                                                                              |
+| `RATE_LIMIT_AUTH_MAX_REQUESTS` | `5`                        | Limite plus stricte sur `/api/auth/login` et `/api/auth/token`, pour freiner le brute-force.                                                                                                                                 |
+| `TRUSTED_PROXIES`              | _(vide)_                   | IP/CIDR des reverse-proxies de confiance, séparés par des virgules (ex. `172.16.0.0/12`). Nécessaire pour que les en-têtes `X-Forwarded-For`/`X-Forwarded-Proto` soient pris en compte — voir l'encadré ci-dessous.          |
 
 !!! danger "TRUSTED_PROXIES derrière un reverse proxy"
 Sans cette variable renseignée, deux effets de bord apparaissent derrière un reverse proxy TLS :
@@ -36,16 +38,17 @@ Sans cette variable renseignée, deux effets de bord apparaissent derrière un r
 
 ## Base de données
 
-| Variable   | Défaut                                                      | Description                                                                                                                                                                          |
-| ---------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DB_PATH`  | `sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db` | URL de connexion SQLAlchemy async. Accepte aussi un chemin brut, une URL `sqlite:///`, ou `postgres://`/`postgresql://` (converties automatiquement vers le driver async `asyncpg`). |
-| `DATA_DIR` | `/var/lib/wireguard-ui`                                     | Répertoire de données applicatives (DB par défaut, clé secrète générée).                                                                                                             |
+| Variable        | Défaut                                                      | Description                                                                                                                                                                                                                  |
+| --------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`  | `sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db` | URL de connexion SQLAlchemy async. Accepte aussi un chemin brut, une URL `sqlite:///`, ou `postgres://`/`postgresql://` (converties automatiquement vers le driver async `asyncpg`). L'ancien nom `DB_PATH` est toujours lu. |
+| `DATA_DIR`      | `/var/lib/wireguard-ui`                                     | Répertoire de données applicatives (DB par défaut, clé secrète générée).                                                                                                                                                     |
+| `DATABASE_ECHO` | `false`                                                     | Journalise chaque requête SQL (débogage uniquement : les logs contiennent alors les paramètres des requêtes). L'ancien nom `DB_ECHO` est toujours lu.                                                                        |
 
 ## WireGuard
 
-| Variable              | Défaut | Description                                                                                                                                       |
-| --------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WIREGUARD_AUTOSTART` | `true` | Démarre automatiquement le service WireGuard au lancement de l'application (voir [lifespan](../architecture/backend.md#4-cycle-de-vie-lifespan)). |
+| Variable       | Défaut | Description                                                                                                                                       |
+| -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WG_AUTOSTART` | `true` | Démarre automatiquement le service WireGuard au lancement de l'application (voir [lifespan](../architecture/backend.md#4-cycle-de-vie-lifespan)). |
 
 ## Email
 

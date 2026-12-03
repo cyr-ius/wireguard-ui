@@ -8,7 +8,7 @@
     <div class="d-flex gap-2 align-items-center">
       <span class="badge-count">
         <i class="bi bi-check-circle-fill text-success me-1"></i>
-        {{ enabledCount() }} / {{ clients().length }} active
+        {{ enabledCount() }} / {{ total() }} active
       </span>
       <button
         class="btn btn-primary"
@@ -31,7 +31,7 @@
     <div class="alert alert-warning d-flex flex-column gap-3" role="alert">
       <div>
         <strong>Complete the WireGuard setup before creating clients.</strong>
-        Missing: {{ missingSetupItems().join(" and ") }}.
+        Missing: {{ missingSetupItems().join(' and ') }}.
         <a routerLink="/settings" class="alert-link ms-2">
           <i class="bi bi-gear me-1"></i>Open Global Settings
         </a>
@@ -79,7 +79,7 @@
                 [class.active]="client.enabled"
                 [class.inactive]="!client.enabled"
               >
-                {{ client.enabled ? "Enabled" : "Disabled" }}
+                {{ client.enabled ? 'Enabled' : 'Disabled' }}
               </span>
             </div>
 
@@ -95,7 +95,7 @@
               <div class="detail-row">
                 <span class="detail-label">DNS</span>
                 <span class="detail-value">{{
-                  client.use_server_dns ? "Server DNS" : "Custom"
+                  client.use_server_dns ? 'Server DNS' : 'Custom'
                 }}</span>
               </div>
             </div>
@@ -141,6 +141,13 @@
           </div>
         }
       </div>
+      <app-pager
+        [page]="page()"
+        [pageSize]="pageSize"
+        [total]="total()"
+        itemLabel="client(s)"
+        (pageChange)="goToPage($event)"
+      />
     }
   }
 
@@ -150,7 +157,7 @@
       <div class="modal-panel" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h2 class="modal-title">
-            {{ modalMode() === "create" ? "New Client" : "Edit Client" }}
+            {{ modalMode() === 'create' ? 'New Client' : 'Edit Client' }}
           </h2>
           <button class="modal-close" (click)="closeModal()" type="button">
             <i class="bi bi-x-lg"></i>
@@ -208,7 +215,7 @@
                 [formField]="clientForm.allocated_ips"
                 placeholder="10.0.0.2/32"
               />
-              @if (suggestedIp() && modalMode() === "create") {
+              @if (suggestedIp() && modalMode() === 'create') {
                 <small class="text-muted">
                   <i class="bi bi-info-circle me-1"></i>
                   Next available IP in the server network
@@ -269,7 +276,7 @@
           </div>
 
           <!-- Email sending option (only on create) -->
-          @if (modalMode() === "create") {
+          @if (modalMode() === 'create') {
             <div class="email-option-card">
               <div class="form-check mb-2">
                 <input
@@ -306,7 +313,7 @@
               @if (clientForm().submitting()) {
                 <span class="spinner-border spinner-border-sm me-1"></span>
               }
-              {{ modalMode() === "create" ? "Create Client" : "Save Changes" }}
+              {{ modalMode() === 'create' ? 'Create Client' : 'Save Changes' }}
             </button>
           </div>
         </form>
@@ -397,8 +404,7 @@
           } @else {
             <p class="email-description">
               An email with the WireGuard configuration file and QR code will be sent to
-              <strong>{{ emailTarget()!.email }}</strong
-              >.
+              <strong>{{ emailTarget()!.email }}</strong>.
             </p>
             <div-error [errorRef]="emailError()"></div-error>
             <div class="form-group mb-4">
@@ -445,8 +451,7 @@
         <h2 class="confirm-title">Delete Client</h2>
         <p class="confirm-msg">
           Are you sure you want to delete
-          <strong>{{ deleteTarget()!.name }}</strong
-          >? This cannot be undone.
+          <strong>{{ deleteTarget()!.name }}</strong>? This cannot be undone.
         </p>
         <div class="modal-footer">
           <button class="btn btn-secondary" (click)="deleteTarget.set(null)">Cancel</button>

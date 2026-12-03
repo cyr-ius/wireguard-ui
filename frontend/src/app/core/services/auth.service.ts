@@ -4,10 +4,11 @@
  * All role checks are mirrored from backend enforcement.
  */
 
-import { HttpClient } from "@angular/common/http";
-import { Injectable, computed, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
-import { tap } from "rxjs/operators";
+import { HttpClient } from '@angular/common/http';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { tap } from 'rxjs/operators';
 
 export interface TokenResponse {
   access_token: string;
@@ -16,19 +17,23 @@ export interface TokenResponse {
     username: string;
     roles: Array<{ name: string }>;
     auth_source?: string;
+    must_change_password?: boolean;
   };
 }
 
 export interface CurrentUser {
   username: string;
-  role: "admin" | "user";
+  role: 'admin' | 'user';
   authSource: string;
+  /** The password was set by someone else: the API only allows changing it. */
+  mustChangePassword: boolean;
 }
 
-const STORAGE_KEY = "wg_auth";
+const STORAGE_KEY = 'wg_auth';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
 
@@ -38,27 +43,41 @@ export class AuthService {
   // Public computed signals
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
-  readonly isAdmin = computed(() => this._currentUser()?.role === "admin");
-  readonly username = computed(() => this._currentUser()?.username ?? "");
-  readonly authSource = computed(() => this._currentUser()?.authSource ?? "local");
-  readonly isOidc = computed(() => this.authSource() === "oidc");
+  readonly isAdmin = computed(() => this._currentUser()?.role === 'admin');
+  readonly username = computed(() => this._currentUser()?.username ?? '');
+  readonly authSource = computed(() => this._currentUser()?.authSource ?? 'local');
+  readonly isOidc = computed(() => this.authSource() === 'oidc');
+  readonly mustChangePassword = computed(() => this._currentUser()?.mustChangePassword === true);
 
   /** Login: exchange credentials for JWT token. */
   login(username: string, password: string) {
-    return this.http.post<TokenResponse>("/api/auth/login", { username, password }).pipe(tap((response) => this.applyTokenResponse(response)));
+    return this.http
+      .post<TokenResponse>('/api/auth/login', { username, password })
+      .pipe(tap(response => this.applyTokenResponse(response)));
   }
 
   loginWithTokenResponse(response: TokenResponse): void {
     this.applyTokenResponse(response);
   }
 
+  /** Record that the user replaced the password chosen for them. */
+  passwordChanged(): void {
+    const user = this._currentUser();
+    if (user) {
+      this.storeUser({ ...user, mustChangePassword: false });
+    }
+  }
+
   /** Logout: clear the server session cookie, local state, and redirect. */
   logout(): void {
     // Best-effort: the JWT cookie is HttpOnly, only the backend can clear it.
-    this.http.post("/api/auth/logout", {}).subscribe({ error: () => {} });
+    this.http
+      .post('/api/auth/logout', {})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => {} });
     this._currentUser.set(null);
     sessionStorage.removeItem(STORAGE_KEY);
-    this.router.navigate(["/login"]);
+    this.router.navigate(['/login']);
   }
 
   private _loadFromStorage(): CurrentUser | null {
@@ -73,12 +92,17 @@ export class AuthService {
   private applyTokenResponse(response: TokenResponse): void {
     // The JWT is delivered as an HttpOnly cookie by the backend; we keep only
     // non-sensitive identity in sessionStorage to render the UI after a reload.
-    const isAdmin = response.user.roles?.some((r) => r.name === "admin") ?? false;
+    const isAdmin = response.user.roles?.some(r => r.name === 'admin') ?? false;
     const user: CurrentUser = {
       username: response.user.username,
-      role: isAdmin ? "admin" : "user",
-      authSource: response.user.auth_source ?? "local",
+      role: isAdmin ? 'admin' : 'user',
+      authSource: response.user.auth_source ?? 'local',
+      mustChangePassword: response.user.must_change_password === true,
     };
+    this.storeUser(user);
+  }
+
+  private storeUser(user: CurrentUser): void {
     this._currentUser.set(user);
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
   }

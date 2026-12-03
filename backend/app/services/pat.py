@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from ..exceptions import NotFoundError
 from ..models import PersonalAccessToken, User, utc_now
 
 TOKEN_PREFIX = "wgui_pat_"
@@ -49,9 +51,7 @@ async def resolve_user_from_pat(db: AsyncSession, raw_token: str) -> User | None
     token_hash = hash_token(raw_token)
     pat = (
         await db.exec(
-            select(PersonalAccessToken).where(
-                PersonalAccessToken.token_hash == token_hash
-            )
+            select(PersonalAccessToken).where(PersonalAccessToken.token_hash == token_hash)
         )
     ).one_or_none()
     if pat is None or pat.revoked:
@@ -59,9 +59,7 @@ async def resolve_user_from_pat(db: AsyncSession, raw_token: str) -> User | None
     if pat.expires_at is not None:
         # SQLite round-trips datetimes as naive; assume UTC (as stored) before comparing.
         expires_at = (
-            pat.expires_at.replace(tzinfo=UTC)
-            if pat.expires_at.tzinfo is None
-            else pat.expires_at
+            pat.expires_at.replace(tzinfo=UTC) if pat.expires_at.tzinfo is None else pat.expires_at
         )
         if expires_at < utc_now():
             return None
@@ -79,3 +77,53 @@ async def resolve_user_from_pat(db: AsyncSession, raw_token: str) -> User | None
     await db.commit()
 
     return user
+
+
+async def list_tokens(db: AsyncSession, user_id: int) -> Sequence[PersonalAccessToken]:
+    """Return the tokens of ``user_id``, most recent first."""
+    result = await db.exec(
+        select(PersonalAccessToken)
+        .where(PersonalAccessToken.user_id == user_id)
+        .order_by(PersonalAccessToken.created_at.desc())  # type: ignore[attr-defined]
+    )
+    return result.all()
+
+
+async def create_token(
+    db: AsyncSession, user_id: int, name: str, duration: str
+) -> tuple[str, PersonalAccessToken]:
+    """Create a token for ``user_id``; return its raw value, shown only once, and the row."""
+    raw_token, prefix = generate_raw_token()
+    pat = PersonalAccessToken(
+        user_id=user_id,
+        name=name,
+        token_prefix=prefix,
+        token_hash=hash_token(raw_token),
+        expires_at=expires_at_for(duration),
+    )
+    db.add(pat)
+    await db.commit()
+    await db.refresh(pat)
+    return raw_token, pat
+
+
+async def revoke_token(db: AsyncSession, user_id: int, token_id: int) -> str:
+    """Delete token ``token_id`` of ``user_id`` and return its name.
+
+    A token of another user is reported as not found: a user only sees and
+    revokes their own tokens.
+    """
+    pat = (
+        await db.exec(
+            select(PersonalAccessToken).where(
+                PersonalAccessToken.id == token_id,
+                PersonalAccessToken.user_id == user_id,
+            )
+        )
+    ).one_or_none()
+    if not pat:
+        raise NotFoundError("Token not found")
+    name = pat.name
+    await db.delete(pat)
+    await db.commit()
+    return name

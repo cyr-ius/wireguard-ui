@@ -1,0 +1,13 @@
+<button type="button" class="sort-button" (click)="toggle()">
+  <ng-content />
+  @if (active()) {
+    <i
+      class="bi ms-1"
+      [class.bi-caret-up-fill]="sort().order === 'asc'"
+      [class.bi-caret-down-fill]="sort().order === 'desc'"
+      aria-hidden="true"
+    ></i>
+  } @else {
+    <i class="bi bi-chevron-expand ms-1 sort-idle" aria-hidden="true"></i>
+  }
+</button>

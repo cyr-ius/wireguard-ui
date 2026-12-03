@@ -3,19 +3,27 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import logging
+import secrets
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
-import httpx
-from fastapi import HTTPException, status
-from jose import JWTError, jwt
+import jwt
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import hash_password
+from ..auth import SECRET_KEY
+from ..exceptions import BadRequestError, ForbiddenError, UnauthorizedError, UpstreamError
 from ..models import OidcSettings, Role, User
-from ..schemas import OidcSettingsResponse
+from ..schemas import OidcSettingsResponse, OidcSettingsUpdate
+from . import http
+from .passwords import hash_password
+
+logger = logging.getLogger(__name__)
 
 AUTH_SOURCE_LOCAL = "local"
 AUTH_SOURCE_OIDC = "oidc"
@@ -32,6 +40,27 @@ OIDC_DEFAULT: dict[str, Any] = {
     "scope": "openid profile email",
 }
 
+# Short-lived, signed, HttpOnly cookie carrying the state, nonce and PKCE
+# code_verifier between /authorize and /callback (never exposed to scripts).
+OIDC_FLOW_COOKIE = "oidc_flow"
+OIDC_FLOW_TTL = timedelta(minutes=10)
+_OIDC_FLOW_PURPOSE = "oidc_flow"
+
+# id_tokens are verified against the provider's public JWKS keys, so only
+# asymmetric algorithms are acceptable: HMAC (HS*) or "none" would let a token
+# signed with the public key itself pass (algorithm confusion).
+ASYMMETRIC_ID_TOKEN_ALGORITHMS: tuple[str, ...] = (
+    "RS256",
+    "RS384",
+    "RS512",
+    "PS256",
+    "PS384",
+    "PS512",
+    "ES256",
+    "ES384",
+    "ES512",
+)
+
 
 def _normalize_issuer(issuer: str) -> str:
     """Strip trailing slash from issuer URL."""
@@ -44,7 +73,7 @@ def discovery_url(issuer: str) -> str:
 
 
 def build_token_request(
-    discovery: dict[str, Any], settings: OidcSettings, code: str
+    discovery: dict[str, Any], settings: OidcSettings, code: str, code_verifier: str
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Build token endpoint form data and headers for authorization code exchange."""
     client_id = settings.client_id.strip()
@@ -52,15 +81,13 @@ def build_token_request(
     redirect_uri = settings.redirect_uri
 
     if not client_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OIDC client ID is not configured.",
-        )
+        raise BadRequestError("OIDC client ID is not configured.")
 
     token_data: dict[str, str] = {
         "grant_type": "authorization_code",
         "code": code,
         "redirect_uri": redirect_uri,
+        "code_verifier": code_verifier,
     }
     headers: dict[str, str] = {}
 
@@ -75,9 +102,7 @@ def build_token_request(
 
     if client_secret and "client_secret_basic" in supported_methods:
         credentials = f"{client_id}:{client_secret}".encode()
-        headers["Authorization"] = (
-            f"Basic {base64.b64encode(credentials).decode('ascii')}"
-        )
+        headers["Authorization"] = f"Basic {base64.b64encode(credentials).decode('ascii')}"
         token_data["client_id"] = client_id
     elif client_secret and "client_secret_post" in supported_methods:
         token_data["client_id"] = client_id
@@ -86,12 +111,9 @@ def build_token_request(
         token_data["client_id"] = client_id
     else:
         allowed = ", ".join(supported_methods) or "none"
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "OIDC provider and configured client credentials are incompatible. "
-                f"Supported token endpoint auth methods: {allowed}."
-            ),
+        raise BadRequestError(
+            "OIDC provider and configured client credentials are incompatible. "
+            f"Supported token endpoint auth methods: {allowed}."
         )
 
     return token_data, headers
@@ -116,10 +138,7 @@ def safe_username(claims: dict[str, Any]) -> str:
         if username:
             return username
 
-    raise HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail="OIDC provider did not return a usable username.",
-    )
+    raise BadRequestError("OIDC provider did not return a usable username.")
 
 
 def safe_email(claims: dict[str, Any], username: str) -> str:
@@ -150,47 +169,41 @@ async def fetch_json(
     data: dict[str, str] | None = None,
     headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Execute an async HTTP request and return the parsed JSON dict."""
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.request(
-                method, url, data=data, headers=headers or {}
-            )
-            response.raise_for_status()
-            parsed = response.json()
-    except httpx.HTTPStatusError as exc:
-        detail = exc.response.text.strip()
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=detail or f"OIDC provider returned HTTP {exc.response.status_code}.",
-        ) from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"OIDC provider is unreachable: {exc}",
-        ) from exc
+    """Send a request to the OIDC provider and return the JSON object it answers.
 
-    if not isinstance(parsed, dict):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="OIDC provider returned an unexpected payload.",
-        )
-    return parsed
+    The cause of a failure (status, provider error, network error) is logged; the
+    client only gets a neutral UpstreamError.
+    """
+    try:
+        return await http.fetch_json(url, method=method, data=data, headers=headers)
+    except http.FetchError as exc:
+        logger.warning("OIDC provider request %s %s failed: %s", method, url, exc)
+        raise UpstreamError("OIDC provider request failed. Check the server logs.") from exc
 
 
 async def fetch_discovery_document(issuer: str) -> dict[str, Any]:
     """Fetch and return the OIDC provider OpenID configuration document."""
     issuer = issuer.strip()
     if not issuer:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OIDC issuer is not configured.",
-        )
+        raise BadRequestError("OIDC issuer is not configured.")
     return await fetch_json(discovery_url(issuer))
 
 
+def id_token_algorithms(discovery: dict[str, Any]) -> list[str]:
+    """Return the id_token signing algorithms to accept, asymmetric ones only.
+
+    The provider's advertised list is intersected with an allow-list, never
+    trusted as-is; RS256 (mandatory in OIDC) is the fallback when the provider
+    advertises nothing usable.
+    """
+    raw_algs = discovery.get("id_token_signing_alg_values_supported")
+    advertised = raw_algs if isinstance(raw_algs, list) else []
+    allowed = [alg for alg in ASYMMETRIC_ID_TOKEN_ALGORITHMS if alg in advertised]
+    return allowed or ["RS256"]
+
+
 async def verify_id_token(
-    discovery: dict[str, Any], settings: OidcSettings, id_token: str
+    discovery: dict[str, Any], settings: OidcSettings, id_token: str, nonce: str
 ) -> dict[str, Any]:
     """Verify an OIDC id_token's signature and standard claims, returning them.
 
@@ -200,38 +213,44 @@ async def verify_id_token(
     """
     jwks_uri = str(discovery.get("jwks_uri", "")).strip()
     if not jwks_uri:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="OIDC discovery document does not include a JWKS URI.",
-        )
+        raise UpstreamError("OIDC discovery document does not include a JWKS URI.")
     jwks = await fetch_json(jwks_uri)
 
-    raw_algs = discovery.get("id_token_signing_alg_values_supported")
-    algorithms = (
-        [a for a in raw_algs if isinstance(a, str)]
-        if isinstance(raw_algs, list)
-        else []
-    ) or ["RS256"]
-
-    expected_issuer = str(discovery.get("issuer", "")).strip() or _normalize_issuer(
-        settings.issuer
-    )
-
     try:
+        signing_key = select_signing_key(jwt.PyJWKSet.from_dict(jwks), id_token)
         claims: dict[str, Any] = jwt.decode(
             id_token,
-            jwks,
-            algorithms=algorithms,
+            signing_key.key,
+            algorithms=id_token_algorithms(discovery),
             audience=settings.client_id.strip(),
-            issuer=expected_issuer,
-            options={"verify_at_hash": False},
+            issuer=expected_issuer(discovery, settings),
+            options={"require": ["exp", "iss", "aud", "sub"]},
         )
+        token_nonce = claims.get("nonce")
+        if not isinstance(token_nonce, str) or not secrets.compare_digest(token_nonce, nonce):
+            raise jwt.InvalidTokenError("nonce mismatch")
         return claims
-    except JWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"OIDC id_token verification failed: {exc}",
-        ) from exc
+    except (jwt.PyJWTError, KeyError, ValueError) as exc:
+        raise UnauthorizedError(f"OIDC id_token verification failed: {exc}") from exc
+
+
+def expected_issuer(discovery: dict[str, Any], settings: OidcSettings) -> str:
+    """Return the issuer the provider's tokens must carry (discovery first)."""
+    return str(discovery.get("issuer", "")).strip() or _normalize_issuer(settings.issuer)
+
+
+def select_signing_key(jwk_set: jwt.PyJWKSet, id_token: str) -> jwt.PyJWK:
+    """Return the JWKS key matching the token's ``kid`` header.
+
+    A token without ``kid`` is only accepted when the set holds a single key,
+    so the verification key is never chosen by trial among several.
+    """
+    kid = jwt.get_unverified_header(id_token).get("kid")
+    if kid is not None:
+        return jwk_set[kid]  # KeyError when unknown, turned into a 401 by the caller
+    if len(jwk_set.keys) == 1:
+        return jwk_set.keys[0]
+    raise jwt.InvalidTokenError("id_token has no kid and the JWKS holds several keys")
 
 
 async def get_or_create_oidc_settings(db: AsyncSession) -> OidcSettings:
@@ -245,36 +264,99 @@ async def get_or_create_oidc_settings(db: AsyncSession) -> OidcSettings:
     return settings
 
 
-async def get_existing_oidc_user(
-    db: AsyncSession, username: str, email: str
-) -> User | None:
-    """Look up an OIDC-provisioned user by username or email, eager-loading roles.
+async def update_oidc_settings(db: AsyncSession, payload: OidcSettingsUpdate) -> OidcSettings:
+    """Save the OIDC provider settings; OIDC-only mode needs OIDC to be enabled."""
+    if payload.oidc_only and not payload.enabled:
+        raise BadRequestError("OIDC-only mode requires OIDC authentication to be enabled.")
+    settings = await get_or_create_oidc_settings(db)
+    settings.sqlmodel_update(
+        {
+            "enabled": payload.enabled,
+            "oidc_only": payload.oidc_only,
+            "issuer": payload.issuer or "",
+            "client_id": payload.client_id or "",
+            "client_secret": payload.client_secret or "",
+            "redirect_uri": payload.redirect_uri or "",
+            "post_logout_redirect_uri": payload.post_logout_redirect_uri or "",
+            "response_type": payload.response_type,
+            "scope": payload.scope,
+        }
+    )
+    db.add(settings)
+    await db.commit()
+    await db.refresh(settings)
+    return settings
 
-    The lookup is scoped to ``auth_source == oidc`` so an OIDC identity can never
-    resolve to a local account (see :func:`local_account_conflict`).
-    """
+
+async def reset_oidc_settings(db: AsyncSession) -> OidcSettings:
+    """Put the OIDC settings back to their defaults."""
+    settings = await get_or_create_oidc_settings(db)
+    settings.sqlmodel_update(OIDC_DEFAULT)
+    db.add(settings)
+    await db.commit()
+    await db.refresh(settings)
+    return settings
+
+
+def safe_subject(claims: dict[str, Any]) -> str:
+    """Return the ``sub`` claim, the provider's stable identifier of the user."""
+    subject = claims.get("sub")
+    if isinstance(subject, str) and subject.strip() and len(subject) <= 255:
+        return subject
+    raise BadRequestError("OIDC provider did not return a usable subject (sub).")
+
+
+def email_is_verified(claims: dict[str, Any]) -> bool:
+    """Return True only when the provider asserts the email is verified."""
+    verified = claims.get("email_verified")
+    return verified is True or (isinstance(verified, str) and verified.lower() == "true")
+
+
+async def get_user_by_oidc_identity(db: AsyncSession, issuer: str, subject: str) -> User | None:
+    """Look up the OIDC account bound to (issuer, sub), eager-loading roles."""
     result = await db.exec(
         select(User)
         .where(
             (User.auth_source == AUTH_SOURCE_OIDC)
-            & ((User.username == username) | (User.email == email))
+            & (User.oidc_issuer == issuer)
+            & (User.oidc_subject == subject)
         )
         .options(selectinload(User.roles))  # type: ignore[arg-type]
     )
     return result.first()
 
 
-async def local_account_conflict(db: AsyncSession, username: str, email: str) -> bool:
-    """Return True if a non-OIDC account already owns this username or email.
+async def get_unbound_oidc_user_by_email(db: AsyncSession, email: str) -> User | None:
+    """Look up a legacy OIDC account (created before sub binding) by email.
 
-    Anti-usurpation guard: prevents an OIDC login from taking over the built-in
-    admin or any local account whose username/email the provider happens to
-    return (e.g. a claim an attacker-controlled IdP could set to ``admin``).
+    Only accounts not yet bound to an (issuer, sub) are candidates: once bound,
+    an account is reachable through its subject alone. The caller must only use
+    this with an email the provider asserts as verified.
+    """
+    result = await db.exec(
+        select(User)
+        .where(
+            (User.auth_source == AUTH_SOURCE_OIDC)
+            & (User.oidc_subject == None)  # noqa: E711 (SQL IS NULL)
+            & (User.email == email)
+        )
+        .options(selectinload(User.roles))  # type: ignore[arg-type]
+    )
+    return result.first()
+
+
+async def account_conflict(db: AsyncSession, username: str, email: str) -> bool:
+    """Return True if another account already owns this email, or a local one this username.
+
+    Anti-usurpation guard: a new OIDC identity never takes over the built-in
+    admin or any local account whose username/email the provider returns (e.g. a
+    claim an attacker-controlled IdP could set to ``admin``), nor the email of
+    another OIDC account (OIDC usernames are made unique instead).
     """
     result = await db.exec(
         select(User).where(
-            (User.auth_source != AUTH_SOURCE_OIDC)
-            & ((User.username == username) | (User.email == email))
+            (User.email == email)
+            | ((User.auth_source != AUTH_SOURCE_OIDC) & (User.username == username))
         )
     )
     return result.first() is not None
@@ -285,9 +367,7 @@ async def generate_unique_username(db: AsyncSession, base: str) -> str:
     candidate = base[:255] or "oidc-user"
     suffix = 1
     while True:
-        if (
-            await db.exec(select(User).where(User.username == candidate))
-        ).one_or_none() is None:
+        if (await db.exec(select(User).where(User.username == candidate))).one_or_none() is None:
             return candidate
         suffix += 1
         suffix_text = f"-{suffix}"
@@ -295,24 +375,28 @@ async def generate_unique_username(db: AsyncSession, base: str) -> str:
 
 
 async def sync_oidc_user(
-    db: AsyncSession, user: User, claims: dict[str, Any], email: str
+    db: AsyncSession,
+    user: User,
+    claims: dict[str, Any],
+    email: str,
+    binding: dict[str, str] | None = None,
 ) -> User:
     """Refresh an OIDC user's identity fields from the provider claims.
 
     Email, first and last name are owned by the identity provider, so they are
     re-synchronised on every login. The email is only updated when it is free,
     to avoid violating the unique constraint against another account.
+    ``binding`` (oidc_issuer, oidc_subject) binds a legacy account on first use.
     """
     updates: dict[str, Any] = {
         "first_name": get_name_claim(claims, "given_name"),
         "last_name": get_name_claim(claims, "family_name"),
+        **(binding or {}),
     }
 
     if email != user.email:
         conflict = (
-            await db.exec(
-                select(User).where((User.email == email) & (User.id != user.id))
-            )
+            await db.exec(select(User).where((User.email == email) & (User.id != user.id)))
         ).first()
         if conflict is None:
             updates["email"] = email
@@ -332,27 +416,35 @@ async def sync_oidc_user(
     return result.one()
 
 
-async def find_or_create_user(db: AsyncSession, claims: dict[str, Any]) -> User:
-    """Return an existing User from OIDC claims or create a new provisioned one."""
+async def find_or_create_user(db: AsyncSession, claims: dict[str, Any], issuer: str) -> User:
+    """Return the User bound to the claims' (issuer, sub), linking or creating it.
+
+    An OIDC account is identified by (issuer, sub) only: username and email are
+    mutable at many providers and are never used to pick an existing account,
+    except once to bind a legacy account (created before sub binding) whose
+    email the provider asserts as verified.
+    """
+    subject = safe_subject(claims)
     username = safe_username(claims)
     email = safe_email(claims, username)
 
-    existing = await get_existing_oidc_user(db, username, email)
-    if existing is not None:
-        if existing.active is False:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled."
-            )
-        return await sync_oidc_user(db, existing, claims, email)
+    binding: dict[str, str] | None = None
+    user = await get_user_by_oidc_identity(db, issuer, subject)
+    if user is None and email_is_verified(claims):
+        user = await get_unbound_oidc_user_by_email(db, email)
+        if user is not None:
+            binding = {"oidc_issuer": issuer, "oidc_subject": subject}
+            logger.info("Binding legacy OIDC account %s to its subject", user.id)
 
-    # Keep OIDC identities strictly separate from local accounts: refuse to
-    # provision (and thus never authenticate as) an identity that collides with
-    # an existing local account.
-    if await local_account_conflict(db, username, email):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="This identity conflicts with an existing local account.",
-        )
+    if user is not None:
+        if user.active is False:
+            raise ForbiddenError("Account is disabled.")
+        return await sync_oidc_user(db, user, claims, email, binding)
+
+    # Keep OIDC identities strictly separate from existing accounts: refuse to
+    # provision (and thus never authenticate as) an identity that collides.
+    if await account_conflict(db, username, email):
+        raise ForbiddenError("This identity conflicts with an existing account.")
 
     user_role = (await db.exec(select(Role).where(Role.name == "user"))).one_or_none()
 
@@ -364,6 +456,8 @@ async def find_or_create_user(db: AsyncSession, claims: dict[str, Any]) -> User:
             "last_name": get_name_claim(claims, "family_name"),
             "hashed_password": hash_password(uuid.uuid4().hex),
             "auth_source": AUTH_SOURCE_OIDC,
+            "oidc_issuer": issuer,
+            "oidc_subject": subject,
             "active": True,
         }
     )
@@ -378,24 +472,99 @@ async def find_or_create_user(db: AsyncSession, claims: dict[str, Any]) -> User:
     return result.one()
 
 
-async def exchange_code(db: AsyncSession, code: str) -> User:
-    """Full OIDC authorization code flow: return the authenticated User."""
+def pkce_challenge(code_verifier: str) -> str:
+    """Return the S256 PKCE code_challenge of a code_verifier (RFC 7636)."""
+    digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+async def start_authorization(db: AsyncSession) -> tuple[str, str]:
+    """Return (authorization_url, flow_token) for a new authorization code flow.
+
+    The state, nonce and PKCE code_verifier are generated here, server-side, and
+    kept in the signed flow token that the router stores in an HttpOnly cookie.
+    The flow is not configurable: response_type is always ``code``, with S256.
+    """
     settings = await get_or_create_oidc_settings(db)
     if not settings.enabled:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OIDC authentication is disabled.",
+        raise BadRequestError("OIDC authentication is disabled.")
+    discovery = await fetch_discovery_document(settings.issuer)
+    endpoint = str(discovery.get("authorization_endpoint", "")).strip()
+    if not endpoint:
+        raise UpstreamError("OIDC discovery document does not include an authorization endpoint.")
+
+    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(32)
+    code_verifier = secrets.token_urlsafe(64)  # 86 chars, within RFC 7636's 43-128
+    params = {
+        "response_type": "code",
+        "client_id": settings.client_id.strip(),
+        "redirect_uri": settings.redirect_uri,
+        "scope": settings.scope or "openid profile email",
+        "state": state,
+        "nonce": nonce,
+        "code_challenge": pkce_challenge(code_verifier),
+        "code_challenge_method": "S256",
+    }
+    separator = "&" if "?" in endpoint else "?"
+    flow_token = jwt.encode(
+        {
+            "purpose": _OIDC_FLOW_PURPOSE,
+            "state": state,
+            "nonce": nonce,
+            "code_verifier": code_verifier,
+            "exp": datetime.now(UTC) + OIDC_FLOW_TTL,
+        },
+        SECRET_KEY,
+        algorithm="HS256",
+    )
+    return f"{endpoint}{separator}{urlencode(params)}", flow_token
+
+
+def read_flow(flow_token: str | None, state: str) -> dict[str, str]:
+    """Return the flow (nonce, code_verifier) matching ``state``, or raise 400.
+
+    Rejects a missing, expired, forged or foreign flow cookie and a state that
+    differs from the one generated for this browser (login CSRF, code injection).
+    """
+    invalid = BadRequestError(
+        "OIDC login session is missing, expired or invalid. Please sign in again."
+    )
+    if not flow_token:
+        raise invalid
+    try:
+        flow = jwt.decode(
+            flow_token, SECRET_KEY, algorithms=["HS256"], options={"require": ["exp"]}
         )
+    except jwt.InvalidTokenError as exc:
+        raise invalid from exc
+    fields = ("state", "nonce", "code_verifier")
+    if flow.get("purpose") != _OIDC_FLOW_PURPOSE or not all(
+        isinstance(flow.get(f), str) for f in fields
+    ):
+        raise invalid
+    if not secrets.compare_digest(flow["state"], state):
+        raise invalid
+    return {"nonce": flow["nonce"], "code_verifier": flow["code_verifier"]}
+
+
+async def exchange_code(db: AsyncSession, code: str, flow: dict[str, str]) -> User:
+    """Full OIDC authorization code flow: return the authenticated User.
+
+    ``flow`` is the verified output of :func:`read_flow` (nonce, code_verifier).
+    """
+    settings = await get_or_create_oidc_settings(db)
+    if not settings.enabled:
+        raise BadRequestError("OIDC authentication is disabled.")
 
     discovery = await fetch_discovery_document(settings.issuer)
     token_endpoint = str(discovery.get("token_endpoint", "")).strip()
     if not token_endpoint:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="OIDC discovery document does not include a token endpoint.",
-        )
+        raise UpstreamError("OIDC discovery document does not include a token endpoint.")
 
-    token_data, token_headers = build_token_request(discovery, settings, code)
+    token_data, token_headers = build_token_request(
+        discovery, settings, code, flow["code_verifier"]
+    )
     token_response = await fetch_json(
         token_endpoint, method="POST", data=token_data, headers=token_headers
     )
@@ -408,12 +577,11 @@ async def exchange_code(db: AsyncSession, code: str) -> User:
             userinfo_endpoint, headers={"Authorization": f"Bearer {access_token}"}
         )
     elif isinstance(token_response.get("id_token"), str):
-        claims = await verify_id_token(discovery, settings, token_response["id_token"])
-
-    if not claims:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="OIDC provider did not return usable identity claims.",
+        claims = await verify_id_token(
+            discovery, settings, token_response["id_token"], flow["nonce"]
         )
 
-    return await find_or_create_user(db, claims)
+    if not claims:
+        raise UpstreamError("OIDC provider did not return usable identity claims.")
+
+    return await find_or_create_user(db, claims, expected_issuer(discovery, settings))

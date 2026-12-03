@@ -42,7 +42,7 @@
 }
 
 .api-error-title {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -70,7 +70,7 @@
 }
 
 .api-error-detail code {
-  font-family: "Fira Code", "Courier New", monospace;
+  font-family: 'Fira Code', 'Courier New', monospace;
   color: #ff6b7a;
 }
 
@@ -152,7 +152,7 @@
 }
 
 .api-checking-text {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   color: var(--text-muted);
   margin: 0;

@@ -4,14 +4,14 @@ Each router lives in `backend/app/routers/` and is mounted in [`main.py`](../arc
 
 ## `auth.py` — `/api/auth`
 
-| Method | Route              | Access        | Description                                                                                             |
-| ------ | ------------------ | ------------- | ------------------------------------------------------------------------------------------------------- |
-| `POST` | `/token`           | Public        | OAuth2 _password_ flow (form) used by Swagger UI.                                                       |
-| `POST` | `/login`           | Public        | JSON login (`{username, password}`) — sets the `access_token` (JWT, HttpOnly) and `csrf_token` cookies. |
-| `POST` | `/logout`          | Authenticated | Clears session cookies, logs the event if the user was identified.                                      |
-| `GET`  | `/me`              | Authenticated | Current user's profile.                                                                                 |
-| `GET`  | `/config`          | Authenticated | Feature flags exposed to the frontend (e.g. `api_keys_enabled`).                                        |
-| `POST` | `/change-password` | Authenticated | Changes the password (rejected for `oidc` accounts).                                                    |
+| Method | Route              | Access        | Description                                                                                                                                                                                                                                                 |
+| ------ | ------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/token`           | Public        | OAuth2 _password_ flow (form) used by Swagger UI.                                                                                                                                                                                                           |
+| `POST` | `/login`           | Public        | JSON login (`{username, password}`) — sets the `access_token` (JWT, HttpOnly) and `csrf_token` cookies.                                                                                                                                                     |
+| `POST` | `/logout`          | Authenticated | Clears session cookies, logs the event if the user was identified.                                                                                                                                                                                          |
+| `GET`  | `/me`              | Authenticated | Current user's profile.                                                                                                                                                                                                                                     |
+| `GET`  | `/config`          | Authenticated | Feature flags exposed to the frontend (e.g. `api_keys_enabled`).                                                                                                                                                                                            |
+| `POST` | `/change-password` | Authenticated | Changes the password (rejected for `oidc` accounts, and when the new one equals the current one). Clears `must_change_password`: while it is set (password chosen by the CLI or an administrator), every other route but `/me` and `/config` answers `403`. |
 
 Local logins are rejected with `403` if `local_login_allowed()` returns false (**OIDC-only** mode enabled). Every login attempt, successful or not, is logged via [`services/audit.py`](services.md#auditpy).
 
@@ -19,7 +19,7 @@ Local logins are rejected with `403` if `local_login_allowed()` returns false (*
 
 | Method   | Route                     | Description                                                                                                                                                                                                        |
 | -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/`                       | Lists all peers, sorted by name.                                                                                                                                                                                   |
+| `GET`    | `/`                       | Paginated list of the peers, sorted by name (`limit`, `offset`): `{items, total, enabled}`.                                                                                                                        |
 | `POST`   | `/`                       | Creates a peer: checks uniqueness (name/email/IP), generates a WireGuard key pair, rewrites `wg0.conf` and applies a _hot reload_ (`reload_peers`), optionally sends the configuration email as a background task. |
 | `GET`    | `/suggest-ip`             | Returns the next free IP in the server's network ([`services/ip_suggestion.py`](services.md#ip_suggestionpy)).                                                                                                     |
 | `GET`    | `/utils/keypair`          | Generates a WireGuard key pair on the fly.                                                                                                                                                                         |
@@ -64,24 +64,25 @@ Global VPN settings (`GlobalSettings`, single row): `endpoint` address, DNS serv
 
 ## `oidc.py` — `/api/oidc`
 
-| Method   | Route       | Access | Description                                                                                                                       |
-| -------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/settings` | Admin  | Full OIDC settings (including `client_secret`).                                                                                   |
-| `PUT`    | `/settings` | Admin  | Updates the settings; rejects `oidc_only=true` if `enabled=false`.                                                                |
-| `GET`    | `/config`   | Public | Public OIDC config (without secret), enriched with `authorization`/`end_session` endpoints via the issuer's _discovery document_. |
-| `POST`   | `/callback` | Public | Exchanges the authorization `code` for an application JWT (see [`services/oidc.py`](services.md#oidcpy)).                         |
-| `DELETE` | `/reset`    | Admin  | Resets the OIDC settings.                                                                                                         |
+| Method   | Route        | Access | Description                                                                                                                                                          |
+| -------- | ------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/settings`  | Admin  | Full OIDC settings (including `client_secret`).                                                                                                                      |
+| `PUT`    | `/settings`  | Admin  | Updates the settings; rejects `oidc_only=true` if `enabled=false`.                                                                                                   |
+| `GET`    | `/config`    | Public | Public OIDC config (without secret), enriched with `authorization`/`end_session` endpoints via the issuer's _discovery document_.                                    |
+| `POST`   | `/authorize` | Public | Starts a login: returns the IdP authorization URL and sets the `oidc_flow` cookie (`state`, `nonce`, PKCE `code_verifier`).                                          |
+| `POST`   | `/callback`  | Public | Exchanges the authorization `code` (with its `state`, checked against the `oidc_flow` cookie) for an application JWT (see [`services/oidc.py`](services.md#oidcpy)). |
+| `DELETE` | `/reset`     | Admin  | Resets the OIDC settings.                                                                                                                                            |
 
 ## `users.py` — `/api/users` (admin)
 
-| Method   | Route          | Description                                                             |
-| -------- | -------------- | ----------------------------------------------------------------------- |
-| `GET`    | `/`            | Lists all users (with their roles).                                     |
-| `GET`    | `/utils/roles` | Lists available roles.                                                  |
-| `POST`   | `/`            | Creates a user (checks username/email uniqueness, hashes the password). |
-| `GET`    | `/{user_id}`   | Details of a user.                                                      |
-| `PATCH`  | `/{user_id}`   | Partial update.                                                         |
-| `DELETE` | `/{user_id}`   | Deletes a user.                                                         |
+| Method   | Route          | Description                                                                                                                                                                                                                                          |
+| -------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`            | Paginated list of the users with their roles (`limit`, `offset`): `{items, total}`. Sort with `sort` (`username`, `email`, `auth_source`, `active`) and `order` (`asc`, `desc`); filter with `search` (username, names, email), `active` and `role`. |
+| `GET`    | `/utils/roles` | Lists available roles.                                                                                                                                                                                                                               |
+| `POST`   | `/`            | Creates a user (checks username/email uniqueness, hashes the password).                                                                                                                                                                              |
+| `GET`    | `/{user_id}`   | Details of a user.                                                                                                                                                                                                                                   |
+| `PATCH`  | `/{user_id}`   | Partial update.                                                                                                                                                                                                                                      |
+| `DELETE` | `/{user_id}`   | Deletes a user.                                                                                                                                                                                                                                      |
 
 Important safeguards:
 
@@ -91,9 +92,9 @@ Important safeguards:
 
 ## `audit.py` — `/api/audit` (admin, read-only)
 
-| Method | Route | Description                                                                                                       |
-| ------ | ----- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/`   | Paginated list of the audit log (`limit`, `offset`, optional `action` filter), sorted from most recent to oldest. |
+| Method | Route | Description                                                                                                                                                                                                                                                                    |
+| ------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/`   | Paginated list of the audit log (`limit`, `offset`): `{items, total}`, most recent first. Sort with `sort` (`created_at`, `action`, `actor_username`, `target`, `ip_address`, `success`) and `order`; filter with `search` (action, user, target, IP), `action` and `success`. |
 
 ## `pat.py` — `/api/pat` (logged-in user)
 
@@ -121,7 +122,7 @@ The only router accessible to non-admin users besides `profile`/`about`.
 flowchart LR
     subgraph Public
         A1["/api/auth/login, /token"]
-        A2["/api/oidc/config, /callback"]
+        A2["/api/oidc/config, /authorize, /callback"]
     end
     subgraph Authentifie["Any logged-in user"]
         B1["/api/auth/me, /logout"]

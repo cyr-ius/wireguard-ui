@@ -20,7 +20,7 @@
   gap: 0.5rem;
   color: var(--text-muted);
   font-size: 0.8rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
 }
 
 .login-theme-switcher select {
@@ -81,7 +81,7 @@
 }
 
 .brand-title {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 3rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -96,7 +96,7 @@
   color: var(--text-muted);
   font-size: 1rem;
   margin-bottom: 3rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
 }
 
 .brand-stats {
@@ -111,7 +111,7 @@
   gap: 0.75rem;
   color: var(--text-secondary);
   font-size: 0.875rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
 }
 
 .stat-dot {
@@ -154,7 +154,7 @@
   margin-bottom: 2.5rem;
 }
 .login-header h2 {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 1.875rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -188,7 +188,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 0.5rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
 }
 
 .field-wrapper {
@@ -213,7 +213,7 @@
   color: var(--text-secondary);
   padding: 0.875rem 1rem 0.875rem 2.75rem;
   font-size: 0.9rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
@@ -251,7 +251,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   letter-spacing: 0.05em;
   transition:
     opacity 0.2s,
@@ -276,7 +276,7 @@
   margin: 1.2rem 0;
 }
 .login-divider::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   right: 0;
@@ -292,7 +292,7 @@
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
 }
 
 .btn-oidc {
@@ -309,7 +309,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   transition:
     border-color 0.2s,
     color 0.2s,
@@ -334,11 +334,11 @@
   animation: spin 0.7s linear infinite;
 }
 
-[data-theme="light"] .login-brand {
+[data-theme='light'] .login-brand {
   background: linear-gradient(145deg, #f7fbff 0%, #edf5fd 50%, #e2edf8 100%);
 }
 
-[data-theme="light"] .brand-bg-grid {
+[data-theme='light'] .brand-bg-grid {
   background-image:
     linear-gradient(rgba(0, 180, 216, 0.08) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 180, 216, 0.08) 1px, transparent 1px);

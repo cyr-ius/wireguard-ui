@@ -1,0 +1,50 @@
+"""Fixed-window rate limiting whose counters live in the database.
+
+Each hit is one atomic upsert (INSERT ... ON CONFLICT DO UPDATE ... RETURNING),
+so several Uvicorn workers, or several replicas sharing a PostgreSQL database,
+count the same requests without a race.
+"""
+
+from __future__ import annotations
+
+import time
+
+from sqlalchemy import case, delete
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from ..models import RateLimitCounter
+
+_TABLE = RateLimitCounter.__table__  # type: ignore[attr-defined]
+KEY_MAX_LENGTH = 128
+
+
+async def hit(
+    db: AsyncSession, key: str, limit: int, window: int, now: float | None = None
+) -> int | None:
+    """Count one request for ``key``; return the seconds to wait once over ``limit``."""
+    now = time.time() if now is None else now
+    # The client IP may come from X-Forwarded-For: keep the key within its column.
+    key = key[:KEY_MAX_LENGTH]
+    window_start = int(now // window) * window
+
+    insert = postgresql.insert if db.bind.dialect.name == "postgresql" else sqlite.insert
+    stmt = insert(_TABLE).values(key=key, window_start=window_start, count=1)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[_TABLE.c.key],
+        set_={
+            # Same window: one more hit. New window: start again at 1.
+            "count": case((_TABLE.c.window_start == window_start, _TABLE.c.count + 1), else_=1),
+            "window_start": window_start,
+        },
+    ).returning(_TABLE.c.count)
+    count = (await db.execute(stmt)).scalar_one()
+
+    if count == 1:
+        # A window starts for this key: drop the counters of finished windows.
+        await db.execute(delete(_TABLE).where(_TABLE.c.window_start < window_start))
+    await db.commit()
+
+    if count > limit:
+        return max(int(window_start + window - now), 1)
+    return None

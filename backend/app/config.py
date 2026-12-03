@@ -3,40 +3,56 @@
 import logging
 import os
 import secrets
+import time
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
-DATA_DIR = os.getenv("DATA_DIR", "/var/lib/wireguard-ui")
-DEFAULT_DATABASE_URL = f"sqlite+aiosqlite:///{DATA_DIR}/wireguard_ui.db"
+DEFAULT_DATA_DIR = Path("/var/lib/wireguard-ui")
 CONFIG_FILE = "/etc/wireguard/wg0.conf"
 GITHUB_REPOSITORY = "cyr-ius/wireguard-ui"
 
-DEFAULT_SECRET_KEY = "CHANGE_ME_use_a_long_random_secret_in_production"
-SECRET_KEY_FILE = "secret_key"
+SECRET_KEY_FILE_NAME = "secret_key"
+# Placeholder shipped as SECRET_KEY by earlier releases: treated as "no key set",
+# so a deployment that copied it never signs its tokens with a public value.
+LEGACY_PLACEHOLDER_SECRET_KEY = "CHANGE_ME_use_a_long_random_secret_in_production"
+# How long a worker waits for another worker to finish writing the key file.
+_KEY_FILE_WAIT_SECONDS = 2.0
 
 
 class AppSettings(BaseSettings):
+    """Application settings, read from the environment and the .env file."""
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
     )
 
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = Field(
+        default=60,
+        validation_alias=AliasChoices("TOKEN_EXPIRE_MINUTES", "ACCESS_TOKEN_EXPIRE_MINUTES"),
+    )
     admin_email: str = "admin@wg.ui"
     admin_username: str = "admin"
     app_version: str = "Development"
     bcrypt_rounds: int = Field(default=12, ge=4, validation_alias="BCRYPT_ROUNDS")
-    db_echo: bool = False
-    db_path: str = DEFAULT_DATABASE_URL
-    jwt_algorithm: str = "HS256"
+    data_dir: Path = DEFAULT_DATA_DIR
+    db_echo: bool = Field(default=False, validation_alias=AliasChoices("DATABASE_ECHO", "DB_ECHO"))
+    # Empty → SQLite database in DATA_DIR (filled in by _default_db_path).
+    db_path: str = Field(default="", validation_alias=AliasChoices("DATABASE_URL", "DB_PATH"))
+    # Symmetric algorithms only: the key is SECRET_KEY ("none" is never accepted).
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     log_level: str = "INFO"
     mail_from: str = "no-reply@wg.ui"
     mail_name: str = "WireGuardUI"
-    secret_key: str = DEFAULT_SECRET_KEY
+    # Absent → generated once into SECRET_KEY_FILE (see _resolve_secret_key).
+    secret_key: SecretStr | None = None
+    # Empty → DATA_DIR/secret_key.
+    secret_key_file: Path | None = None
     swagger_enabled: bool = False
     wg_autostart: bool = True
 
@@ -45,11 +61,13 @@ class AppSettings(BaseSettings):
     # socket peer / real scheme are used.
     trusted_proxies: str = ""
     rate_limit_enabled: bool = True
-    rate_limit_window: int = Field(
-        default=60, validation_alias="RATE_LIMIT_WINDOW_SECONDS"
-    )
+    rate_limit_window: int = Field(default=60, validation_alias="RATE_LIMIT_WINDOW_SECONDS")
     rate_limit_max: int = Field(default=100, validation_alias="RATE_LIMIT_MAX_REQUESTS")
-    rate_limit_auth_max: int = 5
+    # RATE_LIMIT_AUTH_MAX is the name read by earlier releases.
+    rate_limit_auth_max: int = Field(
+        default=5,
+        validation_alias=AliasChoices("RATE_LIMIT_AUTH_MAX_REQUESTS", "RATE_LIMIT_AUTH_MAX"),
+    )
 
     # Audit log retention: events beyond either bound are pruned after each write.
     audit_max_events: int = 10000
@@ -61,12 +79,13 @@ class AppSettings(BaseSettings):
     @field_validator("db_path", mode="before")
     @classmethod
     def normalize_db_path(cls, value: object) -> str:
+        """Turn a plain path or a sync URL into an async SQLAlchemy URL ("" = default)."""
         if value is None:
-            return DEFAULT_DATABASE_URL
+            return ""
 
         raw = str(value).strip().strip('"').strip("'")
         if not raw or raw.startswith("${"):
-            return DEFAULT_DATABASE_URL
+            return ""
 
         if "://" not in raw:
             # Treat plain path values as sqlite db file paths.
@@ -80,56 +99,89 @@ class AppSettings(BaseSettings):
         if raw.startswith("postgres://"):
             return raw.replace("postgres://", "postgresql+asyncpg://", 1)
 
-        if raw.startswith("postgresql://") and not raw.startswith(
-            "postgresql+asyncpg://"
-        ):
+        if raw.startswith("postgresql://") and not raw.startswith("postgresql+asyncpg://"):
             return raw.replace("postgresql://", "postgresql+asyncpg://", 1)
 
         return raw
 
+    @model_validator(mode="after")
+    def _default_db_path(self) -> AppSettings:
+        """Default to a SQLite database stored in DATA_DIR."""
+        if not self.db_path:
+            self.db_path = f"sqlite+aiosqlite:///{self.data_dir}/wireguard_ui.db"
+        return self
 
-def _resolve_secret_key(settings: AppSettings) -> str:
-    """Return a stable secret key, generating one on first run if none is provided.
+    def signing_key(self) -> str:
+        """Return the secret key that signs session and OIDC flow tokens."""
+        if self.secret_key is None:
+            raise RuntimeError("The secret key is resolved by get_settings()")
+        return self.secret_key.get_secret_value()
 
-    When SECRET_KEY is set explicitly via the environment it is used as-is.
-    Otherwise a random key is read from (or written to) ``DATA_DIR/secret_key``
-    so JWT sessions stay valid across restarts without shipping a known default.
+
+def _read_key_file(key_file: Path) -> str:
+    """Return the key stored in ``key_file``, waiting while another worker writes it."""
+    deadline = time.monotonic() + _KEY_FILE_WAIT_SECONDS
+    while True:
+        key = key_file.read_text(encoding="utf-8").strip()
+        if key or time.monotonic() >= deadline:
+            return key
+        time.sleep(0.05)
+
+
+def _load_or_create_key_file(key_file: Path) -> str:
+    """Return the key of ``key_file``, creating it first if it does not exist.
+
+    The file is created with ``O_CREAT | O_EXCL`` and mode ``0600``: when several
+    workers start together, exactly one of them writes the key and the others
+    read it, so they all sign tokens with the same key.
     """
-    provided = settings.secret_key.strip()
-    if provided and provided != DEFAULT_SECRET_KEY:
-        return provided
-
-    key_file = Path(DATA_DIR) / SECRET_KEY_FILE
+    key_file.parent.mkdir(parents=True, exist_ok=True)
     try:
-        if key_file.is_file():
-            existing = key_file.read_text(encoding="utf-8").strip()
-            if existing:
-                return existing
-    except OSError as exc:
-        logger.warning("Could not read secret key file %s: %s", key_file, exc)
+        fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        key = _read_key_file(key_file)
+        if not key:
+            raise RuntimeError(
+                f"The secret key file {key_file} is empty: delete it to generate a new "
+                "key, or set SECRET_KEY"
+            ) from None
+        return key
 
-    generated = secrets.token_urlsafe(64)
+    key = secrets.token_urlsafe(64)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(key)
+        handle.flush()
+        os.fsync(handle.fileno())
+    logger.warning("No SECRET_KEY provided; generated a random key in %s", key_file)
+    return key
+
+
+def _resolve_secret_key(settings: AppSettings) -> SecretStr:
+    """Return SECRET_KEY, or the key of SECRET_KEY_FILE, generated on first start.
+
+    Never falls back to a built-in or in-memory key: when no key can be read or
+    stored, the application refuses to start.
+    """
+    provided = settings.secret_key.get_secret_value().strip() if settings.secret_key else ""
+    if provided == LEGACY_PLACEHOLDER_SECRET_KEY:
+        logger.warning("SECRET_KEY is the placeholder of earlier releases; it is ignored")
+        provided = ""
+    if provided:
+        return SecretStr(provided)
+
+    key_file = settings.secret_key_file or settings.data_dir / SECRET_KEY_FILE_NAME
     try:
-        key_file.parent.mkdir(parents=True, exist_ok=True)
-        key_file.write_text(generated, encoding="utf-8")
-        key_file.chmod(0o600)
-        logger.warning(
-            "No SECRET_KEY provided; generated a new random key and stored it at %s. "
-            "Set SECRET_KEY explicitly to share sessions across replicas.",
-            key_file,
-        )
+        return SecretStr(_load_or_create_key_file(key_file))
     except OSError as exc:
-        logger.error(
-            "Could not persist generated secret key to %s (%s); using an in-memory "
-            "key. All tokens will be invalidated on restart.",
-            key_file,
-            exc,
-        )
-    return generated
+        raise RuntimeError(
+            f"Cannot read or create the secret key file {key_file} ({exc.strerror}): "
+            "set SECRET_KEY, or make DATA_DIR writable"
+        ) from exc
 
 
 @lru_cache(maxsize=1)
 def get_settings() -> AppSettings:
+    """Return the cached settings, with the secret key resolved."""
     settings = AppSettings()
     settings.secret_key = _resolve_secret_key(settings)
     return settings

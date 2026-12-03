@@ -1,0 +1,53 @@
+<div [class]="containerClass()">
+  <div
+    class="flex-wrap align-items-start gap-2 p-2 border rounded"
+    [class.is-invalid]="touched() && invalid()"
+    [class.is-valid]="touched() && !invalid()"
+  >
+    <!-- Tags inside the field -->
+    @for (tag of value(); track tag) {
+      <span class="badge bg-primary mt-1 mx-1">
+        {{ tag }}
+        <button
+          type="button"
+          class="btn-close btn-close-white p-0"
+          (click)="removeTag(tag)"
+          [disabled]="disabled() || readonly()"
+          aria-label="Delete"
+        ></button>
+      </span>
+    }
+
+    <!-- Input at the same level as tags -->
+    <input
+      type="text"
+      class="form-control border-0 flex-grow-1 p-0 tags-input"
+      [placeholder]="value().length === 0 ? label() : ''"
+      [value]="inputValue()"
+      (input)="onInputChange($event)"
+      (keydown.enter)="onEnter($event)"
+      (blur)="onBlur()"
+      [disabled]="disabled() || readonly()"
+      [attr.aria-label]="label()"
+    />
+  </div>
+
+  <!-- Suggestions below -->
+  @if (selectOptions().length > 0 && suggestionEnable() && !readonly()) {
+    <div class="mt-2 small text-muted">
+      Suggestions :
+      @for (option of selectOptions(); track option) {
+        @if (!value().includes(option)) {
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary ms-1"
+            (click)="addTagFromSuggestion(option)"
+            [disabled]="disabled() || readonly()"
+          >
+            + {{ option }}
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

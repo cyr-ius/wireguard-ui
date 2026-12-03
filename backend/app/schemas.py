@@ -12,6 +12,8 @@ from fastapi_mail import NameEmail
 from pydantic import EmailStr, field_validator
 from sqlmodel import Field, SQLModel
 
+from .services.passwords import PASSWORD_MAX_LENGTH, check_password_policy
+
 Lang = Literal["en", "fr", "es"]
 
 
@@ -47,16 +49,27 @@ def _validate_ip_or_cidr_list(value: str, label: str) -> str:
 
 
 class LoginRequest(SQLModel):
+    """Credentials of a local login."""
+
     username: str = Field(..., min_length=1)
     password: str = Field(..., min_length=1)
 
 
 class PasswordChangeRequest(SQLModel):
-    current_password: str = Field(..., min_length=1)
-    new_password: str = Field(..., min_length=8)
+    """Current and new password of the authenticated user."""
+
+    current_password: str = Field(..., min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    new_password: str = Field(..., max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("new_password")
+    @classmethod
+    def _check_new_password(cls, value: str) -> str:
+        return check_password_policy(value)
 
 
 class RoleResponse(SQLModel):
+    """A role and its permissions."""
+
     id: int
     name: str
     description: str | None = None
@@ -65,6 +78,8 @@ class RoleResponse(SQLModel):
 
 
 class UserResponse(SQLModel):
+    """Public profile of a user (never the password hash)."""
+
     id: int
     username: str
     email: str
@@ -72,11 +87,14 @@ class UserResponse(SQLModel):
     last_name: str | None = None
     active: bool
     auth_source: str = "local"
+    must_change_password: bool = False
     roles: list[RoleResponse] = Field(default_factory=list)
     model_config = {"from_attributes": True}
 
 
 class TokenResponse(SQLModel):
+    """Session token returned at login, with the user profile."""
+
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
@@ -86,28 +104,45 @@ class TokenResponse(SQLModel):
 
 
 class UserCreate(SQLModel):
+    """Account created by an administrator."""
+
     username: str = Field(..., min_length=3, max_length=255)
     email: EmailStr
     first_name: str | None = None
     last_name: str | None = None
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., max_length=PASSWORD_MAX_LENGTH)
     role_ids: list[int] = Field(default_factory=list)
     active: bool = True
 
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str) -> str:
+        return check_password_policy(value)
+
 
 class UserUpdate(SQLModel):
+    """Partial update of an account by an administrator."""
+
     email: EmailStr | None = None
     first_name: str | None = None
     last_name: str | None = None
     active: bool | None = None
     role_ids: list[int] | None = None
-    password: str | None = None
+    # Empty or absent → the password is kept.
+    password: str | None = Field(default=None, max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("password")
+    @classmethod
+    def _check_password(cls, value: str | None) -> str | None:
+        return check_password_policy(value) if value else value
 
 
 # ── WireGuard Server ──────────────────────────────────────────────────────────
 
 
 class ServerCreate(SQLModel):
+    """WireGuard server interface to create or replace."""
+
     address: str = Field(..., description="CIDR notation, e.g. 10.0.0.1/24")
     listen_port: int = Field(default=51820, ge=1, le=65535)
     private_key: str
@@ -122,6 +157,8 @@ class ServerCreate(SQLModel):
 
 
 class ServerResponse(SQLModel):
+    """WireGuard server interface, as configured."""
+
     id: int
     address: str
     listen_port: int
@@ -134,23 +171,31 @@ class ServerResponse(SQLModel):
 
 
 class KeyPairResponse(SQLModel):
+    """A freshly generated WireGuard key pair."""
+
     private_key: str
     public_key: str
 
 
 # ── WireGuard Clients ─────────────────────────────────────────────────────────
 
+# Same bound as the text columns of WireGuardClient.
+CLIENT_FIELD_MAX_LENGTH = 255
+CLIENT_ALLOWED_IPS_MAX = 64
+
 
 class ClientCreate(SQLModel):
-    name: str = Field(..., min_length=1)
-    email: EmailStr
-    allocated_ips: str
-    allowed_ips: list[str] = ["0.0.0.0/0"]
+    """WireGuard peer to create."""
+
+    name: str = Field(..., min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
+    email: EmailStr = Field(..., max_length=CLIENT_FIELD_MAX_LENGTH)
+    allocated_ips: str = Field(..., max_length=CLIENT_FIELD_MAX_LENGTH)
+    allowed_ips: list[str] = Field(default=["0.0.0.0/0"], max_length=CLIENT_ALLOWED_IPS_MAX)
     use_server_dns: bool = True
     enabled: bool = True
-    preshared_key: str | None = ""
+    preshared_key: str | None = Field(default="", max_length=CLIENT_FIELD_MAX_LENGTH)
     send_email: bool = False
-    email_language: str = "en"
+    email_language: str = Field(default="en", max_length=5)
 
     @field_validator("allocated_ips")
     @classmethod
@@ -164,20 +209,20 @@ class ClientCreate(SQLModel):
 
 
 class ClientUpdate(SQLModel):
-    name: str | None = None
-    email: EmailStr | None = None
-    allocated_ips: str | None = None
-    allowed_ips: list[str] | None = None
+    """Partial update of a WireGuard peer."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
+    email: EmailStr | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+    allocated_ips: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+    allowed_ips: list[str] | None = Field(default=None, max_length=CLIENT_ALLOWED_IPS_MAX)
     use_server_dns: bool | None = None
     enabled: bool | None = None
-    preshared_key: str | None = None
+    preshared_key: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
 
     @field_validator("allocated_ips")
     @classmethod
     def _check_allocated_ips(cls, value: str | None) -> str | None:
-        return (
-            None if value is None else _validate_ip_or_cidr_list(value, "allocated IP")
-        )
+        return None if value is None else _validate_ip_or_cidr_list(value, "allocated IP")
 
     @field_validator("allowed_ips")
     @classmethod
@@ -188,6 +233,8 @@ class ClientUpdate(SQLModel):
 
 
 class ClientResponse(SQLModel):
+    """A WireGuard peer, as stored."""
+
     id: int
     name: str
     email: str
@@ -203,6 +250,8 @@ class ClientResponse(SQLModel):
 
 
 class ClientConfigResponse(SQLModel):
+    """Configuration file of a peer, with an optional QR code."""
+
     client_id: int
     config: str
     qr_code_base64: str | None = None
@@ -211,7 +260,7 @@ class ClientConfigResponse(SQLModel):
 class SendClientEmailRequest(SQLModel):
     """Request body for sending a client configuration email."""
 
-    language: str = Field(default="en", description="Language code: en, fr, es")
+    language: str = Field(default="en", max_length=5, description="Language code: en, fr, es")
 
 
 class SuggestIpResponse(SQLModel):
@@ -224,6 +273,8 @@ class SuggestIpResponse(SQLModel):
 
 
 class SettingsUpdate(SQLModel):
+    """Partial update of the global settings."""
+
     endpoint_address: str | None = None
     dns_servers: list[str] | None = None
     mtu: int | None = Field(default=None, ge=576, le=9000)
@@ -233,6 +284,8 @@ class SettingsUpdate(SQLModel):
 
 
 class SettingsResponse(SQLModel):
+    """Global settings."""
+
     id: int
     endpoint_address: str | None = None
     dns_servers: list[str] | None = None
@@ -250,12 +303,13 @@ class SettingsResponse(SQLModel):
 class SmtpSettingsUpdate(SQLModel):
     """Request body for updating SMTP/email server settings."""
 
-    smtp_server: str | None = None
+    # Same bounds as the columns of SmtpSettings.
+    smtp_server: str | None = Field(default=None, max_length=255)
     smtp_port: int | None = Field(default=None, ge=1, le=65535)
-    smtp_username: str | None = None
-    smtp_password: str | None = None
-    smtp_from: str | None = None
-    smtp_from_name: str | None = None
+    smtp_username: str | None = Field(default=None, max_length=255)
+    smtp_password: str | None = Field(default=None, max_length=255)
+    smtp_from: str | None = Field(default=None, max_length=255)
+    smtp_from_name: str | None = Field(default=None, max_length=255)
     smtp_tls: bool = False
     smtp_ssl: bool = False
     smtp_verify: bool = False
@@ -288,6 +342,8 @@ class SmtpTestRequest(SQLModel):
 
 
 class OidcSettingsUpdate(SQLModel):
+    """OIDC provider settings to save."""
+
     enabled: bool = False
     oidc_only: bool = False
     issuer: str | None = None
@@ -300,6 +356,8 @@ class OidcSettingsUpdate(SQLModel):
 
 
 class OidcSettingsResponse(SQLModel):
+    """OIDC provider settings (the client secret is never returned)."""
+
     enabled: bool
     oidc_only: bool = False
     issuer: str
@@ -312,6 +370,8 @@ class OidcSettingsResponse(SQLModel):
 
 
 class OidcPublicConfig(SQLModel):
+    """OIDC settings the login page needs, without any secret."""
+
     enabled: bool
     oidc_only: bool = False
     issuer: str
@@ -325,13 +385,24 @@ class OidcPublicConfig(SQLModel):
 
 
 class OidcCallbackRequest(SQLModel):
-    code: str = Field(..., min_length=1)
+    """Authorization code and state sent back by the identity provider."""
+
+    code: str = Field(..., min_length=1, max_length=4096)
+    state: str = Field(..., min_length=1, max_length=256)
+
+
+class OidcAuthorizeResponse(SQLModel):
+    """URL of the identity provider to redirect the browser to."""
+
+    authorization_url: str
 
 
 # ── Audit log ─────────────────────────────────────────────────────────────────
 
 
 class AuditLogResponse(SQLModel):
+    """One audit event."""
+
     id: int
     created_at: datetime
     action: str
@@ -343,7 +414,62 @@ class AuditLogResponse(SQLModel):
     model_config = {"from_attributes": True}
 
 
+# Bounds of the limit query parameter of the paginated lists.
+DEFAULT_PAGE_SIZE = 50
+MAX_PAGE_SIZE = 500
+
+
+SortOrder = Literal["asc", "desc"]
+# Longest text accepted by the search box of a list.
+SEARCH_MAX_LENGTH = 100
+
+
+class PageQuery(SQLModel):
+    """Query parameters shared by the paginated lists."""
+
+    limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
+    offset: int = Field(default=0, ge=0)
+    search: str | None = Field(default=None, max_length=SEARCH_MAX_LENGTH)
+
+
+class UserListQuery(PageQuery):
+    """Sort and filters of the user list; ``search`` looks in names and email."""
+
+    sort: Literal["username", "email", "auth_source", "active"] = "username"
+    order: SortOrder = "asc"
+    active: bool | None = None
+    role: str | None = Field(default=None, max_length=100)
+
+
+class AuditListQuery(PageQuery):
+    """Sort and filters of the audit log; ``search`` looks in action, user, target and IP."""
+
+    sort: Literal["created_at", "action", "actor_username", "target", "ip_address", "success"] = (
+        "created_at"
+    )
+    order: SortOrder = "desc"
+    action: str | None = Field(default=None, max_length=100)
+    success: bool | None = None
+
+
+class UserPage(SQLModel):
+    """A page of users and the total count."""
+
+    items: list[UserResponse]
+    total: int
+
+
+class ClientPage(SQLModel):
+    """A page of clients, the total count and how many clients are enabled."""
+
+    items: list[ClientResponse]
+    total: int
+    enabled: int
+
+
 class AuditLogPage(SQLModel):
+    """A page of audit events and the total count."""
+
     items: list[AuditLogResponse]
     total: int
 
@@ -354,11 +480,15 @@ PatDuration = Literal["7d", "30d", "90d", "1y", "unlimited"]
 
 
 class PatCreate(SQLModel):
+    """Personal access token to create."""
+
     name: str = Field(..., min_length=1, max_length=255)
     duration: PatDuration = "30d"
 
 
 class PatResponse(SQLModel):
+    """A personal access token, without its secret value."""
+
     id: int
     name: str
     token_prefix: str
@@ -370,6 +500,8 @@ class PatResponse(SQLModel):
 
 
 class PatCreateResponse(SQLModel):
+    """A new personal access token, with its secret shown only once."""
+
     token: str
     pat: PatResponse
 
@@ -378,6 +510,8 @@ class PatCreateResponse(SQLModel):
 
 
 class AppConfigResponse(SQLModel):
+    """Feature flags the web app needs."""
+
     api_keys_enabled: bool
 
 
@@ -385,6 +519,8 @@ class AppConfigResponse(SQLModel):
 
 
 class PeerStatus(SQLModel):
+    """Live status of one WireGuard peer."""
+
     public_key: str
     endpoint: str | None = None
     latest_handshake: str | None = None
@@ -394,6 +530,8 @@ class PeerStatus(SQLModel):
 
 
 class WireGuardStatus(SQLModel):
+    """Live status of the WireGuard interface and its peers."""
+
     state: str  # "running" | "stopped" | "error"
     interface: str | None = None
     public_key: str | None = None
@@ -402,16 +540,22 @@ class WireGuardStatus(SQLModel):
 
 
 class IPAddressInfo(SQLModel):
+    """An address of the host, with its interface."""
+
     name: str
     ip_address: str
 
 
 class AppVersionResponse(SQLModel):
+    """Version of the application and its repository."""
+
     repository: str
     version: str
 
 
 class GithubReleaseResponse(SQLModel):
+    """Latest release published on GitHub."""
+
     html_url: str
     name: str
     tag_name: str

@@ -89,9 +89,7 @@ async def send_client_config_email(
     qr_code_base64 = generate_qr_code_base64(config_content)
 
     # Render HTML template
-    html_content = _render_email_template(
-        language, client, qr_code_base64, global_settings
-    )
+    html_content = _render_email_template(language, client, qr_code_base64, global_settings)
 
     # Subject lines per language
     subjects: dict[SupportedLanguage, str] = {

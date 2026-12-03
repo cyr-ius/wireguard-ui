@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Column, Text
+from sqlalchemy import JSON, Column, Index, Text
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -13,6 +13,8 @@ def utc_now() -> datetime:
 
 
 class UserRoleLink(SQLModel, table=True):
+    """Association table between users and roles."""
+
     __tablename__ = "user_roles"  # type: ignore
 
     user_id: int = Field(foreign_key="users.id", primary_key=True)
@@ -35,6 +37,7 @@ class Role(SQLModel, table=True):
     users: list["User"] = Relationship(back_populates="roles", link_model=UserRoleLink)  # noqa: UP037
 
     def has_permission(self, permission: str) -> bool:
+        """Whether this role grants ``permission``."""
         if not self.permissions:
             return False
         return permission in self.permissions.split(",")
@@ -47,6 +50,8 @@ class User(SQLModel, table=True):
     """Application user with hashed password and role associations."""
 
     __tablename__ = "users"  # type: ignore
+    # An OIDC account is identified by (issuer, sub), never by username/email.
+    __table_args__ = (Index("ix_users_oidc_identity", "oidc_issuer", "oidc_subject", unique=True),)
 
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(max_length=255, unique=True, index=True)
@@ -55,7 +60,12 @@ class User(SQLModel, table=True):
     last_name: str | None = Field(default=None, max_length=255)
     hashed_password: str = Field(max_length=255)
     auth_source: str = Field(default="local", max_length=20)
+    oidc_issuer: str | None = Field(default=None, max_length=512)
+    oidc_subject: str | None = Field(default=None, max_length=255)
     active: bool = Field(default=True)
+    # Set when the password was chosen by someone else (CLI, administrator):
+    # the API refuses everything but the password change until it is cleared.
+    must_change_password: bool = Field(default=False)
     fs_uniquifier: str = Field(
         default_factory=lambda: uuid.uuid4().hex,
         max_length=64,
@@ -71,9 +81,11 @@ class User(SQLModel, table=True):
     roles: list[Role] = Relationship(back_populates="users", link_model=UserRoleLink)
 
     def has_role(self, role_name: str) -> bool:
+        """Whether the user holds the role ``role_name``."""
         return any(r.name == role_name for r in self.roles)
 
     def has_permission(self, permission: str) -> bool:
+        """Whether one of the user's roles grants ``permission``."""
         return any(r.has_permission(permission) for r in self.roles)
 
     def __repr__(self) -> str:
@@ -119,9 +131,7 @@ class WireGuardClient(SQLModel, table=True):
     private_key: str = Field(max_length=255)
     preshared_key: str | None = Field(default="")
     allocated_ips: str = Field(max_length=255)
-    allowed_ips: list[str] = Field(
-        default=["0.0.0.0/0"], max_length=255, sa_column=Column(JSON)
-    )
+    allowed_ips: list[str] = Field(default=["0.0.0.0/0"], max_length=255, sa_column=Column(JSON))
     use_server_dns: bool = Field(default=True)
     enabled: bool = Field(default=True)
     created_at: datetime = Field(default_factory=utc_now)
@@ -233,3 +243,17 @@ class GlobalSettings(SQLModel, table=True):
 
     def __repr__(self) -> str:
         return f"<GlobalSettings endpoint={self.endpoint_address}>"
+
+
+class RateLimitCounter(SQLModel, table=True):
+    """Requests counted for one key (scope and client IP) in the current window.
+
+    Stored in the database so that every Uvicorn worker shares the same counters.
+    """
+
+    __tablename__ = "rate_limit_counters"  # type: ignore
+
+    key: str = Field(primary_key=True, max_length=128)
+    # Start of the fixed window, in seconds since the epoch.
+    window_start: int = Field(index=True)
+    count: int = Field(default=0)

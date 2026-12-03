@@ -13,7 +13,7 @@
 }
 
 .page-title {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -79,7 +79,7 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   margin-bottom: 0.75rem;
 }
 .status-card-header i {
@@ -98,7 +98,7 @@
   font-size: 2rem;
 }
 .status-value.monospace {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 0.75rem;
 }
 .status-value.truncate {
@@ -112,7 +112,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.75rem;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   padding: 0.25rem 0.625rem;
   border-radius: 20px;
 }
@@ -162,7 +162,7 @@
   border-bottom: 1px solid var(--border-muted);
 }
 .section-header h2 {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -188,7 +188,7 @@
   background: var(--panel-bg-alt);
   color: var(--text-subtle);
   font-weight: 700;
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   font-size: 0.72rem;
@@ -203,7 +203,7 @@
   vertical-align: middle;
 }
 .data-table td.monospace {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 0.75rem;
 }
 .data-table td.truncate-cell {

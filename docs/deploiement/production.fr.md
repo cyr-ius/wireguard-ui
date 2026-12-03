@@ -28,7 +28,7 @@ Voir le détail dans [Authentification & sécurité](../fonctions/authentificati
 Activé par défaut (`RATE_LIMIT_ENABLED=true`). Ajustez `RATE_LIMIT_MAX_REQUESTS`/`RATE_LIMIT_WINDOW_SECONDS` selon votre trafic normal, et gardez `RATE_LIMIT_AUTH_MAX_REQUESTS` bas pour limiter le brute-force sur `/api/auth/login`.
 
 !!! warning "Déploiement mono-worker"
-Le rate-limiter et l'état du service WireGuard sont gérés **en mémoire, par process**. L'image ne doit pas être répliquée horizontalement (plusieurs conteneurs actifs simultanément) sans revoir cette architecture — un seul conteneur `wireguard-ui` doit gérer une interface `wg0` donnée.
+L'interface WireGuard est gérée par le conteneur lui-même (le rate limiting, lui, est partagé par la base). L'image ne doit pas être répliquée horizontalement (plusieurs conteneurs actifs simultanément) sans revoir cette architecture — un seul conteneur `wireguard-ui` doit gérer une interface `wg0` donnée.
 
 ## Sauvegardes
 
@@ -41,10 +41,10 @@ Deux volumes à sauvegarder régulièrement :
 
 ## Base de données en production
 
-SQLite convient pour un déploiement mono-instance. Pour un environnement plus exigeant (sauvegardes centralisées, réplication), configurez `DB_PATH` vers une instance PostgreSQL :
+SQLite convient pour un déploiement mono-instance. Pour un environnement plus exigeant (sauvegardes centralisées, réplication), configurez `DATABASE_URL` vers une instance PostgreSQL :
 
 ```env
-DB_PATH=postgresql://user:password@host:5432/wireguard_ui
+DATABASE_URL=postgresql://user:password@host:5432/wireguard_ui
 ```
 
 L'URL est automatiquement convertie vers le driver asynchrone `asyncpg` — voir [`config.py`](../architecture/backend.md#configpy).

@@ -1,0 +1,22 @@
+<table>
+  <thead>
+    <tr>
+      <th
+        data-testid="sort-name"
+        appSortHeader="name"
+        [sort]="sort()"
+        (sortChange)="sort.set($event)"
+      >
+        Name
+      </th>
+      <th
+        data-testid="sort-email"
+        appSortHeader="email"
+        [sort]="sort()"
+        (sortChange)="sort.set($event)"
+      >
+        Email
+      </th>
+    </tr>
+  </thead>
+</table>

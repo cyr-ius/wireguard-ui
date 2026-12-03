@@ -40,13 +40,9 @@ async def _run(*args: str, stdin: str | None = None) -> str:
         )
     except FileNotFoundError as exc:
         raise WireGuardError(f"Command not found: {args[0]}") from exc
-    stdout, stderr = await proc.communicate(
-        stdin.encode() if stdin is not None else None
-    )
+    stdout, stderr = await proc.communicate(stdin.encode() if stdin is not None else None)
     if proc.returncode != 0:
-        raise WireGuardError(
-            stderr.decode().strip() or f"Command failed: {' '.join(args)}"
-        )
+        raise WireGuardError(stderr.decode().strip() or f"Command failed: {' '.join(args)}")
     return stdout.decode().strip()
 
 
@@ -121,9 +117,7 @@ async def remove_peer(client: WireGuardClient, interface: str = "wg0") -> None:
     """Remove peer in config without restart."""
     try:
         await _run("wg", "set", interface, "peer", client.public_key, "remove")
-        await _run(
-            "ip", "-4", "route", "delete", client.allocated_ips, "dev", interface
-        )
+        await _run("ip", "-4", "route", "delete", client.allocated_ips, "dev", interface)
     except WireGuardError as exc:
         logger.warning("Error to remove peer (%s)", exc)
         raise WireGuardError(f"Remove peer failed {client.name}") from exc

@@ -34,7 +34,7 @@ app = FastAPI(
     title="WireGuard UI",
     version=app_settings.app_version,
     lifespan=lifespan,
-    docs_url=None,        # Swagger géré manuellement (auto-hébergé)
+    docs_url=None,  # Swagger géré manuellement (auto-hébergé)
     redoc_url=None,
     openapi_url="/api/openapi.json" if app_settings.swagger_enabled else None,
 )
@@ -46,7 +46,7 @@ app = FastAPI(
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `SecurityHeadersMiddleware` | Ajoute les en-têtes de sécurité (CSP, HSTS, X-Frame-Options, etc.) à chaque réponse.                                                                                                                                     |
 | `CsrfMiddleware`            | Protection CSRF _double-submit cookie_ : sur les méthodes non sûres (`POST`/`PUT`/`PATCH`/`DELETE`) d'une route `/api/*` authentifiée par cookie, exige que le header `X-CSRF-Token` corresponde au cookie `csrf_token`. |
-| `RateLimitMiddleware`       | Limite le nombre de requêtes par IP (fenêtre glissante), avec un seuil plus strict pour `/api/auth/login` et `/api/auth/token`.                                                                                          |
+| `RateLimitMiddleware`       | Limite le nombre de requêtes par IP (fenêtre fixe, compteurs partagés en base), avec un seuil plus strict pour `/api/auth/login` et `/api/auth/token`.                                                                   |
 
 Détails complets : [Authentification & sécurité](../fonctions/authentification.md).
 

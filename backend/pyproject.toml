@@ -5,13 +5,13 @@ description = "My Project"
 requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi[standard]==0.162.0",
+    "fastapi[standard]==0.165.0",
     "pydantic[email]",
     "pydantic-settings",
-    "sqlmodel==0.0.48",
+    "sqlmodel==0.0.50",
     "sqlalchemy[asyncio]",
     "alembic",
-    "python-jose[cryptography]",
+    "pyjwt[crypto]>=2.15.1",
     "python-multipart",
     "aiosqlite>=0.22.1",
     "bcrypt>=5.0.0",
@@ -26,26 +26,44 @@ packages = ["backend"]
 [dependency-groups]
 dev = [
     "mypy>=2.4.1",
-    "prek>=0.5.10",
-    "ruff>=0.17.3",
+    "prek>=0.5.11",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
 ]
 
 # ── Ruff (linter PEP8) ──────────────────────────────────────────────────────
 [tool.ruff]
-line-length = 88
+line-length = 100
+target-version = "py314"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
-ignore = ["E501"]
+# FAST: FastAPI parameters and dependencies declared with Annotated.
+# D10x: every public module, class and function has a docstring (FastAPI standard).
+select = ["E", "F", "W", "I", "B", "C4", "UP", "N", "FAST", "D100", "D101", "D102", "D103"]
+ignore = ["E501"]  # line length is handled by the formatter
+
+[tool.ruff.lint.per-file-ignores]
+# The environment is isolated before the application is imported.
+"tests/conftest.py" = ["E402"]
+# Test names describe the case; migrations follow the Alembic template.
+"tests/**" = ["D100", "D101", "D102", "D103"]
+"alembic/**" = ["D100", "D101", "D102", "D103"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["app", "backend"]
 
 # ── Ruff — format ────────────────────────────────────────────────────────────
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
 line-ending = "lf"
+
+# ── Pytest ───────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The application is imported as the ``backend.app`` package, as in the container.
+pythonpath = [".."]
+addopts = "-ra --strict-markers"
 
 # ── Mypy (type checking) ─────────────────────────────────────────────────────
 [tool.mypy]

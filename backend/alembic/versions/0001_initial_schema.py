@@ -101,9 +101,7 @@ def upgrade() -> None:
         sa.Column("oidc_client_id", sa.String(length=255), nullable=True),
         sa.Column("oidc_client_secret", sa.String(length=512), nullable=True),
         sa.Column("oidc_redirect_uri", sa.String(length=512), nullable=True),
-        sa.Column(
-            "oidc_post_logout_redirect_uri", sa.String(length=512), nullable=True
-        ),
+        sa.Column("oidc_post_logout_redirect_uri", sa.String(length=512), nullable=True),
         sa.Column("oidc_response_type", sa.String(length=50), nullable=True),
         sa.Column("oidc_scope", sa.String(length=255), nullable=True),
         sa.Column("smtp_server", sa.String(length=255), nullable=True),

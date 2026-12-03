@@ -1,16 +1,19 @@
-import { HttpClient } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
-import { map, Observable } from "rxjs";
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
 import {
   AppConfigResponse,
   AppVersionResponse,
+  AuditListQuery,
   AuditLogPage,
   ClientConfig,
+  ClientPage,
   ClientCreate,
   ClientUpdate,
   GlobalSettings,
   KeyPair,
   OidcAdminSettings,
+  OidcAuthorizeResponse,
   OidcPublicConfig,
   Pat,
   PatCreate,
@@ -26,11 +29,13 @@ import {
   TokenResponse,
   User,
   UserCreate,
+  UserListQuery,
+  UserPage,
   UserUpdate,
   WireGuardClient,
   WireGuardServer,
   WireGuardStatus,
-} from "../models/api.models";
+} from '../models/api.models';
 
 export interface WgStatus extends WireGuardStatus {
   is_running: boolean;
@@ -43,151 +48,154 @@ export interface GithubRelease {
   published_at: string;
 }
 
-export interface ApiErrorResponse {
-  code: string;
-  detail: any;
-  status: number;
+/** Query parameters of a list request, without the filters left empty. */
+function listParams(query: object): Record<string, string | number | boolean> {
+  return Object.fromEntries(
+    Object.entries(query).filter(
+      ([, value]) => value !== undefined && value !== null && value !== ''
+    )
+  );
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
 
   // ── Status ────────────────────────────────────────────────────────────────
 
   getStatus(): Observable<WgStatus> {
-    return this.http.get<WireGuardStatus>("/api/status").pipe(
-      map((status) => ({
+    return this.http.get<WireGuardStatus>('/api/status').pipe(
+      map(status => ({
         ...status,
-        is_running: status.state === "running",
-      })),
+        is_running: status.state === 'running',
+      }))
     );
   }
 
   getAppVersion(): Observable<AppVersionResponse> {
-    return this.http.get<AppVersionResponse>("/api/status/version");
+    return this.http.get<AppVersionResponse>('/api/status/version');
   }
 
   // ── Clients ───────────────────────────────────────────────────────────────
 
-  getClients(): Observable<WireGuardClient[]> {
-    return this.http.get<WireGuardClient[]>("/api/clients");
+  getClients(limit: number, offset: number): Observable<ClientPage> {
+    return this.http.get<ClientPage>('/api/clients', { params: { limit, offset } });
   }
 
   createClient(data: ClientCreate): Observable<WireGuardClient> {
-    return this.http.post<WireGuardClient>("/api/clients", data);
+    return this.http.post<WireGuardClient>('/api/clients', data);
   }
 
   updateClient(id: number, data: ClientUpdate): Observable<WireGuardClient> {
-    return this.http.patch<WireGuardClient>("/api/clients/" + id, data);
+    return this.http.patch<WireGuardClient>('/api/clients/' + id, data);
   }
 
   deleteClient(id: number): Observable<void> {
-    return this.http.delete<void>("/api/clients/" + id);
+    return this.http.delete<void>('/api/clients/' + id);
   }
 
   getClientConfig(id: number, includeQr = true): Observable<ClientConfig> {
-    return this.http.get<ClientConfig>("/api/clients/" + id + "/config", {
+    return this.http.get<ClientConfig>('/api/clients/' + id + '/config', {
       params: { include_qr: includeQr },
     });
   }
 
   getClientConfigUrl(id: number): string {
-    return "/api/clients/" + id + "/config";
+    return '/api/clients/' + id + '/config';
   }
 
   /** Send the WireGuard config by email to the client */
   sendClientEmail(id: number, body: SendClientEmailRequest): Observable<void> {
-    return this.http.post<void>("/api/clients/" + id + "/send-email", body);
+    return this.http.post<void>('/api/clients/' + id + '/send-email', body);
   }
 
   /** Get next suggested IP for a new client based on server CIDR and existing clients */
   suggestClientIp(): Observable<SuggestIpResponse> {
-    return this.http.get<SuggestIpResponse>("/api/clients/suggest-ip");
+    return this.http.get<SuggestIpResponse>('/api/clients/suggest-ip');
   }
 
   // ── Server ────────────────────────────────────────────────────────────────
 
   getServer(): Observable<WireGuardServer> {
-    return this.http.get<WireGuardServer>("/api/server");
+    return this.http.get<WireGuardServer>('/api/server');
   }
 
   upsertServer(data: ServerCreate): Observable<WireGuardServer> {
-    return this.http.put<WireGuardServer>("/api/server", data);
+    return this.http.put<WireGuardServer>('/api/server', data);
   }
 
   resetServer(): Observable<void> {
-    return this.http.delete<void>("/api/server");
+    return this.http.delete<void>('/api/server');
   }
 
   generateServerKeypair(): Observable<KeyPair> {
-    return this.http.post<KeyPair>("/api/server/keypair", {});
+    return this.http.post<KeyPair>('/api/server/keypair', {});
   }
 
   applyServerConfig(): Observable<void> {
-    return this.http.post<void>("/api/server/apply", {});
+    return this.http.post<void>('/api/server/apply', {});
   }
 
-  serverServiceControl(action: "start" | "stop" | "restart"): Observable<void> {
-    return this.http.post<void>("/api/server/service/" + action, {});
+  serverServiceControl(action: 'start' | 'stop' | 'restart'): Observable<void> {
+    return this.http.post<void>('/api/server/service/' + action, {});
   }
 
   // ── Settings ──────────────────────────────────────────────────────────────
 
   getSettings(): Observable<GlobalSettings> {
-    return this.http.get<GlobalSettings>("/api/settings");
+    return this.http.get<GlobalSettings>('/api/settings');
   }
 
   updateSettings(data: SettingsUpdate): Observable<GlobalSettings> {
-    return this.http.patch<GlobalSettings>("/api/settings", data);
+    return this.http.patch<GlobalSettings>('/api/settings', data);
   }
 
   resetSettings(): Observable<void> {
-    return this.http.delete<void>("/api/settings/reset");
+    return this.http.delete<void>('/api/settings/reset');
   }
 
   // ── SMTP ──────────────────────────────────────────────────────────────────
 
   getSmtpSettings(): Observable<SmtpSettings> {
-    return this.http.get<SmtpSettings>("/api/smtp");
+    return this.http.get<SmtpSettings>('/api/smtp');
   }
 
   updateSmtpSettings(data: SmtpSettingsUpdate): Observable<SmtpSettings> {
-    return this.http.put<SmtpSettings>("/api/smtp", data);
+    return this.http.put<SmtpSettings>('/api/smtp', data);
   }
 
   resetSmtpSettings(): Observable<SmtpSettings> {
-    return this.http.delete<SmtpSettings>("/api/smtp/reset");
+    return this.http.delete<SmtpSettings>('/api/smtp/reset');
   }
 
   testSmtpSettings(data: SmtpTestRequest): Observable<void> {
-    return this.http.post<void>("/api/smtp/test", data);
+    return this.http.post<void>('/api/smtp/test', data);
   }
 
   // ── Users ─────────────────────────────────────────────────────────────────
 
-  getUsers(): Observable<User[]> {
-    return this.http.get<User[]>("/api/users");
+  getUsers(query: UserListQuery): Observable<UserPage> {
+    return this.http.get<UserPage>('/api/users', { params: listParams(query) });
   }
 
   getRoles(): Observable<Role[]> {
-    return this.http.get<Role[]>("/api/users/utils/roles");
+    return this.http.get<Role[]>('/api/users/utils/roles');
   }
 
   createUser(data: UserCreate): Observable<User> {
-    return this.http.post<User>("/api/users", data);
+    return this.http.post<User>('/api/users', data);
   }
 
   updateUser(id: number, data: UserUpdate): Observable<User> {
-    return this.http.patch<User>("/api/users/" + id, data);
+    return this.http.patch<User>('/api/users/' + id, data);
   }
 
   deleteUser(id: number): Observable<void> {
-    return this.http.delete<void>("/api/users/" + id);
+    return this.http.delete<void>('/api/users/' + id);
   }
 
   changePassword(current_password: string, new_password: string): Observable<void> {
-    return this.http.post<void>("/api/auth/change-password", {
+    return this.http.post<void>('/api/auth/change-password', {
       current_password,
       new_password,
     });
@@ -196,66 +204,70 @@ export class ApiService {
   // ── GitHub releases ───────────────────────────────────────────────────────
 
   getLatestGithubRelease(): Observable<GithubRelease> {
-    return this.http.get<GithubRelease>("/api/status/latest-release");
+    return this.http.get<GithubRelease>('/api/status/latest-release');
   }
 
   // ── OIDC ──────────────────────────────────────────────────────────────────
 
   getOidcSettings(): Observable<OidcAdminSettings> {
-    return this.http.get<OidcAdminSettings>("/api/oidc/settings");
+    return this.http.get<OidcAdminSettings>('/api/oidc/settings');
   }
 
   updateOidcSettings(data: OidcAdminSettings): Observable<OidcAdminSettings> {
-    return this.http.put<OidcAdminSettings>("/api/oidc/settings", data);
+    return this.http.put<OidcAdminSettings>('/api/oidc/settings', data);
   }
 
   getOidcPublicConfig(): Observable<OidcPublicConfig> {
-    return this.http.get<OidcPublicConfig>("/api/oidc/config");
+    return this.http.get<OidcPublicConfig>('/api/oidc/config');
   }
 
-  oidcCallback(code: string): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>("/api/oidc/callback", { code });
+  oidcAuthorize(): Observable<OidcAuthorizeResponse> {
+    return this.http.post<OidcAuthorizeResponse>('/api/oidc/authorize', {});
+  }
+
+  oidcCallback(code: string, state: string): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>('/api/oidc/callback', { code, state });
   }
 
   resetOidcSettings(): Observable<void> {
-    return this.http.delete<void>("/api/oidc/reset");
+    return this.http.delete<void>('/api/oidc/reset');
   }
 
   // ── App config ────────────────────────────────────────────────────────────
 
   getAppConfig(): Observable<AppConfigResponse> {
-    return this.http.get<AppConfigResponse>("/api/auth/config");
+    return this.http.get<AppConfigResponse>('/api/auth/config');
   }
 
   // ── Audit log ─────────────────────────────────────────────────────────────
 
-  getAuditLog(limit: number, offset: number): Observable<AuditLogPage> {
-    return this.http.get<AuditLogPage>("/api/audit", { params: { limit, offset } });
+  getAuditLog(query: AuditListQuery): Observable<AuditLogPage> {
+    return this.http.get<AuditLogPage>('/api/audit', { params: listParams(query) });
   }
 
   // ── Personal Access Tokens ───────────────────────────────────────────────
 
   getTokens(): Observable<Pat[]> {
-    return this.http.get<Pat[]>("/api/pat");
+    return this.http.get<Pat[]>('/api/pat');
   }
 
   createToken(data: PatCreate): Observable<PatCreateResponse> {
-    return this.http.post<PatCreateResponse>("/api/pat", data);
+    return this.http.post<PatCreateResponse>('/api/pat', data);
   }
 
   revokeToken(id: number): Observable<void> {
-    return this.http.delete<void>("/api/pat/" + id);
+    return this.http.delete<void>('/api/pat/' + id);
   }
 }
 
 // ── Service facades ──────────────────────────────────────────────────────────
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class ClientsService {
   private readonly api = inject(ApiService);
 
-  list(): Observable<WireGuardClient[]> {
-    return this.api.getClients();
+  list(limit: number, offset: number): Observable<ClientPage> {
+    return this.api.getClients(limit, offset);
   }
 
   create(data: ClientCreate): Observable<WireGuardClient> {
@@ -283,7 +295,7 @@ export class ClientsService {
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class ServerService {
   private readonly api = inject(ApiService);
 
@@ -307,12 +319,12 @@ export class ServerService {
     return this.api.applyServerConfig();
   }
 
-  controlService(action: "start" | "stop" | "restart"): Observable<void> {
+  controlService(action: 'start' | 'stop' | 'restart'): Observable<void> {
     return this.api.serverServiceControl(action);
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class SettingsService {
   private readonly api = inject(ApiService);
 
@@ -329,7 +341,7 @@ export class SettingsService {
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class SmtpService {
   private readonly api = inject(ApiService);
 
@@ -350,12 +362,12 @@ export class SmtpService {
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class UsersService {
   private readonly api = inject(ApiService);
 
-  list(): Observable<User[]> {
-    return this.api.getUsers();
+  list(query: UserListQuery): Observable<UserPage> {
+    return this.api.getUsers(query);
   }
 
   getRoles(): Observable<Role[]> {
@@ -375,7 +387,7 @@ export class UsersService {
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class OidcService {
   private readonly api = inject(ApiService);
 
@@ -391,8 +403,13 @@ export class OidcService {
     return this.api.getOidcPublicConfig();
   }
 
-  callback(code: string): Observable<TokenResponse> {
-    return this.api.oidcCallback(code);
+  /** Ask the backend for the IdP URL; it keeps state, nonce and PKCE verifier. */
+  authorize(): Observable<OidcAuthorizeResponse> {
+    return this.api.oidcAuthorize();
+  }
+
+  callback(code: string, state: string): Observable<TokenResponse> {
+    return this.api.oidcCallback(code, state);
   }
 
   resetAdminSettings(): Observable<void> {
@@ -400,16 +417,16 @@ export class OidcService {
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class AuditService {
   private readonly api = inject(ApiService);
 
-  list(limit: number, offset: number): Observable<AuditLogPage> {
-    return this.api.getAuditLog(limit, offset);
+  list(query: AuditListQuery): Observable<AuditLogPage> {
+    return this.api.getAuditLog(query);
   }
 }
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class PatService {
   private readonly api = inject(ApiService);
 

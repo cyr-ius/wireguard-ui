@@ -4,20 +4,17 @@ JWT authentication helpers and FastAPI dependency functions.
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
-import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
     OAuth2PasswordBearer,
 )
-from jose import JWTError, jwt
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -28,10 +25,9 @@ from .models import User
 from .proxy import is_https
 from .services.pat import TOKEN_PREFIX, resolve_user_from_pat
 
-SECRET_KEY = app_settings.secret_key
+SECRET_KEY = app_settings.signing_key()
 ALGORITHM = app_settings.jwt_algorithm
 EXPIRE_MIN = app_settings.access_token_expire_minutes
-PASSWORD_HASH_ROUNDS = app_settings.bcrypt_rounds
 
 # Names of the cookies / header used for the browser session and CSRF protection.
 ACCESS_COOKIE = "access_token"
@@ -97,44 +93,17 @@ def clear_auth_cookies(response: Response, request: Request) -> None:
     )
 
 
-def _bcrypt_input(password: str) -> bytes:
-    """SHA-256 + base64 encode password to avoid bcrypt 72-byte truncation."""
-    digest = hashlib.sha256(password.encode("utf-8")).digest()
-    return base64.b64encode(digest)
-
-
-def hash_password(password: str) -> str:
-    """Return bcrypt hash of plain password."""
-    return bcrypt.hashpw(
-        _bcrypt_input(password),
-        bcrypt.gensalt(rounds=PASSWORD_HASH_ROUNDS),
-    ).decode("utf-8")
-
-
-def verify_password(plain: str, hashed: str) -> bool:
-    """Return True if plain matches hashed; supports legacy raw-bcrypt hashes."""
-    encoded_hash = hashed.encode("utf-8")
-    try:
-        if bcrypt.checkpw(_bcrypt_input(plain), encoded_hash):
-            return True
-        return bcrypt.checkpw(plain.encode("utf-8"), encoded_hash)
-    except ValueError:
-        return False
-
-
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Create and return a signed JWT."""
     payload = data.copy()
-    payload["exp"] = datetime.now(UTC) + (
-        expires_delta or timedelta(minutes=EXPIRE_MIN)
-    )
+    payload["exp"] = datetime.now(UTC) + (expires_delta or timedelta(minutes=EXPIRE_MIN))
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 async def get_token(
     request: Request,
-    bearer: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    oauth_bearer: str | None = Depends(oauth2_scheme),
+    bearer: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    oauth_bearer: Annotated[str | None, Depends(oauth2_scheme)],
 ) -> str:
     """Return the session JWT or PAT, from the cookie or either Bearer scheme."""
     token = (
@@ -151,10 +120,28 @@ async def get_token(
     return token
 
 
+# Routes a user whose password must be changed may still call.
+PASSWORD_CHANGE_ALLOWED_PATHS = frozenset(
+    {"/api/auth/me", "/api/auth/config", "/api/auth/change-password"}
+)
+
+
 async def get_current_user(
-    token: str = Depends(get_token),
-    db: AsyncSession = Depends(get_db),
+    request: Request,
+    token: Annotated[str, Depends(get_token)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
+    """Return the authenticated user; 403 while their password must be changed."""
+    user = await _resolve_user(token, db)
+    if user.must_change_password and request.url.path not in (PASSWORD_CHANGE_ALLOWED_PATHS):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Password change required",
+        )
+    return user
+
+
+async def _resolve_user(token: str, db: AsyncSession) -> User:
     """Resolve the authenticated User from a JWT session or a PAT, raise 401 if invalid."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -173,8 +160,8 @@ async def get_current_user(
         username: str | None = payload.get("sub")
         if not username:
             raise credentials_exception
-    except JWTError:
-        raise credentials_exception
+    except jwt.InvalidTokenError:
+        raise credentials_exception from None
 
     result = await db.exec(
         select(User).where(User.username == username).options(selectinload(User.roles))  # type: ignore
@@ -195,13 +182,13 @@ async def get_current_user_optional(request: Request, db: AsyncSession) -> User 
     if not token:
         return None
     try:
-        return await get_current_user(token, db)
+        return await _resolve_user(token, db)
     except HTTPException:
         return None
 
 
 async def get_current_admin(
-    current_user: User = Depends(get_current_user),
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """Raise 403 unless the current user has the 'admin' role."""
     if not current_user.has_role("admin"):

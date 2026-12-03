@@ -17,6 +17,8 @@ erDiagram
         string email UK
         string hashed_password
         string auth_source "local | oidc"
+        string oidc_issuer
+        string oidc_subject
         bool active
         string fs_uniquifier UK
     }
@@ -104,6 +106,7 @@ erDiagram
 | `0002_split_settings_tables` | Split of settings into dedicated tables (`oidc_settings`, `smtp_settings`, `global_settings`). |
 | `003_auth_source`            | Added the `auth_source` column on `users` (OIDC support).                                      |
 | `0004_audit_and_pat`         | Added the `audit_log` and `personal_access_tokens` tables.                                     |
+| `0005_oidc_identity`         | Added `oidc_issuer` / `oidc_subject` on `users` (unique pair identifying an OIDC account).     |
 
 ### `alembic/env.py`
 
@@ -134,4 +137,4 @@ A post-write hook (`alembic.ini`) automatically runs `ruff check --fix` on the g
 
 ## Default database
 
-By default, the application uses **SQLite** (`DB_PATH=sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db`), sufficient for a single-instance deployment. **PostgreSQL** is also supported: simply provide a `postgres://` or `postgresql://` URL, automatically converted to the async `asyncpg` driver by the `normalize_db_path` validator in [`config.py`](backend.md#configpy).
+By default, the application uses **SQLite** (`DATABASE_URL=sqlite+aiosqlite:////var/lib/wireguard-ui/wireguard_ui.db`), sufficient for a single-instance deployment. **PostgreSQL** is also supported: simply provide a `postgres://` or `postgresql://` URL, automatically converted to the async `asyncpg` driver by the `normalize_db_path` validator in [`config.py`](backend.md#configpy).

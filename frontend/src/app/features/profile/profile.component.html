@@ -7,6 +7,13 @@
     </div>
   </div>
 
+  @if (mustChangePassword()) {
+    <div class="alert alert-warning" role="alert" data-testid="password-change-required">
+      <i class="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+      Your password was set by an administrator. Choose a new one to continue.
+    </div>
+  }
+
   <div-error [errorRef]="error()" [successRef]="successMessage()"></div-error>
 
   <form class="config-form" [formRoot]="passwordForm">
@@ -77,6 +84,10 @@
             ></form-extra-fields>
           </div>
         </div>
+        <app-password-policy
+          [password]="passwordModel().new_password"
+          [confirmation]="passwordModel().confirm_password"
+        />
       </div>
 
       <div class="form-actions">
@@ -143,9 +154,9 @@
                     <code>{{ token.token_prefix }}…</code>
                   </td>
                   <td>
-                    {{ token.expires_at ? (token.expires_at | date: "mediumDate") : "Never" }}
+                    {{ token.expires_at ? (token.expires_at | date: 'mediumDate') : 'Never' }}
                   </td>
-                  <td>{{ token.last_used_at ? (token.last_used_at | date: "short") : "Never" }}</td>
+                  <td>{{ token.last_used_at ? (token.last_used_at | date: 'short') : 'Never' }}</td>
                   <td>
                     <button
                       class="action-btn danger"
@@ -201,7 +212,7 @@
             <option value="1y">1 year</option>
             <option value="unlimited">Unlimited (never expires)</option>
           </select>
-          @if (newTokenDuration() === "unlimited") {
+          @if (newTokenDuration() === 'unlimited') {
             <p class="form-error mt-1">
               <i class="bi bi-exclamation-triangle-fill me-1"></i>
               A token that never expires is a standing credential: anyone who obtains it can call
@@ -230,8 +241,8 @@
       </div>
       <h2 class="confirm-title">Revoke Token</h2>
       <p class="confirm-msg">
-        Revoke <strong>{{ revokeTarget()!.name }}</strong
-        >? Any client using it will immediately lose access.
+        Revoke <strong>{{ revokeTarget()!.name }}</strong>? Any client using it will immediately
+        lose access.
       </p>
       <div class="modal-footer justify-content-center">
         <button class="btn btn-secondary" (click)="revokeTarget.set(null)">Cancel</button>

@@ -14,7 +14,7 @@
 }
 
 .page-title {
-  font-family: "Courier New", monospace;
+  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -157,7 +157,7 @@
 code.detail-value {
   font-size: 0.8rem;
   color: #334155;
-  font-family: "Fira Code", monospace;
+  font-family: 'Fira Code', monospace;
   background: #f8fafc;
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
@@ -418,7 +418,7 @@ code.detail-value {
   background: #0d1b2a;
   color: #a8d8ea;
   font-size: 0.8rem;
-  font-family: "Fira Code", monospace;
+  font-family: 'Fira Code', monospace;
   border-radius: 0 0 16px 16px;
   overflow-x: auto;
   white-space: pre;
@@ -540,42 +540,42 @@ code.detail-value {
 }
 
 /* ── Dark theme overrides ────────────────────────────────────────────────── */
-[data-theme="dark"] .client-card,
-[data-theme="dark"] .modal-panel,
-[data-theme="dark"] .modal-header {
+[data-theme='dark'] .client-card,
+[data-theme='dark'] .modal-panel,
+[data-theme='dark'] .modal-header {
   background: var(--panel-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--text-secondary) !important;
 }
 
-[data-theme="dark"] .client-name,
-[data-theme="dark"] .modal-title,
-[data-theme="dark"] .confirm-title {
+[data-theme='dark'] .client-name,
+[data-theme='dark'] .modal-title,
+[data-theme='dark'] .confirm-title {
   color: var(--text-primary) !important;
 }
 
-[data-theme="dark"] .client-actions,
-[data-theme="dark"] .action-btn,
-[data-theme="dark"] .email-option-card {
+[data-theme='dark'] .client-actions,
+[data-theme='dark'] .action-btn,
+[data-theme='dark'] .email-option-card {
   background: var(--panel-bg-alt) !important;
   border-color: var(--border-muted) !important;
   color: var(--text-secondary) !important;
 }
 
-[data-theme="dark"] .form-control,
-[data-theme="dark"] .form-select {
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .form-select {
   background: var(--input-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--input-text) !important;
 }
 
-[data-theme="dark"] .lang-option {
+[data-theme='dark'] .lang-option {
   background: var(--panel-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--text-muted) !important;
 }
 
-[data-theme="dark"] .qr-image-wrap {
+[data-theme='dark'] .qr-image-wrap {
   background: var(--panel-bg-alt);
   border-color: var(--border-color);
 }

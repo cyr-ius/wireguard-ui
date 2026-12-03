@@ -18,9 +18,7 @@ depends_on = None
 def upgrade() -> None:
     op.add_column(
         "users",
-        sa.Column(
-            "auth_source", sa.String(length=20), nullable=False, server_default="local"
-        ),
+        sa.Column("auth_source", sa.String(length=20), nullable=False, server_default="local"),
     )
 
 

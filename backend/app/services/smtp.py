@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from typing import cast
+
+from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType, NameEmail
+from pydantic import SecretStr
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from ..exceptions import BadRequestError
 from ..models import SmtpSettings
 from ..schemas import SmtpSettingsResponse, SmtpSettingsUpdate
+from .email import _resolve_mail_from
 
 SMTP_DEFAULTS: dict = {
     "server": None,
@@ -80,3 +86,63 @@ def build_smtp_update_dict(payload: SmtpSettingsUpdate) -> dict:
     ):
         update["password"] = payload.smtp_password
     return update
+
+
+async def update_smtp_settings(db: AsyncSession, payload: SmtpSettingsUpdate) -> SmtpSettings:
+    """Apply the fields set in ``payload``; a blank password keeps the saved one."""
+    smtp = await get_or_create_smtp_settings(db)
+    smtp.sqlmodel_update(build_smtp_update_dict(payload))
+    db.add(smtp)
+    await db.commit()
+    await db.refresh(smtp)
+    return smtp
+
+
+async def reset_smtp_settings(db: AsyncSession) -> SmtpSettings:
+    """Put every mail setting back to its default."""
+    smtp = await get_or_create_smtp_settings(db)
+    smtp.sqlmodel_update(SMTP_DEFAULTS)
+    db.add(smtp)
+    await db.commit()
+    await db.refresh(smtp)
+    return smtp
+
+
+async def build_test_email(db: AsyncSession, recipient: str) -> tuple[FastMail, MessageSchema]:
+    """Return a mailer and a test message for the saved SMTP settings.
+
+    Raises BadRequestError when SMTP is not configured or has no valid sender.
+    """
+    smtp = (await db.exec(select(SmtpSettings))).one_or_none()
+    if not smtp or not smtp.server or not smtp.port:
+        raise BadRequestError("SMTP is not configured. Please save SMTP settings first.")
+    try:
+        mail_from = _resolve_mail_from(smtp)
+    except ValueError as exc:
+        raise BadRequestError(str(exc)) from exc
+
+    mailer = FastMail(
+        ConnectionConfig(
+            MAIL_USERNAME=smtp.username or "",
+            MAIL_PASSWORD=SecretStr(smtp.password or ""),
+            MAIL_PORT=smtp.port,
+            MAIL_SERVER=smtp.server,
+            MAIL_STARTTLS=smtp.tls,
+            MAIL_SSL_TLS=smtp.ssl,
+            USE_CREDENTIALS=bool(smtp.username),
+            VALIDATE_CERTS=smtp.verify,
+            MAIL_FROM=mail_from,
+            MAIL_FROM_NAME=smtp.from_name or "WireGuard UI",
+        )
+    )
+    message = MessageSchema(
+        subject="WireGuard UI — SMTP Test Email",
+        recipients=cast(list[NameEmail], [recipient]),
+        body=(
+            "<h2>SMTP Configuration Test</h2>"
+            "<p>Your SMTP settings are correctly configured.</p>"
+            "<p>This test email was sent by <strong>WireGuard UI</strong>.</p>"
+        ),
+        subtype=MessageType.html,
+    )
+    return mailer, message

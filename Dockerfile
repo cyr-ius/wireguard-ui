@@ -1,11 +1,12 @@
 # ─── Stage 1: Build Angular Frontend ──────────────────────────────────────
-FROM node:22-alpine AS frontend-builder
+# Same major version as the CI (web-ci.yml): its npm wrote package-lock.json.
+FROM node:24-alpine AS frontend-builder
 
 WORKDIR /build/frontend
 
 # Install dependencies
-COPY frontend/package.json ./
-RUN npm install
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
 # Copy source and build
 COPY frontend/ ./
@@ -29,11 +30,13 @@ RUN apk add --no-cache \
     ca-certificates
 
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+# Pinned by version and digest: Dependabot (docker ecosystem) proposes the updates.
+COPY --from=ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb225fd82d8ce6d66a81254bac85 /uv /usr/local/bin/uv
 
 # Copy Supervisor configuration template file
 COPY ./docker/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY ./docker/wireguard-ui-cli.sh /usr/local/bin/wireguard-ui-cli
+RUN chmod +x /entrypoint.sh /usr/local/bin/wireguard-ui-cli
 
 ENV UV_NO_CACHE=true
 ENV UV_COMPILE_BYTECODE=1

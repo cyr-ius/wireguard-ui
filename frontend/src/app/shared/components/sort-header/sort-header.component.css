@@ -1,0 +1,19 @@
+/* A button that looks like the header text it replaces. */
+.sort-button {
+  all: inherit;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid var(--bs-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.sort-idle {
+  opacity: 0.4;
+}

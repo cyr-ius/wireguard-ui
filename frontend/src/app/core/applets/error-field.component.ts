@@ -1,36 +1,12 @@
-import { Component, input } from "@angular/core";
-import { ApiError } from "../models/api-error.model";
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ApiError } from '../models/api-error.model';
 
 @Component({
-  selector: "div-error",
+  selector: 'div-error',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
-  template: `
-    @if (errorRef(); as error) {
-      @if (error.details && error.details.length > 0) {
-        <div class="alert alert-danger">
-          <ul class="mb-0">
-            @for (detail of error.details; track detail.kind) {
-              <li>
-                @if (detail.kind) {
-                  <strong>{{ detail.kind }}</strong>:
-                }
-                {{ detail.message }}
-              </li>
-            }
-          </ul>
-        </div>
-      } @else {
-        <div class="alert alert-danger">
-          <i class="bi bi-exclamation-triangle"></i>{{ error.message }}
-        </div>
-      }
-    }
-    @if (successRef(); as string) {
-      <div class="alert alert-success">
-        <i class="bi bi-check-circle-fill me-2"></i>{{ successRef() }}
-      </div>
-    }
-  `,
+  templateUrl: './error-field.component.html',
+  styleUrl: './error-field.component.css',
 })
 export class ErrorField {
   readonly errorRef = input<ApiError | null>(null);

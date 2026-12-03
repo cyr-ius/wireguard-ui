@@ -22,24 +22,16 @@ def upgrade() -> None:
         sa.Column("enabled", sa.Boolean(), nullable=False, server_default="0"),
         sa.Column("oidc_only", sa.Boolean(), nullable=False, server_default="0"),
         sa.Column("issuer", sa.String(length=512), nullable=False, server_default=""),
-        sa.Column(
-            "client_id", sa.String(length=255), nullable=False, server_default=""
-        ),
-        sa.Column(
-            "client_secret", sa.String(length=512), nullable=False, server_default=""
-        ),
-        sa.Column(
-            "redirect_uri", sa.String(length=512), nullable=False, server_default=""
-        ),
+        sa.Column("client_id", sa.String(length=255), nullable=False, server_default=""),
+        sa.Column("client_secret", sa.String(length=512), nullable=False, server_default=""),
+        sa.Column("redirect_uri", sa.String(length=512), nullable=False, server_default=""),
         sa.Column(
             "post_logout_redirect_uri",
             sa.String(length=512),
             nullable=False,
             server_default="",
         ),
-        sa.Column(
-            "response_type", sa.String(length=50), nullable=False, server_default="code"
-        ),
+        sa.Column("response_type", sa.String(length=50), nullable=False, server_default="code"),
         sa.Column(
             "scope",
             sa.String(length=255),
@@ -66,9 +58,7 @@ def upgrade() -> None:
         sa.Column("tls", sa.Boolean(), nullable=False, server_default="1"),
         sa.Column("ssl", sa.Boolean(), nullable=False, server_default="0"),
         sa.Column("verify", sa.Boolean(), nullable=False, server_default="1"),
-        sa.Column(
-            "default_language", sa.String(length=5), nullable=False, server_default="en"
-        ),
+        sa.Column("default_language", sa.String(length=5), nullable=False, server_default="en"),
         sa.PrimaryKeyConstraint("id"),
     )
 
@@ -149,9 +139,7 @@ def downgrade() -> None:
         batch_op.add_column(sa.Column("oidc_client_secret", sa.String(512)))
         batch_op.add_column(sa.Column("oidc_redirect_uri", sa.String(512)))
         batch_op.add_column(sa.Column("oidc_post_logout_redirect_uri", sa.String(512)))
-        batch_op.add_column(
-            sa.Column("oidc_response_type", sa.String(50), server_default="code")
-        )
+        batch_op.add_column(sa.Column("oidc_response_type", sa.String(50), server_default="code"))
         batch_op.add_column(sa.Column("oidc_scope", sa.String(255)))
         batch_op.add_column(sa.Column("smtp_server", sa.String(255)))
         batch_op.add_column(sa.Column("smtp_port", sa.Integer()))
@@ -164,9 +152,7 @@ def downgrade() -> None:
         batch_op.add_column(sa.Column("smtp_tls", sa.Boolean(), server_default="1"))
         batch_op.add_column(sa.Column("smtp_ssl", sa.Boolean(), server_default="0"))
         batch_op.add_column(sa.Column("smtp_verify", sa.Boolean(), server_default="1"))
-        batch_op.add_column(
-            sa.Column("default_email_language", sa.String(5), server_default="en")
-        )
+        batch_op.add_column(sa.Column("default_email_language", sa.String(5), server_default="en"))
 
     op.execute("""
         UPDATE global_settings SET

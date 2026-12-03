@@ -1,74 +1,16 @@
-import secrets
-import time
+"""HTTP middlewares: rate limiting, CSRF protection and security headers."""
 
-from fastapi import HTTPException, Request, status
+import secrets
+
+from fastapi import Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 from .auth import ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER
 from .config import app_settings
+from .database import AsyncSessionLocal
 from .proxy import client_ip
-
-
-class SlidingWindowRateLimiter:
-    """Track request timestamps per key within a fixed time window.
-
-    Suitable for the single-worker deployment this image ships with. For a
-    multi-process or multi-replica setup, back this with a shared store such
-    as Redis instead.
-    """
-
-    _PRUNE_THRESHOLD = 1024
-
-    def __init__(self, max_requests: int, window_seconds: int) -> None:
-        self.max_requests = max_requests
-        self.window_seconds = window_seconds
-        self._hits: dict[str, list[float]] = {}
-
-    def _prune(self, cutoff: float) -> None:
-        """Drop keys whose recorded hits have all fallen outside the window."""
-        for key in list(self._hits):
-            fresh = [t for t in self._hits[key] if t > cutoff]
-            if fresh:
-                self._hits[key] = fresh
-            else:
-                del self._hits[key]
-
-    def check(self, key: str) -> None:
-        """Record a hit for ``key``; raise HTTP 429 once the limit is exceeded."""
-        now = time.monotonic()
-        cutoff = now - self.window_seconds
-
-        if len(self._hits) > self._PRUNE_THRESHOLD:
-            self._prune(cutoff)
-
-        hits = [t for t in self._hits.get(key, ()) if t > cutoff]
-        if len(hits) >= self.max_requests:
-            self._hits[key] = hits
-            retry_after = max(int(self.window_seconds - (now - hits[0])) + 1, 1)
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many attempts. Please try again later.",
-                headers={"Retry-After": str(retry_after)},
-            )
-
-        hits.append(now)
-        self._hits[key] = hits
-
-
-# Broad per-IP throttle applied to every /api request by RateLimitMiddleware.
-global_limiter = SlidingWindowRateLimiter(
-    app_settings.rate_limit_max,
-    app_settings.rate_limit_window,
-)
-
-# Stricter per-IP throttle reserved for credential-accepting auth endpoints,
-# where brute-forcing is the real threat. Shares the same window as the global
-# limiter but allows far fewer hits.
-auth_limiter = SlidingWindowRateLimiter(
-    app_settings.rate_limit_auth_max,
-    app_settings.rate_limit_window,
-)
+from .services import rate_limit
 
 # Endpoints that accept credentials and therefore warrant the stricter bucket.
 AUTH_PATHS = frozenset({"/api/auth/login", "/api/auth/token"})
@@ -78,7 +20,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     """Per-IP request throttle for the API surface, in two tiers.
 
     Every ``/api`` request (except the health check) is counted against a
-    sliding-window limiter keyed on the trusted-proxy aware client IP, so a
+    fixed-window counter, shared by every worker through the database and keyed
+    on the trusted-proxy aware client IP, so a
     client behind a declared reverse proxy is throttled on its real address and
     cannot escape it by forging ``X-Forwarded-For``. Authentication endpoints
     use a separate, stricter bucket to slow credential brute-force without
@@ -87,23 +30,22 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next):
+        """Count the request and answer 429 once its client is over the limit."""
         path = request.url.path
-        if (
-            app_settings.rate_limit_enabled
-            and path.startswith("/api")
-            and path != "/api/health"
-        ):
+        if app_settings.rate_limit_enabled and path.startswith("/api") and path != "/api/health":
             if path in AUTH_PATHS:
-                limiter, scope = auth_limiter, "auth"
+                scope, limit = "auth", app_settings.rate_limit_auth_max
             else:
-                limiter, scope = global_limiter, "global"
-            try:
-                limiter.check(f"{scope}:{client_ip(request)}")
-            except HTTPException as exc:
+                scope, limit = "global", app_settings.rate_limit_max
+            async with AsyncSessionLocal() as db:
+                retry_after = await rate_limit.hit(
+                    db, f"{scope}:{client_ip(request)}", limit, app_settings.rate_limit_window
+                )
+            if retry_after is not None:
                 return JSONResponse(
-                    status_code=exc.status_code,
-                    content={"detail": exc.detail},
-                    headers=exc.headers,
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    content={"detail": "Too many attempts. Please try again later."},
+                    headers={"Retry-After": str(retry_after)},
                 )
         return await call_next(request)
 
@@ -120,6 +62,7 @@ class CsrfMiddleware(BaseHTTPMiddleware):
     SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 
     async def dispatch(self, request: Request, call_next):
+        """Reject an unsafe cookie-authenticated request without a matching CSRF token."""
         if (
             request.method not in self.SAFE_METHODS
             and request.url.path.startswith("/api")
@@ -160,6 +103,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
 
     async def dispatch(self, request: Request, call_next):
+        """Add the security headers to the response."""
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -168,8 +112,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Permissions-Policy"] = (
             "camera=(), microphone=(), geolocation=(), payment=()"
         )
-        response.headers["Strict-Transport-Security"] = (
-            "max-age=31536000; includeSubDomains"
-        )
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         response.headers["Content-Security-Policy"] = self._CSP
         return response
