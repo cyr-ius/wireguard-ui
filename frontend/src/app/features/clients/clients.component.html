@@ -168,27 +168,33 @@
           <div-error [errorRef]="formError()"></div-error>
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Name *</label>
+              <label for="clients-name" class="form-label">Name *</label>
               <input
+                id="clients-name"
+                aria-describedby="clients-name-feedback"
                 type="text"
                 class="form-control"
                 [formField]="clientForm.name"
                 placeholder="Client name"
               />
               <form-extra-fields
+                id="clients-name-feedback"
                 [fieldRef]="clientForm.name"
                 class="form-error"
               ></form-extra-fields>
             </div>
             <div class="form-group">
-              <label class="form-label">Email *</label>
+              <label for="clients-email" class="form-label">Email *</label>
               <input
+                id="clients-email"
+                aria-describedby="clients-email-feedback"
                 type="email"
                 class="form-control"
                 [formField]="clientForm.email"
                 placeholder="client@example.com"
               />
               <form-extra-fields
+                id="clients-email-feedback"
                 [fieldRef]="clientForm.email"
                 class="form-error"
               ></form-extra-fields>
@@ -197,7 +203,7 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">
+              <label for="clients-allocated-ips" class="form-label">
                 Allocated IP *
                 @if (suggestedIp()) {
                   <span
@@ -210,6 +216,8 @@
                 }
               </label>
               <input
+                id="clients-allocated-ips"
+                aria-describedby="clients-allocated-ips-feedback"
                 type="text"
                 class="form-control"
                 [formField]="clientForm.allocated_ips"
@@ -222,19 +230,21 @@
                 </small>
               }
               <form-extra-fields
+                id="clients-allocated-ips-feedback"
                 [fieldRef]="clientForm.allocated_ips"
                 class="form-error"
               ></form-extra-fields>
             </div>
             <div class="form-group">
-              <label class="form-label">Allowed IPs *</label>
-              <!-- <input type="text" class="form-control" [formField]="clientForm.allowed_ips" placeholder="0.0.0.0/0" /> -->
+              <label for="clients-allowed-ips" class="form-label">Allowed IPs *</label>
+              <!-- <input id="clients-allowed-ips" aria-describedby="clients-allowed-ips-feedback" type="text" class="form-control" [formField]="clientForm.allowed_ips" placeholder="0.0.0.0/0" /> -->
               <form-tags-field
                 label="Allowed IPs *"
                 [formField]="clientForm.allowed_ips"
                 [selectOptions]="clientForm.allowed_ips().value()"
               ></form-tags-field>
               <form-extra-fields
+                id="clients-allowed-ips-feedback"
                 [fieldRef]="clientForm.allowed_ips"
                 class="form-error"
               ></form-extra-fields>
@@ -242,14 +252,17 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Preshared Key (optional)</label>
+            <label for="clients-preshared-key" class="form-label">Preshared Key (optional)</label>
             <input
+              id="clients-preshared-key"
+              aria-describedby="clients-preshared-key-feedback"
               type="text"
               class="form-control"
               [formField]="clientForm.preshared_key"
               placeholder="Leave empty to skip"
             />
             <form-extra-fields
+              id="clients-preshared-key-feedback"
               [fieldRef]="clientForm.preshared_key"
               class="form-error"
             ></form-extra-fields>
@@ -258,11 +271,12 @@
           <div class="form-checks">
             <div class="form-check">
               <input
+                id="clients-use-server-dns"
                 type="checkbox"
                 class="form-check-input"
                 [formField]="clientForm.use_server_dns"
               />
-              <label class="form-check-label" for="useDns">Use server DNS</label>
+              <label class="form-check-label" for="clients-use-server-dns">Use server DNS</label>
             </div>
             <div class="form-check">
               <input
@@ -280,11 +294,12 @@
             <div class="email-option-card">
               <div class="form-check mb-2">
                 <input
+                  id="clients-send-email"
                   type="checkbox"
                   class="form-check-input"
                   [formField]="clientForm.send_email"
                 />
-                <label class="form-check-label fw-semibold" for="sendEmail">
+                <label class="form-check-label fw-semibold" for="clients-send-email">
                   <i class="bi bi-envelope me-1"></i>
                   Send configuration by email after creation
                 </label>

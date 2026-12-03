@@ -62,13 +62,18 @@
               <div class="field-wrapper">
                 <i class="bi bi-person field-icon"></i>
                 <input
+                  id="login-username"
+                  aria-describedby="login-username-feedback"
                   type="text"
                   class="field-input"
                   [formField]="loginForm.username"
                   placeholder="Enter your username"
                   autocomplete="username"
                 />
-                <form-extra-fields [fieldRef]="loginForm.username"></form-extra-fields>
+                <form-extra-fields
+                  id="login-username-feedback"
+                  [fieldRef]="loginForm.username"
+                ></form-extra-fields>
               </div>
             </div>
 
@@ -77,13 +82,18 @@
               <div class="field-wrapper">
                 <i class="bi bi-lock field-icon"></i>
                 <input
+                  id="login-password"
+                  aria-describedby="login-password-feedback"
                   type="password"
                   class="field-input"
                   [formField]="loginForm.password"
                   placeholder="Enter your password"
                   autocomplete="current-password"
                 />
-                <form-extra-fields [fieldRef]="loginForm.password"></form-extra-fields>
+                <form-extra-fields
+                  id="login-password-feedback"
+                  [fieldRef]="loginForm.password"
+                ></form-extra-fields>
               </div>
             </div>
 

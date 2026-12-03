@@ -25,8 +25,10 @@
         <h2 class="section-title"><i class="bi bi-ethernet me-2"></i>Server</h2>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Server</label>
+            <label for="smtp-server" class="form-label">Server</label>
             <input
+              id="smtp-server"
+              aria-describedby="smtp-server-feedback"
               type="text"
               class="form-control"
               [formField]="smtpForm.smtp_server"
@@ -34,13 +36,16 @@
             />
             <app-env-lock [variable]="locked()['smtp_server']" />
             <form-extra-fields
+              id="smtp-server-feedback"
               [fieldRef]="smtpForm.smtp_server"
               class="form-error"
             ></form-extra-fields>
           </div>
           <div class="form-group">
-            <label class="form-label">Port</label>
+            <label for="smtp-port" class="form-label">Port</label>
             <input
+              id="smtp-port"
+              aria-describedby="smtp-port-feedback"
               type="number"
               class="form-control"
               [formField]="smtpForm.smtp_port"
@@ -48,6 +53,7 @@
             />
             <app-env-lock [variable]="locked()['smtp_port']" />
             <form-extra-fields
+              id="smtp-port-feedback"
               [fieldRef]="smtpForm.smtp_port"
               class="form-error"
             ></form-extra-fields>
@@ -55,8 +61,10 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Username</label>
+            <label for="smtp-username" class="form-label">Username</label>
             <input
+              id="smtp-username"
+              aria-describedby="smtp-username-feedback"
               type="text"
               class="form-control"
               [formField]="smtpForm.smtp_username"
@@ -64,6 +72,7 @@
             />
             <app-env-lock [variable]="locked()['smtp_username']" />
             <form-extra-fields
+              id="smtp-username-feedback"
               [fieldRef]="smtpForm.smtp_username"
               class="form-error"
             ></form-extra-fields>
@@ -72,8 +81,10 @@
             >
           </div>
           <div class="form-group">
-            <label class="form-label">Password</label>
+            <label for="smtp-password" class="form-label">Password</label>
             <input
+              id="smtp-password"
+              aria-describedby="smtp-password-feedback"
               type="password"
               class="form-control"
               [formField]="smtpForm.smtp_password"
@@ -82,6 +93,7 @@
             />
             <app-env-lock [variable]="locked()['smtp_password']" />
             <form-extra-fields
+              id="smtp-password-feedback"
               [fieldRef]="smtpForm.smtp_password"
               class="form-error"
             ></form-extra-fields>
@@ -90,32 +102,41 @@
         <div class="form-row mb-3">
           <div class="form-check">
             <input
+              id="smtp-tls"
               class="form-check-input"
               type="checkbox"
               [formField]="smtpForm.smtp_tls"
               (change)="onStartTlsToggle($event)"
             />
-            <label class="form-check-label text-muted" for="checkDefault"> STARTTLS </label>
+            <label class="form-check-label text-muted" for="smtp-tls"> STARTTLS </label>
           </div>
           <div class="form-check">
             <input
+              id="smtp-ssl"
               class="form-check-input"
               type="checkbox"
               [formField]="smtpForm.smtp_ssl"
               (change)="onSslToggle($event)"
             />
-            <label class="form-check-label text-muted" for="checkDefault"> SSL/TLS </label>
+            <label class="form-check-label text-muted" for="smtp-ssl"> SSL/TLS </label>
           </div>
           <div class="form-check">
-            <input class="form-check-input" type="checkbox" [formField]="smtpForm.smtp_verify" />
-            <label class="form-check-label text-muted" for="checkDefault"> Verify (SSL/TLS) </label>
+            <input
+              id="smtp-verify"
+              class="form-check-input"
+              type="checkbox"
+              [formField]="smtpForm.smtp_verify"
+            />
+            <label class="form-check-label text-muted" for="smtp-verify"> Verify (SSL/TLS) </label>
           </div>
           <app-env-lock class="w-100" [variable]="locked()['smtp_tls']" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Mail From</label>
+            <label for="smtp-from" class="form-label">Mail From</label>
             <input
+              id="smtp-from"
+              aria-describedby="smtp-from-feedback"
               type="text"
               class="form-control"
               [formField]="smtpForm.smtp_from"
@@ -123,6 +144,7 @@
             />
             <app-env-lock [variable]="locked()['smtp_from']" />
             <form-extra-fields
+              id="smtp-from-feedback"
               [fieldRef]="smtpForm.smtp_from"
               class="form-error"
             ></form-extra-fields>
@@ -132,14 +154,17 @@
             >
           </div>
           <div class="form-group">
-            <label class="form-label">Mail Name</label>
+            <label for="smtp-from-name" class="form-label">Mail Name</label>
             <input
+              id="smtp-from-name"
+              aria-describedby="smtp-from-name-feedback"
               type="text"
               class="form-control"
               [formField]="smtpForm.smtp_from_name"
               placeholder="WireGuard UI"
             />
             <form-extra-fields
+              id="smtp-from-name-feedback"
               [fieldRef]="smtpForm.smtp_from_name"
               class="form-error"
             ></form-extra-fields>
@@ -147,8 +172,14 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Default Email Language</label>
-            <select class="form-control" [formField]="smtpForm.default_email_language">
+            <label for="smtp-default-email-language" class="form-label"
+              >Default Email Language</label
+            >
+            <select
+              id="smtp-default-email-language"
+              class="form-control"
+              [formField]="smtpForm.default_email_language"
+            >
               <option value="en">English</option>
               <option value="fr">Français</option>
               <option value="es">Español</option>

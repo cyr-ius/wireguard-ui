@@ -42,24 +42,34 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Adresse réseau (CIDR) *</label>
+              <label for="setup-address" class="form-label">Adresse réseau (CIDR) *</label>
               <input
+                id="setup-address"
+                aria-describedby="setup-address-feedback"
                 type="text"
                 class="form-control"
                 [formField]="serverForm.address"
                 placeholder="192.168.1.0/24"
               />
-              <form-extra-fields [fieldRef]="serverForm.address"></form-extra-fields>
+              <form-extra-fields
+                id="setup-address-feedback"
+                [fieldRef]="serverForm.address"
+              ></form-extra-fields>
             </div>
             <div class="form-group">
-              <label class="form-label">Port d'écoute *</label>
+              <label for="setup-listen-port" class="form-label">Port d'écoute *</label>
               <input
+                id="setup-listen-port"
+                aria-describedby="setup-listen-port-feedback"
                 type="number"
                 class="form-control"
                 [formField]="serverForm.listen_port"
                 placeholder="51820"
               />
-              <form-extra-fields [fieldRef]="serverForm.listen_port"></form-extra-fields>
+              <form-extra-fields
+                id="setup-listen-port-feedback"
+                [fieldRef]="serverForm.listen_port"
+              ></form-extra-fields>
             </div>
           </div>
 
@@ -76,16 +86,21 @@
             </div>
             <div class="form-row">
               <div class="form-group mb-0">
-                <label class="form-label">Clé privée *</label>
+                <label for="setup-private-key" class="form-label">Clé privée *</label>
                 <div class="input-group">
                   <input
+                    id="setup-private-key"
+                    aria-describedby="setup-private-key-feedback"
                     [type]="showPrivateKey() ? 'text' : 'password'"
                     class="form-control font-mono"
                     [class.is-warning]="!serverForm.private_key().value()"
                     [formField]="serverForm.private_key"
                     placeholder="Clé privée du serveur"
                   />
-                  <form-extra-fields [fieldRef]="serverForm.private_key"></form-extra-fields>
+                  <form-extra-fields
+                    id="setup-private-key-feedback"
+                    [fieldRef]="serverForm.private_key"
+                  ></form-extra-fields>
                   <button
                     type="button"
                     class="btn btn-outline-secondary"
@@ -100,8 +115,9 @@
                 </div>
               </div>
               <div class="form-group mb-0">
-                <label class="form-label">Clé publique *</label>
+                <label for="setup-public-key" class="form-label">Clé publique *</label>
                 <input
+                  id="setup-public-key"
                   type="text"
                   class="form-control font-mono"
                   [class.is-warning]="!serverForm.public_key().value()"
@@ -136,15 +152,20 @@
         <div class="config-card">
           <h2 class="section-title"><i class="bi bi-globe me-2"></i>Adresse d'endpoint</h2>
           <div class="form-group">
-            <label class="form-label">Endpoint Address *</label>
+            <label for="setup-endpoint-address" class="form-label">Endpoint Address *</label>
             <input
+              id="setup-endpoint-address"
+              aria-describedby="setup-endpoint-address-feedback"
               type="text"
               class="form-control"
               [class.is-warning]="!endpointForm.endpoint_address().value()"
               [formField]="endpointForm.endpoint_address"
               placeholder="vpn.exemple.com ou IP publique"
             />
-            <form-extra-fields [fieldRef]="endpointForm.endpoint_address"></form-extra-fields>
+            <form-extra-fields
+              id="setup-endpoint-address-feedback"
+              [fieldRef]="endpointForm.endpoint_address"
+            ></form-extra-fields>
             <small class="text-muted">
               Nom d'hôte public ou adresse IP par laquelle les clients WireGuard joindront ce
               serveur. Sans cette valeur, les fichiers de configuration générés pour les clients

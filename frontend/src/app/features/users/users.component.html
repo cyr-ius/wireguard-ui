@@ -178,32 +178,63 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Username *</label>
-              <input type="text" class="form-control" [formField]="userForm.username" />
+              <label for="users-username" class="form-label">Username *</label>
+              <input
+                id="users-username"
+                aria-describedby="users-username-feedback"
+                type="text"
+                class="form-control"
+                [formField]="userForm.username"
+              />
               <form-extra-fields
+                id="users-username-feedback"
                 [fieldRef]="userForm.username"
                 class="form-error"
               ></form-extra-fields>
             </div>
             <div class="form-group">
-              <label class="form-label">Email *</label>
-              <input type="email" class="form-control" [formField]="userForm.email" />
-              <form-extra-fields [fieldRef]="userForm.email" class="form-error"></form-extra-fields>
+              <label for="users-email" class="form-label">Email *</label>
+              <input
+                id="users-email"
+                aria-describedby="users-email-feedback"
+                type="email"
+                class="form-control"
+                [formField]="userForm.email"
+              />
+              <form-extra-fields
+                id="users-email-feedback"
+                [fieldRef]="userForm.email"
+                class="form-error"
+              ></form-extra-fields>
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">First Name</label>
-              <input type="text" class="form-control" [formField]="userForm.first_name" />
+              <label for="users-first-name" class="form-label">First Name</label>
+              <input
+                id="users-first-name"
+                aria-describedby="users-first-name-feedback"
+                type="text"
+                class="form-control"
+                [formField]="userForm.first_name"
+              />
               <form-extra-fields
+                id="users-first-name-feedback"
                 [fieldRef]="userForm.first_name"
                 class="form-error"
               ></form-extra-fields>
             </div>
             <div class="form-group">
-              <label class="form-label">Last Name</label>
-              <input type="text" class="form-control" [formField]="userForm.last_name" />
+              <label for="users-last-name" class="form-label">Last Name</label>
+              <input
+                id="users-last-name"
+                aria-describedby="users-last-name-feedback"
+                type="text"
+                class="form-control"
+                [formField]="userForm.last_name"
+              />
               <form-extra-fields
+                id="users-last-name-feedback"
                 [fieldRef]="userForm.last_name"
                 class="form-error"
               ></form-extra-fields>
@@ -211,13 +242,20 @@
           </div>
           @if (!isEditingOidc()) {
             <div class="form-group">
-              <label class="form-label">{{
+              <label for="users-password" class="form-label">{{
                 modalMode() === 'create'
                   ? 'Password *'
                   : 'New Password (leave empty to keep current)'
               }}</label>
-              <input type="password" class="form-control" [formField]="userForm.password" />
+              <input
+                id="users-password"
+                aria-describedby="users-password-feedback"
+                type="password"
+                class="form-control"
+                [formField]="userForm.password"
+              />
               <form-extra-fields
+                id="users-password-feedback"
                 [fieldRef]="userForm.password"
                 class="form-error"
               ></form-extra-fields>
@@ -253,8 +291,13 @@
             ></form-extra-fields>
           </div>
           <div class="form-check mb-3">
-            <input type="checkbox" class="form-check-input" [formField]="userForm.active" />
-            <label class="form-check-label" for="userActive">Account active</label>
+            <input
+              id="users-active"
+              type="checkbox"
+              class="form-check-input"
+              [formField]="userForm.active"
+            />
+            <label class="form-check-label" for="users-active">Account active</label>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>

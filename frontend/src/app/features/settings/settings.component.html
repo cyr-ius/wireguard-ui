@@ -18,8 +18,10 @@
       <div class="config-card">
         <h2 class="section-title"><i class="bi bi-globe me-2" class="form-error"></i>Network</h2>
         <div class="form-group">
-          <label class="form-label">Endpoint Address *</label>
+          <label for="settings-endpoint-address" class="form-label">Endpoint Address *</label>
           <input
+            id="settings-endpoint-address"
+            aria-describedby="settings-endpoint-address-feedback"
             type="text"
             class="form-control"
             [class.is-warning]="!settingsForm.endpoint_address().value()"
@@ -27,6 +29,7 @@
             placeholder="vpn.yourdomain.com or public IP"
           />
           <form-extra-fields
+            id="settings-endpoint-address-feedback"
             [fieldRef]="settingsForm.endpoint_address"
             class="form-error"
           ></form-extra-fields>
@@ -47,26 +50,37 @@
             <small class="text-muted">Comma-separated DNS addresses</small>
           </div>
           <div class="form-group">
-            <label class="form-label">MTU (optional)</label>
+            <label for="settings-mtu" class="form-label">MTU (optional)</label>
             <input
+              id="settings-mtu"
+              aria-describedby="settings-mtu-feedback"
               type="number"
               class="form-control"
               [formField]="settingsForm.mtu"
               placeholder="1420"
             />
-            <form-extra-fields [fieldRef]="settingsForm.mtu" class="form-error"></form-extra-fields>
+            <form-extra-fields
+              id="settings-mtu-feedback"
+              [fieldRef]="settingsForm.mtu"
+              class="form-error"
+            ></form-extra-fields>
             <small class="text-muted">Leave empty to use WireGuard default</small>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Persistent Keepalive (seconds)</label>
+            <label for="settings-persistent-keepalive" class="form-label"
+              >Persistent Keepalive (seconds)</label
+            >
             <input
+              id="settings-persistent-keepalive"
+              aria-describedby="settings-persistent-keepalive-feedback"
               type="number"
               [formField]="settingsForm.persistent_keepalive"
               class="form-control"
             />
             <form-extra-fields
+              id="settings-persistent-keepalive-feedback"
               [fieldRef]="settingsForm.persistent_keepalive"
               class="form-error"
             ></form-extra-fields>
