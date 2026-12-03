@@ -47,8 +47,6 @@ class AppSettings(BaseSettings):
     # Symmetric algorithms only: the key is SECRET_KEY ("none" is never accepted).
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     log_level: str = "INFO"
-    mail_from: str = "no-reply@wg.ui"
-    mail_name: str = "WireGuardUI"
     # Absent → generated once into SECRET_KEY_FILE (see _resolve_secret_key).
     secret_key: SecretStr | None = None
     # Empty → DATA_DIR/secret_key.
@@ -77,6 +75,50 @@ class AppSettings(BaseSettings):
 
     # Personal Access Tokens: lets admins hide/disable PAT issuance fleet-wide.
     api_keys_enabled: bool = True
+
+    # OIDC and SMTP: a variable that is set wins over the value saved in the UI,
+    # whose field is then shown locked. None means "not set": the UI value is used.
+    oidc_enabled: bool | None = None
+    oidc_only: bool | None = None
+    oidc_issuer: str | None = Field(default=None, max_length=512)
+    oidc_client_id: str | None = Field(default=None, max_length=255)
+    oidc_client_secret: SecretStr | None = Field(default=None, max_length=512)
+    oidc_redirect_uri: str | None = Field(default=None, max_length=512)
+    oidc_post_logout_redirect_uri: str | None = Field(default=None, max_length=512)
+    oidc_scope: str | None = Field(default=None, max_length=255)
+    smtp_host: str | None = Field(default=None, max_length=255)
+    smtp_port: int | None = Field(default=None, ge=1, le=65535)
+    smtp_username: str | None = Field(default=None, max_length=255)
+    smtp_password: SecretStr | None = Field(default=None, max_length=255)
+    smtp_security: Literal["none", "starttls", "tls"] | None = None
+    # MAIL_FROM is the name documented by earlier releases (which never applied it).
+    smtp_from: str | None = Field(
+        default=None, max_length=255, validation_alias=AliasChoices("SMTP_FROM", "MAIL_FROM")
+    )
+
+    @field_validator(
+        "oidc_enabled",
+        "oidc_only",
+        "oidc_issuer",
+        "oidc_client_id",
+        "oidc_client_secret",
+        "oidc_redirect_uri",
+        "oidc_post_logout_redirect_uri",
+        "oidc_scope",
+        "smtp_host",
+        "smtp_port",
+        "smtp_username",
+        "smtp_password",
+        "smtp_security",
+        "smtp_from",
+        mode="before",
+    )
+    @classmethod
+    def empty_is_unset(cls, value: object) -> object:
+        """Treat an empty variable (``OIDC_ISSUER=`` in a compose file) as not set."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("db_path", mode="before")
     @classmethod

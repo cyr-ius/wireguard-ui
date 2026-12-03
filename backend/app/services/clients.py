@@ -14,6 +14,7 @@ from ..schemas import ClientCreate, ClientUpdate
 from .email import SupportedLanguage
 from .ip_suggestion import suggest_next_ip
 from .qr import generate_qr_code_base64
+from .smtp import get_effective_smtp_settings
 from .wireguard import build_client_config, generate_keypair, reload_peers, write_server_config
 
 EMAIL_LANGUAGES: tuple[SupportedLanguage, ...] = ("en", "fr", "es")
@@ -159,8 +160,8 @@ async def prepare_config_email(
     configured.
     """
     server, settings = await _server_and_settings(db)
-    smtp = (await db.exec(select(SmtpSettings))).one_or_none()
-    if not smtp or not smtp.server or not smtp.port:
+    smtp = await get_effective_smtp_settings(db)
+    if not smtp.server or not smtp.port:
         raise BadRequestError(
             "SMTP is not configured. Please configure it in Administration > Mail Server."
         )

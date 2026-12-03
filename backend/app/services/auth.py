@@ -5,9 +5,9 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..exceptions import BadRequestError, ForbiddenError, TooManyRequestsError, UnauthorizedError
-from ..models import OidcSettings, User
+from ..models import User
 from . import rate_limit
-from .oidc import AUTH_SOURCE_OIDC
+from .oidc import AUTH_SOURCE_OIDC, get_effective_oidc_settings
 from .passwords import hash_password, verify_password
 
 # Failed logins allowed per username in a window before the account is locked
@@ -25,9 +25,7 @@ def lockout_key(username: str) -> str:
 
 async def local_login_allowed(db: AsyncSession) -> bool:
     """Return True if local password login is not disabled by OIDC-only mode."""
-    settings = (await db.exec(select(OidcSettings))).one_or_none()
-    if settings is None:
-        return True
+    settings = await get_effective_oidc_settings(db)
     return not (settings.enabled and settings.oidc_only)
 
 

@@ -8,13 +8,24 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { email, form, FormField, FormRoot, max, min, required } from '@angular/forms/signals';
+import {
+  disabled,
+  email,
+  form,
+  FormField,
+  FormRoot,
+  max,
+  min,
+  required,
+  SchemaPath,
+} from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { ErrorField } from '../../core/applets/error-field.component';
 import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
 import { ApiError } from '../../core/models/api-error.model';
 import { SmtpSettings, SmtpSettingsUpdate } from '../../core/models/api.models';
 import { SmtpService } from '../../core/services/api.service';
+import { EnvLockComponent } from '../../shared/components/env-lock/env-lock.component';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,7 +34,7 @@ type SmtpField = 'smtp_server' | 'smtp_port' | 'smtp_from' | 'default_email_lang
 @Component({
   selector: 'app-smtp',
   standalone: true,
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField],
+  imports: [FormRoot, FormField, FormExtraFields, ErrorField, EnvLockComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './smtp.component.html',
   styleUrls: ['./smtp.component.css'],
@@ -37,6 +48,10 @@ export class SmtpComponent implements OnInit {
   readonly submitted = signal(false);
   readonly error = signal<ApiError | null>(null);
   readonly successMessage = signal<string | null>(null);
+  /** Field → environment variable that sets it: those fields are read-only. */
+  readonly locked = signal<Record<string, string>>({});
+  /** A password is saved: a blank field keeps it. */
+  readonly passwordSet = signal(false);
   readonly showTestModal = signal(false);
   readonly testRecipient = signal('');
   readonly testRecipientError = signal<string | null>(null);
@@ -66,6 +81,15 @@ export class SmtpComponent implements OnInit {
   readonly smtpForm = form(
     this.smtpSignal,
     p => {
+      const lockedBy = (path: SchemaPath<unknown>, name: string) =>
+        disabled(path, () => this.locked()[name] ?? false);
+      lockedBy(p.smtp_server, 'smtp_server');
+      lockedBy(p.smtp_port, 'smtp_port');
+      lockedBy(p.smtp_username, 'smtp_username');
+      lockedBy(p.smtp_password, 'smtp_password');
+      lockedBy(p.smtp_from, 'smtp_from');
+      lockedBy(p.smtp_tls, 'smtp_tls');
+      lockedBy(p.smtp_ssl, 'smtp_ssl');
       required(p.smtp_server, { message: 'SMTP server is required' });
       required(p.smtp_port, { message: 'SMTP port is required' });
       required(p.smtp_from_name, { message: 'Mail From Name is required' });
@@ -186,7 +210,13 @@ export class SmtpComponent implements OnInit {
     this.smtpSignal.update(smtp => {
       const newSsl = checked;
       const newTls = checked ? false : smtp.smtp_tls;
-      const newPort = newSsl ? 465 : newTls ? 587 : 25;
+      const newPort = this.locked()['smtp_port']
+        ? smtp.smtp_port
+        : newSsl
+          ? 465
+          : newTls
+            ? 587
+            : 25;
       return { ...smtp, smtp_ssl: newSsl, smtp_tls: newTls, smtp_port: newPort };
     });
   }
@@ -196,7 +226,13 @@ export class SmtpComponent implements OnInit {
     this.smtpSignal.update(smtp => {
       const newTls = checked;
       const newSsl = checked ? false : smtp.smtp_ssl;
-      const newPort = newTls ? 587 : newSsl ? 465 : 25;
+      const newPort = this.locked()['smtp_port']
+        ? smtp.smtp_port
+        : newTls
+          ? 587
+          : newSsl
+            ? 465
+            : 25;
       return { ...smtp, smtp_tls: newTls, smtp_ssl: newSsl, smtp_port: newPort };
     });
   }
@@ -296,6 +332,8 @@ export class SmtpComponent implements OnInit {
       smtp_verify: smtp.smtp_verify,
       default_email_language: smtp.default_email_language,
     });
+    this.locked.set(smtp.locked ?? {});
+    this.passwordSet.set(smtp.smtp_password_set);
     this.submitted.set(false);
     this.testRecipientError.set(null);
   }

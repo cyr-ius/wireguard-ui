@@ -26,7 +26,7 @@ from ..services.oidc import (
     OIDC_FLOW_TTL,
     exchange_code,
     fetch_discovery_document,
-    get_or_create_oidc_settings,
+    get_effective_oidc_settings,
     read_flow,
     start_authorization,
     to_oidc_response,
@@ -42,8 +42,8 @@ router = APIRouter()
 async def get_oidc_settings(
     _: Annotated[User, Depends(get_current_admin)], db: Annotated[AsyncSession, Depends(get_db)]
 ):
-    """Return the current OIDC settings."""
-    return to_oidc_response(await get_or_create_oidc_settings(db))
+    """Return the OIDC settings in force, and the fields locked by the environment."""
+    return to_oidc_response(await get_effective_oidc_settings(db))
 
 
 @router.put("/settings", response_model=OidcSettingsResponse)
@@ -64,7 +64,7 @@ async def get_oidc_public_config(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> OidcPublicConfig:
     """Return public OIDC config including authorization and logout endpoints."""
-    settings = await get_or_create_oidc_settings(db)
+    settings = await get_effective_oidc_settings(db)
 
     authorization_endpoint = ""
     end_session_endpoint = ""

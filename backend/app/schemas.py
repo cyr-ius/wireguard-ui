@@ -329,6 +329,9 @@ class SmtpSettingsResponse(SQLModel):
     smtp_verify: bool = True
     default_email_language: Lang = "en"
     smtp_configured: bool = False
+    smtp_password_set: bool = False
+    # Field → environment variable that sets it: the UI shows these fields locked.
+    locked: dict[str, str] = {}
     model_config = {"from_attributes": True}
 
 
@@ -346,27 +349,31 @@ class OidcSettingsUpdate(SQLModel):
 
     enabled: bool = False
     oidc_only: bool = False
-    issuer: str | None = None
-    client_id: str | None = None
-    client_secret: str | None = None
-    redirect_uri: str | None = None
-    post_logout_redirect_uri: str | None = None
-    response_type: str = "code"
-    scope: str = "openid profile email"
+    # Same bounds as the columns of OidcSettings.
+    issuer: str | None = Field(default=None, max_length=512)
+    client_id: str | None = Field(default=None, max_length=255)
+    # Blank keeps the saved secret.
+    client_secret: str | None = Field(default=None, max_length=512)
+    redirect_uri: str | None = Field(default=None, max_length=512)
+    post_logout_redirect_uri: str | None = Field(default=None, max_length=512)
+    response_type: str = Field(default="code", max_length=50)
+    scope: str = Field(default="openid profile email", max_length=255)
 
 
 class OidcSettingsResponse(SQLModel):
-    """OIDC provider settings (the client secret is never returned)."""
+    """OIDC provider settings in force (the client secret is never returned)."""
 
     enabled: bool
     oidc_only: bool = False
     issuer: str
     client_id: str
-    client_secret: str
+    client_secret_set: bool
     redirect_uri: str
     post_logout_redirect_uri: str
     response_type: str
     scope: str
+    # Field → environment variable that sets it: the UI shows these fields locked.
+    locked: dict[str, str] = {}
 
 
 class OidcPublicConfig(SQLModel):

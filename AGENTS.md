@@ -68,6 +68,12 @@ Never weaken these rules; a change that touches them must keep them true.
 - The OIDC flow is authorization code with PKCE (S256): `state`, `nonce` and
   `code_verifier` are generated and checked server-side (signed `HttpOnly`
   `oidc_flow` cookie), never trusted from the browser.
+- Saved secrets (OIDC client secret, SMTP password) are never returned by the API: it
+  only tells whether one is set. A blank value on update keeps the saved secret. An
+  `OIDC_*` / `SMTP_*` variable wins over the UI, its field is locked, and its value is
+  never written to the database.
+- Every username has its own failed-login counter: after 5 failures in 15 minutes it
+  answers `429`, the same way whether the account exists or not.
 - Every management route (clients, server, users, settings, SMTP, OIDC, audit)
   requires the `admin` role; the last active administrator cannot be deleted,
   deactivated or demoted.

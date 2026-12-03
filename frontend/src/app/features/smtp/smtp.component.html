@@ -32,6 +32,7 @@
               [formField]="smtpForm.smtp_server"
               placeholder="smtp.example.com"
             />
+            <app-env-lock [variable]="locked()['smtp_server']" />
             <form-extra-fields
               [fieldRef]="smtpForm.smtp_server"
               class="form-error"
@@ -45,6 +46,7 @@
               [formField]="smtpForm.smtp_port"
               placeholder="25"
             />
+            <app-env-lock [variable]="locked()['smtp_port']" />
             <form-extra-fields
               [fieldRef]="smtpForm.smtp_port"
               class="form-error"
@@ -60,6 +62,7 @@
               [formField]="smtpForm.smtp_username"
               placeholder="Username"
             />
+            <app-env-lock [variable]="locked()['smtp_username']" />
             <form-extra-fields
               [fieldRef]="smtpForm.smtp_username"
               class="form-error"
@@ -74,8 +77,10 @@
               type="password"
               class="form-control"
               [formField]="smtpForm.smtp_password"
-              placeholder="Password"
+              [placeholder]="passwordSet() ? 'Saved — leave blank to keep it' : 'Password'"
+              autocomplete="new-password"
             />
+            <app-env-lock [variable]="locked()['smtp_password']" />
             <form-extra-fields
               [fieldRef]="smtpForm.smtp_password"
               class="form-error"
@@ -105,6 +110,7 @@
             <input class="form-check-input" type="checkbox" [formField]="smtpForm.smtp_verify" />
             <label class="form-check-label text-muted" for="checkDefault"> Verify (SSL/TLS) </label>
           </div>
+          <app-env-lock class="w-100" [variable]="locked()['smtp_tls']" />
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -115,6 +121,7 @@
               [formField]="smtpForm.smtp_from"
               placeholder="sender@yourdomain.com"
             />
+            <app-env-lock [variable]="locked()['smtp_from']" />
             <form-extra-fields
               [fieldRef]="smtpForm.smtp_from"
               class="form-error"

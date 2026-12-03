@@ -35,8 +35,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab2
 
 # Copy Supervisor configuration template file
 COPY ./docker/entrypoint.sh /entrypoint.sh
+COPY ./docker/healthcheck.sh /healthcheck.sh
 COPY ./docker/wireguard-ui-cli.sh /usr/local/bin/wireguard-ui-cli
-RUN chmod +x /entrypoint.sh /usr/local/bin/wireguard-ui-cli
+RUN chmod +x /entrypoint.sh /healthcheck.sh /usr/local/bin/wireguard-ui-cli
 
 ENV UV_NO_CACHE=true
 ENV UV_COMPILE_BYTECODE=1
@@ -59,7 +60,7 @@ ARG VERSION
 ENV APP_VERSION=${VERSION:-"1.0.0"}
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:8000/api/health || exit 1
+    CMD /healthcheck.sh || exit 1
 
 VOLUME [ "/etc/wireguard", "/var/lib/wireguard-ui" ]
 

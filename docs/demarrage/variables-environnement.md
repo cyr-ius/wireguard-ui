@@ -51,14 +51,55 @@ Without this variable set, two side effects appear behind a TLS reverse proxy:
 | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WG_AUTOSTART` | `true`  | Automatically starts the WireGuard service when the application launches (see [lifespan](../architecture/backend.md#4-lifecycle-lifespan)). |
 
-## Email
+## OIDC
 
-| Variable    | Default          | Description                             |
-| ----------- | ---------------- | --------------------------------------- |
-| `MAIL_FROM` | `no-reply@wg.ui` | Sender address of configuration emails. |
-| `MAIL_NAME` | `WireGuardUI`    | Name displayed as sender.               |
+A variable that is set wins over the value saved in the _OIDC_ page, whose field is then shown locked with the name of the variable. An empty variable counts as not set. The client secret is never returned by the API, whether it comes from the environment or the UI.
 
-> Other SMTP settings (server, port, credentials, TLS/SSL) are configured from the admin interface (_SMTP_ page), not via the environment — see [`services/smtp.py`](../fonctions/services.md#smtppy-settingspy).
+| Variable                        | Default | Description                                                           |
+| ------------------------------- | ------- | --------------------------------------------------------------------- |
+| `OIDC_ENABLED`                  | —       | Enables sign-in through the identity provider (`true`/`false`).       |
+| `OIDC_ONLY`                     | —       | Refuses local password logins (`true`/`false`); needs OIDC on.        |
+| `OIDC_ISSUER`                   | —       | Issuer URL, used for discovery (`/.well-known/openid-configuration`). |
+| `OIDC_CLIENT_ID`                | —       | Client ID registered at the provider.                                 |
+| `OIDC_CLIENT_SECRET`            | —       | Client secret. Never stored in the database when set here.            |
+| `OIDC_REDIRECT_URI`             | —       | Callback URL, e.g. `https://wg.example.com/auth/callback`.            |
+| `OIDC_POST_LOGOUT_REDIRECT_URI` | —       | Where the provider sends the user back after logout.                  |
+| `OIDC_SCOPE`                    | —       | Requested scopes, e.g. `openid profile email`.                        |
+
+## Email (SMTP)
+
+Same rule as OIDC: a variable that is set wins over the _SMTP_ page, whose field is shown locked.
+
+| Variable        | Default | Description                                                                                |
+| --------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `SMTP_HOST`     | —       | SMTP server.                                                                               |
+| `SMTP_PORT`     | —       | SMTP port (1-65535).                                                                       |
+| `SMTP_USERNAME` | —       | Login of the SMTP account.                                                                 |
+| `SMTP_PASSWORD` | —       | Password of the SMTP account. Never stored in the database nor returned by the API.        |
+| `SMTP_SECURITY` | —       | `none`, `starttls` (STARTTLS, usually port 587) or `tls` (implicit TLS, usually port 465). |
+| `SMTP_FROM`     | —       | Sender address of the emails. The earlier name `MAIL_FROM` is still read.                  |
+
+`MAIL_NAME`, documented by earlier releases, was never applied and is ignored: set the sender name in the _SMTP_ page.
+
+## Outbound proxy
+
+Outbound calls (OIDC discovery and tokens, GitHub release check) go through the standard proxy variables, read as they are (no prefix). The SMTP connection does not use them.
+
+| Variable      | Default | Description                                                        |
+| ------------- | ------- | ------------------------------------------------------------------ |
+| `HTTP_PROXY`  | —       | Proxy of `http://` calls, e.g. `http://proxy.lan:3128`.            |
+| `HTTPS_PROXY` | —       | Proxy of `https://` calls.                                         |
+| `NO_PROXY`    | —       | Comma-separated hosts or domains reached directly, e.g. `idp.lan`. |
+
+## TLS
+
+Serve HTTPS from the container itself, without a reverse proxy (Docker image only: read by `docker/entrypoint.sh`).
+
+| Variable        | Default | Description                                                                                       |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `TLS_CERTFILE`  | —       | Certificate (PEM, with its chain). Set together with `TLS_KEYFILE` to serve HTTPS on port 8000.   |
+| `TLS_KEYFILE`   | —       | Private key (PEM) of the certificate.                                                             |
+| `TLS_CLIENT_CA` | —       | CA (PEM) that must sign the client certificates: every client must then present one (mutual TLS). |
 
 ## System settings (Docker host)
 

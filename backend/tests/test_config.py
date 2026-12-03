@@ -64,12 +64,25 @@ def test_secret_key_is_masked() -> None:
 
 
 ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
+READ_OUTSIDE_SETTINGS = frozenset(
+    {"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "TLS_CERTFILE", "TLS_KEYFILE", "TLS_CLIENT_CA"}
+)
 
 
 def test_every_documented_variable_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     names = re.findall(r"^# ([A-Z][A-Z0-9_]+)=", ENV_EXAMPLE.read_text(), re.MULTILINE)
+    # Read by httpx (proxy) and by docker/entrypoint.sh (TLS), not by the settings.
+    names = [name for name in names if name not in READ_OUTSIDE_SETTINGS]
     # Variables whose effect cannot be seen from a sample value.
-    sample = {"DATA_DIR": "/tmp/x", "DATABASE_URL": "/tmp/x.db", "SECRET_KEY_FILE": "/tmp/k"}
+    sample = {
+        "DATA_DIR": "/tmp/x",
+        "DATABASE_URL": "/tmp/x.db",
+        "SECRET_KEY_FILE": "/tmp/k",
+        "OIDC_ENABLED": "true",
+        "OIDC_ONLY": "true",
+        "SMTP_PORT": "25",
+        "SMTP_SECURITY": "tls",
+    }
     defaults = AppSettings(_env_file=None)
 
     unread = []
@@ -111,6 +124,7 @@ def _changed(value: object) -> str:
         ("DB_PATH", "db_path", "sqlite+aiosqlite:////tmp/old.db"),
         ("DB_ECHO", "db_echo", True),
         ("ACCESS_TOKEN_EXPIRE_MINUTES", "access_token_expire_minutes", 15),
+        ("MAIL_FROM", "smtp_from", "sender@example.test"),
     ],
 )
 def test_earlier_variable_names_are_still_read(
