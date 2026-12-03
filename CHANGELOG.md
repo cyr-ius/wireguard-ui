@@ -1,5 +1,33 @@
 # Changelog
 
+## [4.0.0](https://github.com/cyr-ius/wireguard-ui/compare/3.0.0...4.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** GET /api/users and GET /api/clients return an object {items, total[, enabled]} instead of an array, and at most 500 entries per request. API clients must read "items" and page with limit/offset.
+* **auth:** the initial admin password is no longer printed in the container logs; set it with `docker exec -it <container> wireguard-ui-cli reset-password admin`. The application now refuses to start when SECRET_KEY is unset and SECRET_KEY_FILE can be neither read nor created. New passwords must follow the password policy; existing passwords keep working.
+
+### Features
+
+* **api:** paginate the users and clients lists ([ae10252](https://github.com/cyr-ius/wireguard-ui/commit/ae1025286c75c590662ca1eeee1e95c7b55b319d))
+* **api:** share the rate limiting counters between workers ([b159e65](https://github.com/cyr-ius/wireguard-ui/commit/b159e65559f008e20b98728937788fe3aff96a7d))
+* **auth:** require a new password when it was chosen by someone else ([2d83ad9](https://github.com/cyr-ius/wireguard-ui/commit/2d83ad92888a6cf672b9316e2c24e7dd0c22b51a))
+* **auth:** set the admin password from a CLI, drop the default secret key, enforce a password policy ([d20653f](https://github.com/cyr-ius/wireguard-ui/commit/d20653f4324633233153f5cdb17df9f0f8f3cd11))
+* sort, search and filter the users and audit tables ([8619de9](https://github.com/cyr-ius/wireguard-ui/commit/8619de913272bed07130a2ae610cd36942977973))
+
+
+### Bug Fixes
+
+* **api:** handle unexpected errors once, hide the version from /api/health ([f028a39](https://github.com/cyr-ius/wireguard-ui/commit/f028a3932b1cdab6652bf57bcad91061b8a1b0e1))
+* **api:** keep OIDC provider errors out of responses, bound client input ([8457cfc](https://github.com/cyr-ius/wireguard-ui/commit/8457cfcbd83c26bb926d3f64b97359b2fc12514d))
+* **api:** never return the output of a failed WireGuard command ([c4379a9](https://github.com/cyr-ius/wireguard-ui/commit/c4379a96fbe6b094d638e7bf24400e765f305f67))
+* **auth:** add PKCE, nonce and server-side state to the OIDC flow ([5805686](https://github.com/cyr-ius/wireguard-ui/commit/5805686d3a20b28ebfad1ce726a36993a5164c89))
+* **auth:** bind OIDC accounts to (issuer, sub) and replace python-jose with PyJWT ([c727ce5](https://github.com/cyr-ius/wireguard-ui/commit/c727ce56b679b8cb2ba403907f32a15142632fa8))
+* **config:** restrict JWT_ALGORITHM, read RATE_LIMIT_AUTH_MAX_REQUESTS, add .env.example ([f125e42](https://github.com/cyr-ius/wireguard-ui/commit/f125e42272f57b6862a83b14f2ac80ec8558db74))
+* **docker:** build the frontend with Node 24, like the CI ([e05f6eb](https://github.com/cyr-ius/wireguard-ui/commit/e05f6ebaffbe1cc72b2ecb6d6c990d916eaad5a9))
+* **spa:** reject paths the OS cannot represent and escape logged paths ([2b81026](https://github.com/cyr-ius/wireguard-ui/commit/2b810269d3d2495f432efae1c35e18f6aad328cc))
+
 ## [3.0.0](https://github.com/cyr-ius/wireguard-ui/compare/2.6.2...3.0.0) (2026-11-09)
 
 

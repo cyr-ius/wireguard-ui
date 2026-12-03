@@ -1,6 +1,6 @@
 [project]
 name = "app"
-version = "3.0.0"
+version = "4.0.0"
 description = "My Project"
 requires-python = ">=3.14"
 
