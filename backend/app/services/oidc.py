@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 import jwt
 from pydantic import SecretStr
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -515,7 +516,19 @@ async def find_or_create_user(db: AsyncSession, claims: dict[str, Any], issuer: 
     )
     created.roles = [user_role] if user_role else []
     db.add(created)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A concurrent first login of the same identity created the account
+        # between the lookup and this commit: use it. Any other unique clash is
+        # an existing account with this username or email, refused as above.
+        await db.rollback()
+        user = await get_user_by_oidc_identity(db, issuer, subject)
+        if user is None:
+            raise ForbiddenError("This identity conflicts with an existing account.") from None
+        if user.active is False:
+            raise ForbiddenError("Account is disabled.") from None
+        return user
     await db.refresh(created)
 
     result = await db.exec(
