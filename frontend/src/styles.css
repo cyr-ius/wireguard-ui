@@ -23,6 +23,33 @@
   --card-light-text: #1e293b;
   --card-light-muted: #64748b;
   --card-light-soft: #94a3b8;
+  --card-light-subtle: #f1f5f9;
+  --card-light-surface: #f8fafc;
+  --card-light-strong: #334155;
+  --card-light-highlight: #f8faff;
+
+  /* Palette of the application: components use only these variables and Bootstrap's. */
+  --wg-brand: #00d4aa;
+  --wg-brand-rgb: 0, 212, 170;
+  --wg-brand-strong: #00b8a0;
+  --accent-rgb: 0, 180, 216;
+  --accent-hover: #009fbf;
+  --accent-dark-hover: #006699;
+  --wg-danger-soft: #ff6b7a;
+  --wg-danger-strong: #b02a37;
+  --wg-success: #22c55e;
+  --wg-success-strong: #16a34a;
+  --wg-success-rgb: 34, 197, 94;
+  --wg-info-soft: #64b5d6;
+  --wg-shadow-rgb: 15, 23, 42;
+  --wg-slate-rgb: 148, 163, 184;
+  --sidebar-toggle-end: rgba(18, 26, 43, 0.96);
+  /* Configuration files are shown dark in both themes. */
+  --code-bg: #0d1b2a;
+  --code-text: #a8d8ea;
+  --login-bg-start: #0d1b2a;
+  --login-bg-mid: #0a1628;
+  --login-bg-end: #061020;
 }
 
 [data-theme='light'] {
@@ -45,6 +72,9 @@
   --card-light-text: #1e293b;
   --card-light-muted: #475569;
   --card-light-soft: #64748b;
+  --login-bg-start: #f7fbff;
+  --login-bg-mid: #edf5fd;
+  --login-bg-end: #e2edf8;
 }
 
 *,
@@ -82,9 +112,9 @@ body {
 .btn-primary:hover,
 .btn-primary:focus,
 .btn-primary:active {
-  background: linear-gradient(135deg, #009fbf, #006699);
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent-dark-hover));
   border: none;
-  box-shadow: 0 4px 12px rgba(0, 180, 216, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
 }
 
 .btn-outline-primary {
@@ -116,12 +146,12 @@ input:-webkit-autofill:focus {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(var(--bs-black-rgb), 0.15);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(var(--bs-black-rgb), 0.25);
 }
 
 /* Shared page + form styles used across settings-like feature pages */
@@ -187,7 +217,7 @@ input:-webkit-autofill:focus {
   background: var(--panel-bg);
   border: 1px solid var(--border-color);
   border-radius: 14px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 4px rgba(var(--bs-black-rgb), 0.05);
 }
 
 .config-form {
@@ -237,12 +267,12 @@ input:-webkit-autofill:focus {
 }
 
 .config-form .form-control:focus {
-  border-color: #00b4d8;
-  box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
 }
 
 .config-form .form-control.is-invalid {
-  border-color: #ef4444 !important;
+  border-color: var(--bs-danger) !important;
 }
 
 .config-form .font-mono {
@@ -252,7 +282,7 @@ input:-webkit-autofill:focus {
 
 .config-form .form-error {
   font-size: 0.72rem;
-  color: #ef4444;
+  color: var(--bs-danger);
   margin-top: 0.3rem;
 }
 
@@ -262,7 +292,7 @@ input:-webkit-autofill:focus {
 }
 
 .config-form .form-control.is-warning {
-  border-color: #ef4444 !important;
+  border-color: var(--bs-danger) !important;
 }
 
 @media (max-width: 600px) {

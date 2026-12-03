@@ -36,11 +36,11 @@
 }
 
 .setup-steps li.active .step-index {
-  border-color: #00b4d8;
-  color: #00b4d8;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .setup-steps li.done .step-index {
-  border-color: #22c55e;
-  color: #22c55e;
+  border-color: var(--wg-success);
+  color: var(--wg-success);
 }

@@ -37,12 +37,12 @@
   padding: 0.2rem 0.6rem;
 }
 .status-pill.active {
-  background: rgba(34, 197, 94, 0.1);
-  color: #16a34a;
+  background: rgba(var(--wg-success-rgb), 0.1);
+  color: var(--wg-success-strong);
 }
 .status-pill.inactive {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  background: rgba(var(--bs-danger-rgb), 0.1);
+  color: var(--bs-danger);
 }
 
 .empty-state {

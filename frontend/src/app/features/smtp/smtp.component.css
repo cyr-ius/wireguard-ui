@@ -12,7 +12,7 @@
   width: min(100%, 640px);
   background: var(--panel-bg);
   border-radius: 18px;
-  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.24);
+  box-shadow: 0 24px 80px rgba(var(--wg-shadow-rgb), 0.24);
   border: 1px solid var(--border-color);
   position: relative;
   z-index: 1056;
