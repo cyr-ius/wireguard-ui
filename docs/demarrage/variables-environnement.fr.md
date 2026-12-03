@@ -33,6 +33,7 @@ Sans cette variable renseignée, deux effets de bord apparaissent derrière un r
 | `APP_VERSION`          | `Development` | Version affichée par l'application.                                                         |
 | `SWAGGER_ENABLED`      | `false`       | Expose `/api/docs` (Swagger UI auto-hébergé) et `/api/openapi.json`.                        |
 | `API_KEYS_ENABLED`     | `true`        | Active la création de Personal Access Tokens (PAT) depuis le profil utilisateur.            |
+| `UPDATE_CHECK_ENABLED` | `true`        | Recherche une nouvelle version sur GitHub depuis la page À propos (appel sortant).          |
 | `AUDIT_MAX_EVENTS`     | `10000`       | Nombre max d'événements conservés dans le journal d'audit (purge des plus anciens au-delà). |
 | `AUDIT_RETENTION_DAYS` | `90`          | Durée de rétention du journal d'audit, en jours.                                            |
 

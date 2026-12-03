@@ -23,7 +23,11 @@ async def wireguard_status(_: Annotated[User, Depends(get_current_user)]):
 @router.get("/version", response_model=AppVersionResponse)
 async def app_version(_: Annotated[User, Depends(get_current_user)]):
     """Return application version loaded from APP_VERSION env var."""
-    return AppVersionResponse(version=app_settings.app_version, repository=GITHUB_REPOSITORY)
+    return AppVersionResponse(
+        version=app_settings.app_version,
+        repository=GITHUB_REPOSITORY,
+        update_check_enabled=app_settings.update_check_enabled,
+    )
 
 
 @router.get("/latest-release", response_model=GithubReleaseResponse)

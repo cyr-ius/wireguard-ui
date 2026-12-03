@@ -54,6 +54,8 @@ class AppSettings(BaseSettings):
     # Empty → DATA_DIR/secret_key.
     secret_key_file: Path | None = None
     swagger_enabled: bool = False
+    # Outbound call to the GitHub API, through HTTP(S)_PROXY when set.
+    update_check_enabled: bool = True
     wg_autostart: bool = True
 
     # Comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-* headers

@@ -250,6 +250,7 @@ export interface IPAddressInfo {
 export interface AppVersionResponse {
   repository: string;
   version: string;
+  update_check_enabled: boolean;
 }
 
 // ─── App config ───────────────────────────────────────────────────────────────

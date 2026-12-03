@@ -551,6 +551,7 @@ class AppVersionResponse(SQLModel):
 
     repository: str
     version: str
+    update_check_enabled: bool
 
 
 class GithubReleaseResponse(SQLModel):

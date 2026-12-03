@@ -5,7 +5,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from backend.app.exceptions import UpstreamError
+from backend.app.config import app_settings
+from backend.app.exceptions import NotFoundError, UpstreamError
 from backend.app.services.github import fetch_latest_release
 from backend.app.services.http import MAX_RESPONSE_BYTES
 
@@ -51,6 +52,16 @@ async def test_an_unreachable_github_is_an_upstream_error() -> None:
         raise httpx.ConnectError("refused", request=request)
 
     with pytest.raises(UpstreamError):
+        await fetch_latest_release(httpx.MockTransport(fail))
+
+
+async def test_a_disabled_update_check_makes_no_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(app_settings, "update_check_enabled", False)
+
+    def fail(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("GitHub must not be called")
+
+    with pytest.raises(NotFoundError):
         await fetch_latest_release(httpx.MockTransport(fail))
 
 

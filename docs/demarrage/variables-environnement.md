@@ -33,6 +33,7 @@ Without this variable set, two side effects appear behind a TLS reverse proxy:
 | `APP_VERSION`          | `Development` | Version displayed by the application.                                        |
 | `SWAGGER_ENABLED`      | `false`       | Exposes `/api/docs` (self-hosted Swagger UI) and `/api/openapi.json`.        |
 | `API_KEYS_ENABLED`     | `true`        | Enables creating Personal Access Tokens (PAT) from the user profile.         |
+| `UPDATE_CHECK_ENABLED` | `true`        | Looks for a newer release on GitHub from the About page (outbound call).     |
 | `AUDIT_MAX_EVENTS`     | `10000`       | Max number of events kept in the audit log (oldest ones purged beyond this). |
 | `AUDIT_RETENTION_DAYS` | `90`          | Audit log retention duration, in days.                                       |
 
