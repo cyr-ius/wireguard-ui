@@ -83,6 +83,7 @@ def test_every_documented_variable_is_read(monkeypatch: pytest.MonkeyPatch) -> N
         "SMTP_PORT": "25",
         "SMTP_SECURITY": "tls",
         "AUDIT_SYSLOG_PROTOCOL": "tcp",
+        "AUDIT_SYSLOG_PORT": "1514",
     }
     defaults = AppSettings(_env_file=None)
 

@@ -74,8 +74,12 @@ class AppSettings(BaseSettings):
     audit_retention_days: int = 90
     # Copy of every audit event sent to a syslog server; empty host = not sent.
     audit_syslog_host: str | None = Field(default=None, max_length=255)
-    audit_syslog_port: int = Field(default=514, ge=1, le=65535)
-    audit_syslog_protocol: Literal["udp", "tcp"] = "udp"
+    # Empty: 6514 with tls (RFC 5425), 514 with udp and tcp.
+    audit_syslog_port: int | None = Field(default=None, ge=1, le=65535)
+    audit_syslog_protocol: Literal["udp", "tcp", "tls"] = "udp"
+    # CA (PEM) that signs the certificate of the syslog server with tls; empty:
+    # the CAs of the system. The certificate and its host name are always checked.
+    audit_syslog_ca_file: Path | None = None
 
     # Personal Access Tokens: lets admins hide/disable PAT issuance fleet-wide.
     api_keys_enabled: bool = True
@@ -116,6 +120,8 @@ class AppSettings(BaseSettings):
         "smtp_security",
         "smtp_from",
         "audit_syslog_host",
+        "audit_syslog_port",
+        "audit_syslog_ca_file",
         mode="before",
     )
     @classmethod
