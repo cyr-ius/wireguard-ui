@@ -82,6 +82,7 @@ def test_every_documented_variable_is_read(monkeypatch: pytest.MonkeyPatch) -> N
         "OIDC_ONLY": "true",
         "SMTP_PORT": "25",
         "SMTP_SECURITY": "tls",
+        "AUDIT_SYSLOG_PROTOCOL": "tcp",
     }
     defaults = AppSettings(_env_file=None)
 

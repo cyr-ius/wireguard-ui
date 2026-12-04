@@ -27,15 +27,18 @@ Without this variable set, two side effects appear behind a TLS reverse proxy:
 
 ## API / Application
 
-| Variable               | Default       | Description                                                                  |
-| ---------------------- | ------------- | ---------------------------------------------------------------------------- |
-| `LOG_LEVEL`            | `INFO`        | Log level (`DEBUG`, `INFO`, `WARNING`…).                                     |
-| `APP_VERSION`          | `Development` | Version displayed by the application.                                        |
-| `SWAGGER_ENABLED`      | `false`       | Exposes `/api/docs` (self-hosted Swagger UI) and `/api/openapi.json`.        |
-| `API_KEYS_ENABLED`     | `true`        | Enables creating Personal Access Tokens (PAT) from the user profile.         |
-| `UPDATE_CHECK_ENABLED` | `true`        | Looks for a newer release on GitHub from the About page (outbound call).     |
-| `AUDIT_MAX_EVENTS`     | `10000`       | Max number of events kept in the audit log (oldest ones purged beyond this). |
-| `AUDIT_RETENTION_DAYS` | `90`          | Audit log retention duration, in days.                                       |
+| Variable                | Default       | Description                                                                                                                                                        |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LOG_LEVEL`             | `INFO`        | Log level (`DEBUG`, `INFO`, `WARNING`…).                                                                                                                           |
+| `APP_VERSION`           | `Development` | Version displayed by the application.                                                                                                                              |
+| `SWAGGER_ENABLED`       | `false`       | Exposes `/api/docs` (self-hosted Swagger UI) and `/api/openapi.json`.                                                                                              |
+| `API_KEYS_ENABLED`      | `true`        | Enables creating Personal Access Tokens (PAT) from the user profile.                                                                                               |
+| `UPDATE_CHECK_ENABLED`  | `true`        | Looks for a newer release on GitHub from the About page (outbound call).                                                                                           |
+| `AUDIT_MAX_EVENTS`      | `10000`       | Max number of events kept in the audit log (oldest ones purged beyond this).                                                                                       |
+| `AUDIT_RETENTION_DAYS`  | `90`          | Audit log retention duration, in days.                                                                                                                             |
+| `AUDIT_SYSLOG_HOST`     | —             | Also sends every audit event to this syslog server (facility `auth`, one JSON line per event: time, action, actor, target, details, IP, success). Empty: not sent. |
+| `AUDIT_SYSLOG_PORT`     | `514`         | Port of the syslog server.                                                                                                                                         |
+| `AUDIT_SYSLOG_PROTOCOL` | `udp`         | `udp` or `tcp` (messages framed by a line feed). An unreachable server never delays a request; the audit log in the database is kept either way.                   |
 
 ## Database
 

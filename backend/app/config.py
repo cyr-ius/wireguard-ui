@@ -72,6 +72,10 @@ class AppSettings(BaseSettings):
     # Audit log retention: events beyond either bound are pruned after each write.
     audit_max_events: int = 10000
     audit_retention_days: int = 90
+    # Copy of every audit event sent to a syslog server; empty host = not sent.
+    audit_syslog_host: str | None = Field(default=None, max_length=255)
+    audit_syslog_port: int = Field(default=514, ge=1, le=65535)
+    audit_syslog_protocol: Literal["udp", "tcp"] = "udp"
 
     # Personal Access Tokens: lets admins hide/disable PAT issuance fleet-wide.
     api_keys_enabled: bool = True
@@ -111,6 +115,7 @@ class AppSettings(BaseSettings):
         "smtp_password",
         "smtp_security",
         "smtp_from",
+        "audit_syslog_host",
         mode="before",
     )
     @classmethod
