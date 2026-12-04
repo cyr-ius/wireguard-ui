@@ -1,5 +1,32 @@
 # Changelog
 
+## [5.0.0](https://github.com/cyr-ius/wireguard-ui/compare/4.0.0...5.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **settings:** GET and PUT /api/oidc/settings no longer return client_secret; read client_secret_set instead.
+
+### Features
+
+* **about:** add UPDATE_CHECK_ENABLED to turn off the GitHub release check ([3aee3f6](https://github.com/cyr-ius/wireguard-ui/commit/3aee3f6b11d0f279a84159856aeea50e67a5b1ff))
+* **audit:** copy audit events to a syslog server ([6ff1014](https://github.com/cyr-ius/wireguard-ui/commit/6ff10144bab308d6e5c50248cf941e0da53d66f2))
+* **audit:** send the syslog copy over TLS with AUDIT_SYSLOG_PROTOCOL=tls ([b459bf2](https://github.com/cyr-ius/wireguard-ui/commit/b459bf2115b9e7e573db041efb717aa68c13ff1d))
+* **auth:** lock a username after repeated failed logins ([a82c8f3](https://github.com/cyr-ius/wireguard-ui/commit/a82c8f3bb32e8f1ac9e6c2ecb9bedda4ca4454ca))
+* **cli:** add migrate, create-admin and revoke-tokens commands ([0d2d43e](https://github.com/cyr-ius/wireguard-ui/commit/0d2d43ecd281b36b711139a132f9cd93fd969b03))
+* **settings:** read OIDC_*, SMTP_* and TLS_* variables, lock their fields ([24f3797](https://github.com/cyr-ius/wireguard-ui/commit/24f379723292ca0ca54f88026529b270c725c4cf))
+* **status:** sort, search and filter the peers table, fix Refresh ([c318ca2](https://github.com/cyr-ius/wireguard-ui/commit/c318ca2553755f485c4f8e65989054fabaa43f5e))
+* **theme:** remember the color theme on the user account ([79778c9](https://github.com/cyr-ius/wireguard-ui/commit/79778c9ea2a25ed04d5b5e872ac3be3424ebf99d))
+
+
+### Bug Fixes
+
+* **auth:** check a dummy hash when the username has no local account ([5254bed](https://github.com/cyr-ius/wireguard-ui/commit/5254bed684976e7692d90cddddfa946e3542a80f))
+* **docker:** build the frontend with Node.js 24 LTS again ([754d85b](https://github.com/cyr-ius/wireguard-ui/commit/754d85b718d7e4911b8867791441dba823e64bf1))
+* **oidc:** use the account created by a concurrent first login ([161b478](https://github.com/cyr-ius/wireguard-ui/commit/161b4787c94469fa90686c87e7ac1374434a2ece))
+* **web:** link form fields to their label and validation errors ([0bd041e](https://github.com/cyr-ius/wireguard-ui/commit/0bd041e6bedb82ad27aecd3e6e33924e4c9598c3))
+* **wireguard:** refuse line breaks and malformed values written to wg0.conf ([bd3c507](https://github.com/cyr-ius/wireguard-ui/commit/bd3c507014d9d9b6faaf111a332d630b4161cbde))
+
 ## [4.0.0](https://github.com/cyr-ius/wireguard-ui/compare/3.0.0...4.0.0) (2026-12-03)
 
 
