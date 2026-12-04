@@ -4,13 +4,13 @@ Copyright (C) 2021-2024  Cyr-ius (github.com/cyr-ius)
 """
 
 import asyncio
+import html
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -117,18 +117,31 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 
 
 # ── Self-hosted Swagger UI ────────────────────────────────────────────────────
+SWAGGER_UI_HTML = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link type="text/css" rel="stylesheet" href="/api/static/swagger/swagger-ui.css">
+<link rel="shortcut icon" href="/api/static/favicon.ico">
+<title>{html.escape(app.title)} - Swagger UI</title>
+</head>
+<body>
+<div id="swagger-ui"></div>
+<script src="/api/static/swagger/swagger-ui-bundle.js"></script>
+<script src="/api/static/swagger/swagger-init.js"></script>
+</body>
+</html>
+"""
+
+
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
     """Serve the self-hosted Swagger UI, when SWAGGER_ENABLED is true."""
     if not app_settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
-    return get_swagger_ui_html(
-        openapi_url="/api/openapi.json",
-        title=f"{app.title} - Swagger UI",
-        swagger_js_url="/api/static/swagger/swagger-ui-bundle.js",
-        swagger_css_url="/api/static/swagger/swagger-ui.css",
-        swagger_favicon_url="/api/static/favicon.ico",
-    )
+    # Not get_swagger_ui_html: its inline <script> would need 'unsafe-inline' in
+    # the CSP. The same setup is loaded from static/swagger/swagger-init.js.
+    return HTMLResponse(SWAGGER_UI_HTML)
 
 
 # ── Health check ──────────────────────────────────────────────────────────────

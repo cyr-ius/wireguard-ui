@@ -92,7 +92,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     # allowed in script-src/style-src.
     _CSP_DIRECTIVES: list[str] = [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline'",  # Angular requires unsafe-inline
+        # No inline script: Angular builds without critical CSS inlining (its
+        # loader is an inline script) and Swagger UI starts from a static file.
+        "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",  # Bootstrap inline styles
         "img-src 'self' data: https:",  # logos, QR codes base64
         f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font

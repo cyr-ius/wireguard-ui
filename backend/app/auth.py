@@ -34,6 +34,9 @@ ACCESS_COOKIE = "access_token"
 CSRF_COOKIE = "csrf_token"
 CSRF_HEADER = "X-CSRF-Token"
 
+# JWT claim holding the user's session secret (User.fs_uniquifier).
+SESSION_CLAIM = "sid"
+
 # Cookie security is fixed, not configurable: "lax" blocks cross-site unsafe
 # requests while keeping top-level navigation working, and the CSRF middleware
 # covers the residual cases. "Secure" is derived from the (proxy-aware) scheme.
@@ -93,10 +96,18 @@ def clear_auth_cookies(response: Response, request: Request) -> None:
     )
 
 
-def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    """Create and return a signed JWT."""
-    payload = data.copy()
-    payload["exp"] = datetime.now(UTC) + (expires_delta or timedelta(minutes=EXPIRE_MIN))
+def create_access_token(user: User, expires_delta: timedelta | None = None) -> str:
+    """Create and return a signed session JWT for ``user``.
+
+    The ``sid`` claim carries the user's session secret (``fs_uniquifier``):
+    rotating it with :meth:`User.revoke_sessions` (logout, password change)
+    invalidates every session JWT issued before, without waiting for ``exp``.
+    """
+    payload = {
+        "sub": user.username,
+        SESSION_CLAIM: user.fs_uniquifier,
+        "exp": datetime.now(UTC) + (expires_delta or timedelta(minutes=EXPIRE_MIN)),
+    }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -168,6 +179,12 @@ async def _resolve_user(token: str, db: AsyncSession) -> User:
     )
     user = result.one_or_none()
     if user is None or user.active is False:
+        raise credentials_exception
+    # A session revoked since the token was issued (logout, password change).
+    session_id = payload.get(SESSION_CLAIM)
+    if not isinstance(session_id, str) or not secrets.compare_digest(
+        session_id, user.fs_uniquifier
+    ):
         raise credentials_exception
     return user
 

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
+import jwt
 import pytest
 
+from backend.app.auth import ACCESS_COOKIE, ALGORITHM, SECRET_KEY
 from backend.app.services import auth as auth_service
 from backend.app.services.auth import LOCKOUT_MAX_FAILURES
 
@@ -108,3 +112,41 @@ async def test_the_theme_is_remembered_per_user(api: ClientFactory) -> None:
 
     assert (saved.status_code, refused.status_code, anonymous.status_code) == (204, 422, 401)
     assert again.json()["user"]["theme"] == "dark"
+
+
+async def test_logout_revokes_a_copy_of_the_session_cookie(api: ClientFactory) -> None:
+    await create_user("ivan")
+    client = await api("ivan")
+    stolen = await api()
+    stolen.cookies.set(ACCESS_COOKIE, client.cookies[ACCESS_COOKIE], domain="testserver.local")
+
+    assert (await stolen.get("/api/auth/me")).status_code == 200
+    assert (await client.post("/api/auth/logout")).status_code == 204
+    assert (await stolen.get("/api/auth/me")).status_code == 401
+
+
+async def test_a_password_change_ends_the_other_sessions_only(api: ClientFactory) -> None:
+    await create_user("judy")
+    current = await api("judy")
+    other = await api("judy")
+
+    change = {"current_password": PASSWORD, "new_password": "Changed-password-4"}
+    assert (await current.post("/api/auth/change-password", json=change)).status_code == 204
+
+    assert (await current.get("/api/auth/me")).status_code == 200
+    assert (await other.get("/api/auth/me")).status_code == 401
+
+
+async def test_a_session_token_without_session_id_is_refused(api: ClientFactory) -> None:
+    await create_user("kim")
+    # A token signed with the right key, as issued before the "sid" claim.
+    legacy = jwt.encode(
+        {"sub": "kim", "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+    client = await api()
+
+    response = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {legacy}"})
+
+    assert response.status_code == 401

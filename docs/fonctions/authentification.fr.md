@@ -28,7 +28,7 @@ flowchart TD
 
 1. `local_login_allowed(db)` vérifie que le mode **OIDC-only** n'est pas actif — sinon `403`.
 2. `authenticate_user(db, username, password)` : rejette les comptes `auth_source == "oidc"` (pas de mot de passe local) et vérifie le mot de passe via `verify_password`.
-3. `create_access_token({"sub": user.username})` signe un JWT (`HS256`, `SECRET_KEY`, expiration `TOKEN_EXPIRE_MINUTES`).
+3. `create_access_token(user)` signe un JWT (`HS256`, `SECRET_KEY`, expiration `TOKEN_EXPIRE_MINUTES`). Son claim `sid` reprend le secret de session de l'utilisateur (`users.fs_uniquifier`), revérifié à chaque requête : la déconnexion, le changement ou la réinitialisation du mot de passe le renouvellent, ce qui révoque aussitôt tous les JWT émis avant (la session qui change son mot de passe reçoit un nouveau cookie).
 4. `set_auth_cookies()` pose deux cookies :
    - `access_token` — **HttpOnly**, `SameSite=Lax`, `Secure` si la requête est HTTPS (détecté via `TRUSTED_PROXIES`/`X-Forwarded-Proto`).
    - `csrf_token` — lisible en JS, valeur aléatoire indépendante du JWT.

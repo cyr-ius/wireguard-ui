@@ -134,8 +134,9 @@ async def send_client_config_email(
     fm = FastMail(email_config)
     await fm.send_message(message)
 
+    # %r: the client name is admin input, a line break in it must not forge a log line.
     logger.info(
-        "Configuration email sent to %s for client '%s' (language: %s)",
+        "Configuration email sent to %r for client %r (language: %s)",
         client.email,
         client.name,
         language,

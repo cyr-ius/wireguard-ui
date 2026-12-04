@@ -149,6 +149,7 @@ async def update_user(db: AsyncSession, user_id: int, data: UserUpdate, actor: U
     if new_password:
         # The password policy is enforced by UserUpdate.
         user.hashed_password = hash_password(new_password)
+        user.revoke_sessions()
         # Set by an administrator for someone else: to be replaced at next login.
         user.must_change_password = user.id != actor.id
 

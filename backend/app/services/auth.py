@@ -91,6 +91,13 @@ async def set_theme(db: AsyncSession, user: User, theme: str) -> None:
     await db.commit()
 
 
+async def revoke_sessions(db: AsyncSession, user: User) -> None:
+    """Invalidate every session JWT of ``user`` (logout)."""
+    user.revoke_sessions()
+    db.add(user)
+    await db.commit()
+
+
 async def change_password(db: AsyncSession, user: User, current: str, new: str) -> None:
     """Replace the password of a local account and clear a forced change.
 
@@ -104,5 +111,7 @@ async def change_password(db: AsyncSession, user: User, current: str, new: str) 
     if verify_password(new, str(user.hashed_password)):
         raise BadRequestError("The new password must differ from the current one")
     user.sqlmodel_update({"hashed_password": hash_password(new), "must_change_password": False})
+    # Sessions opened with the old password (maybe by someone else) end here.
+    user.revoke_sessions()
     db.add(user)
     await db.commit()
