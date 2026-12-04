@@ -80,6 +80,17 @@ vôtre : au moins 12 caractères, avec une minuscule, une majuscule, un chiffre 
 caractère non alphanumérique. Il en va de même pour un compte dont un administrateur a
 défini le mot de passe.
 
+### CLI d'administration
+
+`wireguard-ui-cli` (lancée par `docker exec -it wireguard-ui wireguard-ui-cli <commande>`) se termine avec le code `0` en cas de succès et `1` en cas d'erreur, écrite sur stderr. Les mots de passe sont affichés sur stdout uniquement, jamais journalisés ; chaque modification est inscrite au journal d'audit avec l'acteur `cli`.
+
+| Commande                             | Effet                                                                                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrate`                            | Met le schéma de la base à la dernière révision (le conteneur le fait aussi à chaque démarrage).                                                     |
+| `create-admin <nom> --email <email>` | Crée un administrateur local et affiche son mot de passe aléatoire, à changer à la première connexion. Refusé si le nom ou l'email est déjà utilisé. |
+| `reset-password <nom>`               | Donne un nouveau mot de passe aléatoire à un compte local, à changer à la première connexion, et lève son blocage de connexion.                      |
+| `revoke-tokens <nom>`                | Révoque tous les jetons d'accès personnels de l'utilisateur, par exemple après une fuite.                                                            |
+
 ## Étape 4 — Vérifier que le service est en bonne santé
 
 ```bash

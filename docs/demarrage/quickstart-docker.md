@@ -79,6 +79,17 @@ opens the **Profile** page until you choose your own password: at least 12 chara
 with a lowercase and an uppercase letter, a digit and a non-alphanumeric character. The
 same applies to an account whose password an administrator set.
 
+### Administration CLI
+
+`wireguard-ui-cli` (run with `docker exec -it wireguard-ui wireguard-ui-cli <command>`) exits with `0` on success and `1` on an error, written on stderr. Passwords are printed on stdout only, never logged; each change is written to the audit log with `cli` as the actor.
+
+| Command                                   | Effect                                                                                                                                 |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrate`                                 | Upgrades the database schema to the latest revision (the container also does it at every start).                                       |
+| `create-admin <username> --email <email>` | Creates a local administrator and prints its random password, to change at the first login. Refused if the username or email is taken. |
+| `reset-password <username>`               | Gives a local account a new random password, to change at the first login, and lifts its login lockout.                                |
+| `revoke-tokens <username>`                | Revokes every Personal Access Token of the user, e.g. after a leak.                                                                    |
+
 ## Step 4 — Check that the service is healthy
 
 ```bash
