@@ -27,10 +27,10 @@
 }
 
 .btn-action {
-  background: rgba(0, 212, 170, 0.1);
-  border: 1px solid rgba(0, 212, 170, 0.25);
+  background: rgba(var(--wg-brand-rgb), 0.1);
+  border: 1px solid rgba(var(--wg-brand-rgb), 0.25);
   border-radius: 8px;
-  color: #00d4aa;
+  color: var(--wg-brand);
   padding: 0.5rem 1.25rem;
   font-size: 0.875rem;
   cursor: pointer;
@@ -41,7 +41,7 @@
   white-space: nowrap;
 }
 .btn-action:hover:not(:disabled) {
-  background: rgba(0, 212, 170, 0.18);
+  background: rgba(var(--wg-brand-rgb), 0.18);
 }
 .btn-action:disabled {
   opacity: 0.5;
@@ -64,11 +64,11 @@
   transition: border-color 0.2s;
 }
 .status-card.running {
-  border-color: rgba(0, 212, 170, 0.25);
+  border-color: rgba(var(--wg-brand-rgb), 0.25);
 }
 .status-card.highlight {
-  border-color: rgba(0, 212, 170, 0.2);
-  background: rgba(0, 212, 170, 0.04);
+  border-color: rgba(var(--wg-brand-rgb), 0.2);
+  background: rgba(var(--wg-brand-rgb), 0.04);
 }
 
 .status-card-header {
@@ -84,7 +84,7 @@
 }
 .status-card-header i {
   font-size: 0.9rem;
-  color: #00d4aa;
+  color: var(--wg-brand);
 }
 
 .status-value {
@@ -94,7 +94,7 @@
   margin-bottom: 0.5rem;
 }
 .status-value.accent {
-  color: #00d4aa;
+  color: var(--wg-brand);
   font-size: 2rem;
 }
 .status-value.monospace {
@@ -117,19 +117,19 @@
   border-radius: 20px;
 }
 .status-badge.badge-green {
-  background: rgba(0, 212, 170, 0.12);
-  color: #00d4aa;
+  background: rgba(var(--wg-brand-rgb), 0.12);
+  color: var(--wg-brand);
 }
 .status-badge.badge-green .badge-dot {
-  background: #00d4aa;
-  box-shadow: 0 0 6px rgba(0, 212, 170, 0.6);
+  background: var(--wg-brand);
+  box-shadow: 0 0 6px rgba(var(--wg-brand-rgb), 0.6);
 }
 .status-badge.badge-red {
-  background: rgba(220, 53, 69, 0.12);
-  color: #ff6b7a;
+  background: rgba(var(--bs-danger-rgb), 0.12);
+  color: var(--wg-danger-soft);
 }
 .status-badge.badge-red .badge-dot {
-  background: #ff6b7a;
+  background: var(--wg-danger-soft);
 }
 
 .badge-dot {
@@ -171,7 +171,7 @@
   align-items: center;
 }
 .section-header h2 i {
-  color: #00d4aa;
+  color: var(--wg-brand);
 }
 
 /* Table */
@@ -213,13 +213,13 @@
   white-space: nowrap;
 }
 .data-table td.text-success {
-  color: #00d4aa;
+  color: var(--wg-brand);
 }
 .data-table td.text-info {
-  color: #64b5d6;
+  color: var(--wg-info-soft);
 }
 .data-table tr:hover td {
-  background: rgba(0, 212, 170, 0.02);
+  background: rgba(var(--wg-brand-rgb), 0.02);
 }
 .data-table tr:last-child td {
   border-bottom: none;
@@ -255,7 +255,7 @@
   width: 40px;
   height: 40px;
   border: 3px solid var(--border-color);
-  border-top-color: #00d4aa;
+  border-top-color: var(--wg-brand);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin-bottom: 1rem;

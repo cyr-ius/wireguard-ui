@@ -56,7 +56,7 @@ L'URL est automatiquement convertie vers le driver asynchrone `asyncpg` — voir
 
 ## Emails
 
-Configurez SMTP depuis l'interface d'administration (page _SMTP_), pas via l'environnement (seuls `MAIL_FROM`/`MAIL_NAME` sont des variables d'environnement, utilisées comme repli). Testez la configuration avec le bouton _Envoyer un email de test_ avant de compter dessus pour l'enrôlement des clients.
+Configurez SMTP depuis l'interface d'administration (page _SMTP_) ou avec les variables `SMTP_*`, qui l'emportent sur la page et en verrouillent les champs (voir [variables d'environnement](../demarrage/variables-environnement.md#email-smtp)). Testez la configuration avec le bouton _Envoyer un email de test_ avant de compter dessus pour l'enrôlement des clients.
 
 ## Checklist avant mise en production
 

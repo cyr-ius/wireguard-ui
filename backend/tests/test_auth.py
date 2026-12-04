@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from backend.app.services import auth as auth_service
+from backend.app.services.auth import LOCKOUT_MAX_FAILURES
+
 from .conftest import PASSWORD, ClientFactory, create_user
 
 pytestmark = pytest.mark.anyio
@@ -27,6 +30,51 @@ async def test_change_password_enforces_the_policy(api: ClientFactory) -> None:
     assert strong.status_code == 204
 
 
+async def test_login_locks_the_username_after_repeated_failures(api: ClientFactory) -> None:
+    await create_user("grace")
+    client = await api()
+    wrong = {"username": "grace", "password": "Wrong-password-1"}
+    right = {"username": "grace", "password": PASSWORD}
+
+    failures = [
+        (await client.post("/api/auth/login", json=wrong)).status_code
+        for _ in range(LOCKOUT_MAX_FAILURES)
+    ]
+    locked = await client.post("/api/auth/login", json=right)
+    # An unknown username is locked the same way: the answer reveals nothing.
+    for _ in range(LOCKOUT_MAX_FAILURES):
+        await client.post("/api/auth/login", json={**wrong, "username": "nobody"})
+    unknown = await client.post("/api/auth/login", json={**wrong, "username": "nobody"})
+
+    assert failures == [401] * LOCKOUT_MAX_FAILURES
+    assert locked.status_code == 429 and int(locked.headers["Retry-After"]) >= 1
+    assert unknown.status_code == 429 and unknown.json() == locked.json()
+
+
+@pytest.mark.parametrize("username", ["nobody", "oidc-user"])
+async def test_a_login_without_local_account_costs_a_password_check(
+    api: ClientFactory, monkeypatch: pytest.MonkeyPatch, username: str
+) -> None:
+    await create_user("oidc-user", auth_source="oidc")
+    checks: list[str] = []
+    real_verify = auth_service.verify_password
+
+    def counting_verify(plain: str, hashed: str) -> bool:
+        checks.append(hashed)
+        return real_verify(plain, hashed)
+
+    monkeypatch.setattr(auth_service, "verify_password", counting_verify)
+    client = await api()
+
+    response = await client.post(
+        "/api/auth/login", json={"username": username, "password": "Wrong-password-1"}
+    )
+
+    # Same answer and same bcrypt work as a wrong password: no timing oracle.
+    assert response.status_code == 401
+    assert len(checks) == 1 and checks[0].startswith("$2")
+
+
 async def test_forced_password_change_blocks_the_api_until_done(
     api: ClientFactory,
 ) -> None:
@@ -44,3 +92,19 @@ async def test_forced_password_change_blocks_the_api_until_done(
     assert (await client.post(change, json=new)).status_code == 204
     assert (await client.get("/api/pat")).status_code == 200
     assert (await client.get("/api/auth/me")).json()["must_change_password"] is False
+
+
+async def test_the_theme_is_remembered_per_user(api: ClientFactory) -> None:
+    await create_user("hana")
+    hana = await api("hana")
+
+    saved = await hana.put("/api/auth/me/theme", json={"theme": "dark"})
+    refused = await hana.put("/api/auth/me/theme", json={"theme": "pink"})
+    anonymous = await (await api()).put("/api/auth/me/theme", json={"theme": "dark"})
+    # A new session, on another device, gets the theme back.
+    again = await (await api()).post(
+        "/api/auth/login", json={"username": "hana", "password": PASSWORD}
+    )
+
+    assert (saved.status_code, refused.status_code, anonymous.status_code) == (204, 422, 401)
+    assert again.json()["user"]["theme"] == "dark"

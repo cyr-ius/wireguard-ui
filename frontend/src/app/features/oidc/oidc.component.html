@@ -27,6 +27,7 @@
             [formField]="oidcForm.enabled"
           />
           <label class="form-check-label" for="oidcEnabled"> Enable OIDC authentication </label>
+          <app-env-lock [variable]="locked()['enabled']" />
         </div>
         <div class="form-check mb-3">
           <input
@@ -36,11 +37,14 @@
             [formField]="oidcForm.oidc_only"
           />
           <label class="form-check-label" for="oidcOnly"> Allow sign-in only through OIDC </label>
+          <app-env-lock [variable]="locked()['oidc_only']" />
         </div>
 
         <div class="form-group">
-          <label class="form-label">Issuer URL</label>
+          <label for="oidc-issuer" class="form-label">Issuer URL</label>
           <input
+            id="oidc-issuer"
+            aria-describedby="oidc-issuer-feedback"
             type="text"
             class="form-control"
             [formField]="oidcForm.issuer"
@@ -52,32 +56,46 @@
             <code>/.well-known/openid-configuration</code>
           </small>
 
-          <form-extra-fields [fieldRef]="oidcForm.issuer" class="form-error"></form-extra-fields>
+          <app-env-lock [variable]="locked()['issuer']" />
+          <form-extra-fields
+            id="oidc-issuer-feedback"
+            [fieldRef]="oidcForm.issuer"
+            class="form-error"
+          ></form-extra-fields>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Client ID</label>
+            <label for="oidc-client-id" class="form-label">Client ID</label>
             <input
+              id="oidc-client-id"
+              aria-describedby="oidc-client-id-feedback"
               type="text"
               class="form-control"
               [formField]="oidcForm.client_id"
               placeholder="wireguard-ui"
             />
+            <app-env-lock [variable]="locked()['client_id']" />
             <form-extra-fields
+              id="oidc-client-id-feedback"
               [fieldRef]="oidcForm.client_id"
               class="form-error"
             ></form-extra-fields>
           </div>
           <div class="form-group">
-            <label class="form-label">Client Secret</label>
+            <label for="oidc-client-secret" class="form-label">Client Secret</label>
             <input
+              id="oidc-client-secret"
+              aria-describedby="oidc-client-secret-feedback"
               type="password"
               class="form-control"
               [formField]="oidcForm.client_secret"
-              placeholder="••••••••"
+              [placeholder]="secretSet() ? 'Saved — leave blank to keep it' : ''"
+              autocomplete="new-password"
             />
+            <app-env-lock [variable]="locked()['client_secret']" />
             <form-extra-fields
+              id="oidc-client-secret-feedback"
               [fieldRef]="oidcForm.client_secret"
               class="form-error"
             ></form-extra-fields>
@@ -86,27 +104,37 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Redirect URI</label>
+            <label for="oidc-redirect-uri" class="form-label">Redirect URI</label>
             <input
+              id="oidc-redirect-uri"
+              aria-describedby="oidc-redirect-uri-feedback"
               type="text"
               class="form-control"
               [formField]="oidcForm.redirect_uri"
               placeholder="https://your-ui/auth/callback"
             />
+            <app-env-lock [variable]="locked()['redirect_uri']" />
             <form-extra-fields
+              id="oidc-redirect-uri-feedback"
               [fieldRef]="oidcForm.redirect_uri"
               class="form-error"
             ></form-extra-fields>
           </div>
           <div class="form-group">
-            <label class="form-label">Post Logout Redirect URI</label>
+            <label for="oidc-post-logout-redirect-uri" class="form-label"
+              >Post Logout Redirect URI</label
+            >
             <input
+              id="oidc-post-logout-redirect-uri"
+              aria-describedby="oidc-post-logout-redirect-uri-feedback"
               type="text"
               class="form-control"
               [formField]="oidcForm.post_logout_redirect_uri"
               placeholder="https://your-ui/login"
             />
+            <app-env-lock [variable]="locked()['post_logout_redirect_uri']" />
             <form-extra-fields
+              id="oidc-post-logout-redirect-uri-feedback"
               [fieldRef]="oidcForm.post_logout_redirect_uri"
               class="form-error"
             ></form-extra-fields>
@@ -115,27 +143,37 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Response Type</label>
+            <label for="oidc-response-type" class="form-label">Response Type</label>
             <input
+              id="oidc-response-type"
+              aria-describedby="oidc-response-type-feedback"
               type="text"
               class="form-control"
               [formField]="oidcForm.response_type"
               placeholder="code"
             />
             <form-extra-fields
+              id="oidc-response-type-feedback"
               [fieldRef]="oidcForm.response_type"
               class="form-error"
             ></form-extra-fields>
           </div>
           <div class="form-group">
-            <label class="form-label">Scope</label>
+            <label for="oidc-scope" class="form-label">Scope</label>
             <input
+              id="oidc-scope"
+              aria-describedby="oidc-scope-feedback"
               type="text"
               class="form-control"
               [formField]="oidcForm.scope"
               placeholder="openid profile email"
             />
-            <form-extra-fields [fieldRef]="oidcForm.scope" class="form-error"></form-extra-fields>
+            <app-env-lock [variable]="locked()['scope']" />
+            <form-extra-fields
+              id="oidc-scope-feedback"
+              [fieldRef]="oidcForm.scope"
+              class="form-error"
+            ></form-extra-fields>
           </div>
         </div>
       </div>

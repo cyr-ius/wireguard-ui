@@ -66,6 +66,8 @@ class User(SQLModel, table=True):
     # Set when the password was chosen by someone else (CLI, administrator):
     # the API refuses everything but the password change until it is cleared.
     must_change_password: bool = Field(default=False)
+    # Color theme chosen by the user: "auto", "light" or "dark".
+    theme: str = Field(default="auto", max_length=10)
     fs_uniquifier: str = Field(
         default_factory=lambda: uuid.uuid4().hex,
         max_length=64,

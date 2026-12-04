@@ -6,7 +6,7 @@
       <p class="page-subtitle">Live WireGuard tunnel overview</p>
     </div>
     <button class="btn-action" (click)="refresh()" [disabled]="isRefreshing()">
-      <i class="bi" [class.bi-arrow-clockwise]="!isRefreshing()" [class.spin]="isRefreshing()"></i>
+      <i class="bi bi-arrow-clockwise" [class.spin]="isRefreshing()" aria-hidden="true"></i>
       Refresh
     </button>
   </div>
@@ -63,20 +63,63 @@
         <div class="section-header">
           <h2><i class="bi bi-diagram-3 me-2"></i>Connected Peers</h2>
         </div>
+        <div class="d-flex flex-wrap align-items-end gap-2 px-3 pt-3" role="search">
+          <div class="flex-grow-1">
+            <label for="peers-search" class="form-label small mb-1">Search</label>
+            <input
+              id="peers-search"
+              type="search"
+              class="form-control form-control-sm"
+              placeholder="Public key, endpoint or allowed IPs"
+              maxlength="100"
+              data-testid="peers-search"
+              #searchBox
+              [value]="search()"
+              (input)="search.set(searchBox.value)"
+            />
+          </div>
+          <div>
+            <label for="peers-handshake" class="form-label small mb-1">Handshake</label>
+            <select
+              id="peers-handshake"
+              class="form-select form-select-sm"
+              data-testid="peers-handshake"
+              #handshakeBox
+              [value]="handshakeFilter()"
+              (change)="filterHandshake(handshakeBox.value)"
+            >
+              <option value="">All</option>
+              <option value="seen">Handshake done</option>
+              <option value="never">No handshake</option>
+            </select>
+          </div>
+        </div>
         <div class="table-wrapper">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Public Key</th>
-                <th>Endpoint</th>
-                <th>Allowed IPs</th>
-                <th>Last Handshake</th>
-                <th>RX</th>
-                <th>TX</th>
+                <th appSortHeader="public_key" [sort]="sort()" (sortChange)="sortBy($event)">
+                  Public Key
+                </th>
+                <th appSortHeader="endpoint" [sort]="sort()" (sortChange)="sortBy($event)">
+                  Endpoint
+                </th>
+                <th appSortHeader="allowed_ips" [sort]="sort()" (sortChange)="sortBy($event)">
+                  Allowed IPs
+                </th>
+                <th appSortHeader="latest_handshake" [sort]="sort()" (sortChange)="sortBy($event)">
+                  Last Handshake
+                </th>
+                <th appSortHeader="transfer_rx" [sort]="sort()" (sortChange)="sortBy($event)">
+                  RX
+                </th>
+                <th appSortHeader="transfer_tx" [sort]="sort()" (sortChange)="sortBy($event)">
+                  TX
+                </th>
               </tr>
             </thead>
             <tbody>
-              @for (peer of s.peers; track peer.public_key) {
+              @for (peer of peers(); track peer.public_key) {
                 <tr>
                   <td class="monospace truncate-cell">{{ peer.public_key }}</td>
                   <td>{{ peer.endpoint || '—' }}</td>
@@ -84,6 +127,12 @@
                   <td>{{ peer.latest_handshake || '—' }}</td>
                   <td class="text-success">{{ peer.transfer_rx || '—' }}</td>
                   <td class="text-info">{{ peer.transfer_tx || '—' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="text-center text-muted py-3">
+                    No peer matches the search.
+                  </td>
                 </tr>
               }
             </tbody>

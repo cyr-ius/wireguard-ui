@@ -8,6 +8,7 @@
  */
 
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
@@ -15,19 +16,20 @@ import { AuthService } from '../services/auth.service';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** Read a non-HttpOnly cookie value by name. */
-function readCookie(name: string): string | null {
-  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+function readCookie(cookies: string, name: string): string | null {
+  const match = cookies.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : null;
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  const cookies = inject(DOCUMENT).cookie;
   const isApiRequest = req.url.startsWith('/api');
 
   let authReq = req;
   if (isApiRequest) {
     const setHeaders: Record<string, string> = {};
-    const csrf = readCookie('csrf_token');
+    const csrf = readCookie(cookies, 'csrf_token');
     if (csrf && MUTATING_METHODS.has(req.method.toUpperCase())) {
       setHeaders['X-CSRF-Token'] = csrf;
     }

@@ -13,18 +13,18 @@
   width: 100%;
   max-width: 480px;
   background: var(--panel-bg);
-  border: 1px solid rgba(220, 53, 69, 0.25);
-  border-top: 3px solid #dc3545;
+  border: 1px solid rgba(var(--bs-danger-rgb), 0.25);
+  border-top: 3px solid var(--bs-danger);
   border-radius: 14px;
   padding: 2.5rem 2rem;
   text-align: center;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 32px rgba(var(--bs-black-rgb), 0.25);
 }
 
 /* Pulsing warning icon */
 .api-error-icon {
   font-size: 3.5rem;
-  color: #dc3545;
+  color: var(--bs-danger);
   margin-bottom: 1.25rem;
   animation: pulse-icon 2s ease-in-out infinite;
 }
@@ -60,8 +60,8 @@
 .api-error-detail {
   display: inline-flex;
   align-items: center;
-  background: rgba(220, 53, 69, 0.08);
-  border: 1px solid rgba(220, 53, 69, 0.2);
+  background: rgba(var(--bs-danger-rgb), 0.08);
+  border: 1px solid rgba(var(--bs-danger-rgb), 0.2);
   border-radius: 8px;
   padding: 0.5rem 1rem;
   font-size: 0.8rem;
@@ -71,7 +71,7 @@
 
 .api-error-detail code {
   font-family: 'Fira Code', 'Courier New', monospace;
-  color: #ff6b7a;
+  color: var(--wg-danger-soft);
 }
 
 .api-error-badge {
@@ -79,8 +79,8 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  background: rgba(220, 53, 69, 0.15);
-  color: #ff6b7a;
+  background: rgba(var(--bs-danger-rgb), 0.15);
+  color: var(--wg-danger-soft);
   border-radius: 20px;
   padding: 0.15rem 0.5rem;
 }
@@ -89,10 +89,10 @@
 .api-error-btn {
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(135deg, #dc3545, #b02a37);
+  background: linear-gradient(135deg, var(--bs-danger), var(--wg-danger-strong));
   border: none;
   border-radius: 8px;
-  color: #fff;
+  color: var(--bs-white);
   font-size: 0.875rem;
   font-weight: 600;
   padding: 0.7rem 1.5rem;
@@ -140,7 +140,7 @@
   width: 48px;
   height: 48px;
   border: 4px solid var(--border-color);
-  border-top-color: #00d4aa;
+  border-top-color: var(--wg-brand);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

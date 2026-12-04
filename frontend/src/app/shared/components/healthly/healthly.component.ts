@@ -4,7 +4,6 @@ import { HealthService } from '../../../core/services/health.service';
 @Component({
   selector: 'app-healthly',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [],
   templateUrl: './healthly.component.html',
   styleUrl: './healthly.component.css',

@@ -55,6 +55,14 @@ Cookies en double soumission (_double-submit cookie_) : sur toute méthode non s
 !!! note "Compteurs partagés"
 Les compteurs sont stockés dans la table `rate_limit_counters` et mis à jour par un upsert atomique (`INSERT … ON CONFLICT DO UPDATE … RETURNING`) à chaque requête : tous les workers Uvicorn, et toutes les réplicas qui partagent une base PostgreSQL, comptent les mêmes requêtes. Les compteurs des fenêtres terminées sont supprimés au début des nouvelles fenêtres.
 
+## Blocage du compte
+
+En plus de la limite par IP, `authenticate_user()` (`services/auth.py`) compte les échecs de connexion de chaque nom d'utilisateur (clé `lockout:<username>` dans la même table `rate_limit_counters`). Après **5 échecs dans une fenêtre de 15 minutes**, toute connexion de ce nom est refusée par `429 Too Many Requests` avec un en-tête `Retry-After` jusqu'à la fin de la fenêtre, même avec le bon mot de passe. Une connexion réussie remet le compteur à zéro.
+
+- Les noms inconnus sont comptés et bloqués de la même façon : la réponse ne dit jamais si un compte existe.
+- Le blocage s'applique même avec `RATE_LIMIT_ENABLED=false`.
+- `wireguard-ui-cli reset-password <user>` lève le blocage du compte réinitialisé.
+
 ## En-têtes de sécurité
 
 `SecurityHeadersMiddleware` ajoute à chaque réponse : `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictive, `Strict-Transport-Security`, et une **Content-Security-Policy** stricte (`frame-ancestors 'none'`, pas de CDN externe — Swagger UI est auto-hébergé pour cette raison).

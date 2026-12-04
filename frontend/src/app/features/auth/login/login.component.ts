@@ -26,7 +26,6 @@ import { ThemeMode, ThemeService } from '../../../core/services/theme.service';
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',

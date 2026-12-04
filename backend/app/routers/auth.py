@@ -22,6 +22,7 @@ from ..schemas import (
     AppConfigResponse,
     LoginRequest,
     PasswordChangeRequest,
+    ThemeUpdate,
     TokenResponse,
     UserResponse,
 )
@@ -109,6 +110,16 @@ async def logout(
 async def get_me(current_user: Annotated[User, Depends(get_current_user)]):
     """Return the authenticated user's profile."""
     return UserResponse.model_validate(current_user)
+
+
+@router.put("/me/theme", status_code=status.HTTP_204_NO_CONTENT)
+async def set_my_theme(
+    body: ThemeUpdate,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> None:
+    """Remember the color theme of the current user, on every device."""
+    await auth_service.set_theme(db, current_user, body.theme)
 
 
 @router.get("/config", response_model=AppConfigResponse)

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 
 from fastapi_mail import ConnectionConfig, FastMail, MessageSchema, MessageType, NameEmail
 from pydantic import SecretStr
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from ..config import app_settings
 from ..exceptions import BadRequestError
 from ..models import SmtpSettings
 from ..schemas import SmtpSettingsResponse, SmtpSettingsUpdate
@@ -41,6 +42,52 @@ _PAYLOAD_TO_MODEL: dict[str, str] = {
 }
 
 
+# Model field → environment variable that, when set, wins over the saved value.
+SMTP_ENV_VARIABLES: dict[str, str] = {
+    "server": "SMTP_HOST",
+    "port": "SMTP_PORT",
+    "username": "SMTP_USERNAME",
+    "password": "SMTP_PASSWORD",
+    "from_address": "SMTP_FROM",
+}
+# SMTP_SECURITY sets both the STARTTLS and the implicit TLS flags.
+SMTP_SECURITY_FLAGS: dict[str, dict[str, bool]] = {
+    "none": {"tls": False, "ssl": False},
+    "starttls": {"tls": True, "ssl": False},
+    "tls": {"tls": False, "ssl": True},
+}
+
+
+def smtp_env_overrides() -> dict[str, Any]:
+    """Return the SMTP settings set by environment variables, keyed by model field."""
+    values: dict[str, Any] = {}
+    for field, variable in SMTP_ENV_VARIABLES.items():
+        value = getattr(app_settings, variable.lower())
+        if value is not None:
+            values[field] = value.get_secret_value() if isinstance(value, SecretStr) else value
+    if app_settings.smtp_security is not None:
+        values.update(SMTP_SECURITY_FLAGS[app_settings.smtp_security])
+    return values
+
+
+def smtp_locked_fields() -> dict[str, str]:
+    """Return the API fields set by the environment, with the variable that sets each."""
+    variables = {**SMTP_ENV_VARIABLES, "tls": "SMTP_SECURITY", "ssl": "SMTP_SECURITY"}
+    to_payload = {model: schema for schema, model in _PAYLOAD_TO_MODEL.items()}
+    to_payload["password"] = "smtp_password"
+    return {to_payload[field]: variables[field] for field in smtp_env_overrides()}
+
+
+async def get_effective_smtp_settings(db: AsyncSession) -> SmtpSettings:
+    """Return the SMTP settings in force: the saved row, overridden by the environment.
+
+    The result is a detached copy, never saved: the environment values (the
+    password above all) stay out of the database.
+    """
+    saved = await get_or_create_smtp_settings(db)
+    return SmtpSettings.model_validate({**saved.model_dump(), **smtp_env_overrides()})
+
+
 async def get_or_create_smtp_settings(db: AsyncSession) -> SmtpSettings:
     """Return the single SmtpSettings row, creating it with defaults if absent."""
     smtp = (await db.exec(select(SmtpSettings))).one_or_none()
@@ -53,7 +100,7 @@ async def get_or_create_smtp_settings(db: AsyncSession) -> SmtpSettings:
 
 
 def build_smtp_response(smtp: SmtpSettings) -> SmtpSettingsResponse:
-    """Map SmtpSettings to SmtpSettingsResponse (password excluded)."""
+    """Map the settings in force to the API response (password excluded)."""
     return SmtpSettingsResponse(
         smtp_server=smtp.server,
         smtp_port=smtp.port,
@@ -65,6 +112,8 @@ def build_smtp_response(smtp: SmtpSettings) -> SmtpSettingsResponse:
         smtp_verify=smtp.verify,
         default_email_language=smtp.default_language or "en",
         smtp_configured=bool(smtp.server and smtp.port),
+        smtp_password_set=bool(smtp.password),
+        locked=smtp_locked_fields(),
     )
 
 
@@ -89,13 +138,20 @@ def build_smtp_update_dict(payload: SmtpSettingsUpdate) -> dict:
 
 
 async def update_smtp_settings(db: AsyncSession, payload: SmtpSettingsUpdate) -> SmtpSettings:
-    """Apply the fields set in ``payload``; a blank password keeps the saved one."""
+    """Apply the fields set in ``payload`` and return the settings in force.
+
+    A blank password keeps the saved one. Fields set by an environment variable
+    are locked: their submitted value is ignored.
+    """
     smtp = await get_or_create_smtp_settings(db)
-    smtp.sqlmodel_update(build_smtp_update_dict(payload))
+    overrides = smtp_env_overrides()
+    update = build_smtp_update_dict(payload)
+    smtp.sqlmodel_update(
+        {field: value for field, value in update.items() if field not in overrides}
+    )
     db.add(smtp)
     await db.commit()
-    await db.refresh(smtp)
-    return smtp
+    return await get_effective_smtp_settings(db)
 
 
 async def reset_smtp_settings(db: AsyncSession) -> SmtpSettings:
@@ -104,8 +160,7 @@ async def reset_smtp_settings(db: AsyncSession) -> SmtpSettings:
     smtp.sqlmodel_update(SMTP_DEFAULTS)
     db.add(smtp)
     await db.commit()
-    await db.refresh(smtp)
-    return smtp
+    return await get_effective_smtp_settings(db)
 
 
 async def build_test_email(db: AsyncSession, recipient: str) -> tuple[FastMail, MessageSchema]:
@@ -113,8 +168,8 @@ async def build_test_email(db: AsyncSession, recipient: str) -> tuple[FastMail, 
 
     Raises BadRequestError when SMTP is not configured or has no valid sender.
     """
-    smtp = (await db.exec(select(SmtpSettings))).one_or_none()
-    if not smtp or not smtp.server or not smtp.port:
+    smtp = await get_effective_smtp_settings(db)
+    if not smtp.server or not smtp.port:
         raise BadRequestError("SMTP is not configured. Please save SMTP settings first.")
     try:
         mail_from = _resolve_mail_from(smtp)

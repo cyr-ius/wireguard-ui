@@ -64,7 +64,9 @@ docker exec -it wireguard-ui wireguard-ui-cli reset-password admin
 
 Ouvrez **http://localhost:8000**, connectez-vous avec `admin` et ce mot de passe, puis
 choisissez le vôtre : d'ici là, seule la page Profil s'ouvre. La même commande
-réinitialise le mot de passe de n'importe quel compte local.
+réinitialise le mot de passe de n'importe quel compte local ; la CLI propose aussi
+`migrate`, `create-admin` et `revoke-tokens` (voir le
+[démarrage Docker](docs/demarrage/quickstart-docker.fr.md#cli-dadministration)).
 
 Ou avec Docker Compose :
 

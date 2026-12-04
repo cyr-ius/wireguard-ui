@@ -1,0 +1,181 @@
+<div class="modal-overlay" (click)="closed.emit()">
+  <div class="modal-panel" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">
+        {{ isCreate() ? 'New Client' : 'Edit Client' }}
+      </h2>
+      <button class="modal-close" aria-label="Close" (click)="closed.emit()" type="button">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <form [formRoot]="clientForm" class="modal-form">
+      <div-error [errorRef]="formError()"></div-error>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="clients-name" class="form-label">Name *</label>
+          <input
+            id="clients-name"
+            aria-describedby="clients-name-feedback"
+            type="text"
+            class="form-control"
+            [formField]="clientForm.name"
+            placeholder="Client name"
+          />
+          <form-extra-fields
+            id="clients-name-feedback"
+            [fieldRef]="clientForm.name"
+            class="form-error"
+          ></form-extra-fields>
+        </div>
+        <div class="form-group">
+          <label for="clients-email" class="form-label">Email *</label>
+          <input
+            id="clients-email"
+            aria-describedby="clients-email-feedback"
+            type="email"
+            class="form-control"
+            [formField]="clientForm.email"
+            placeholder="client@example.com"
+          />
+          <form-extra-fields
+            id="clients-email-feedback"
+            [fieldRef]="clientForm.email"
+            class="form-error"
+          ></form-extra-fields>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="clients-allocated-ips" class="form-label">
+            Allocated IP *
+            @if (suggestedIp()) {
+              <button type="button" class="ip-suggestion-badge" (click)="suggestIp()">
+                <i class="bi bi-magic me-1" aria-hidden="true"></i>Suggested
+              </button>
+            }
+          </label>
+          <input
+            id="clients-allocated-ips"
+            aria-describedby="clients-allocated-ips-feedback"
+            type="text"
+            class="form-control"
+            [formField]="clientForm.allocated_ips"
+            placeholder="10.0.0.2/32"
+          />
+          @if (suggestedIp() && isCreate()) {
+            <small class="text-muted">
+              <i class="bi bi-info-circle me-1"></i>
+              Next available IP in the server network
+            </small>
+          }
+          <form-extra-fields
+            id="clients-allocated-ips-feedback"
+            [fieldRef]="clientForm.allocated_ips"
+            class="form-error"
+          ></form-extra-fields>
+        </div>
+        <div class="form-group">
+          <label for="clients-allowed-ips" class="form-label">Allowed IPs *</label>
+          <!-- <input id="clients-allowed-ips" aria-describedby="clients-allowed-ips-feedback" type="text" class="form-control" [formField]="clientForm.allowed_ips" placeholder="0.0.0.0/0" /> -->
+          <form-tags-field
+            label="Allowed IPs *"
+            [formField]="clientForm.allowed_ips"
+            [selectOptions]="clientForm.allowed_ips().value()"
+          ></form-tags-field>
+          <form-extra-fields
+            id="clients-allowed-ips-feedback"
+            [fieldRef]="clientForm.allowed_ips"
+            class="form-error"
+          ></form-extra-fields>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="clients-preshared-key" class="form-label">Preshared Key (optional)</label>
+        <input
+          id="clients-preshared-key"
+          aria-describedby="clients-preshared-key-feedback"
+          type="text"
+          class="form-control"
+          [formField]="clientForm.preshared_key"
+          placeholder="Leave empty to skip"
+        />
+        <form-extra-fields
+          id="clients-preshared-key-feedback"
+          [fieldRef]="clientForm.preshared_key"
+          class="form-error"
+        ></form-extra-fields>
+      </div>
+
+      <div class="form-checks">
+        <div class="form-check">
+          <input
+            id="clients-use-server-dns"
+            type="checkbox"
+            class="form-check-input"
+            [formField]="clientForm.use_server_dns"
+          />
+          <label class="form-check-label" for="clients-use-server-dns">Use server DNS</label>
+        </div>
+        <div class="form-check">
+          <input
+            type="checkbox"
+            class="form-check-input"
+            [formField]="clientForm.enabled"
+            id="enabled"
+          />
+          <label class="form-check-label" for="enabled">Enable client</label>
+        </div>
+      </div>
+
+      <!-- Email sending option (only on create) -->
+      @if (isCreate()) {
+        <div class="email-option-card">
+          <div class="form-check mb-2">
+            <input
+              id="clients-send-email"
+              type="checkbox"
+              class="form-check-input"
+              [formField]="clientForm.send_email"
+            />
+            <label class="form-check-label fw-semibold" for="clients-send-email">
+              <i class="bi bi-envelope me-1"></i>
+              Send configuration by email after creation
+            </label>
+          </div>
+
+          @if (clientForm.send_email().value()) {
+            <div class="email-lang-select">
+              <label for="clients-email-language" class="form-label small">Email language</label>
+              <select
+                id="clients-email-language"
+                class="form-select form-select-sm"
+                [formField]="clientForm.email_language"
+              >
+                @for (lang of languages; track lang.code) {
+                  <option [value]="lang.code">{{ lang.label }}</option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closed.emit()">Cancel</button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="clientForm().invalid() || clientForm().submitting()"
+        >
+          @if (clientForm().submitting()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          {{ isCreate() ? 'Create Client' : 'Save Changes' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

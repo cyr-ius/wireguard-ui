@@ -44,41 +44,50 @@
       <div class="config-card">
         <h2 class="section-title"><i class="bi bi-key-fill me-2"></i>Change Password</h2>
         <div class="form-group">
-          <label class="form-label">Current Password</label>
+          <label for="profile-current-password" class="form-label">Current Password</label>
           <input
+            id="profile-current-password"
+            aria-describedby="profile-current-password-feedback"
             type="password"
             class="form-control"
             autocomplete="current-password"
             [formField]="passwordForm.current_password"
           />
           <form-extra-fields
+            id="profile-current-password-feedback"
             [fieldRef]="passwordForm.current_password"
             class="form-error"
           ></form-extra-fields>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">New Password</label>
+            <label for="profile-new-password" class="form-label">New Password</label>
             <input
+              id="profile-new-password"
+              aria-describedby="profile-new-password-feedback"
               type="password"
               class="form-control"
               autocomplete="new-password"
               [formField]="passwordForm.new_password"
             />
             <form-extra-fields
+              id="profile-new-password-feedback"
               [fieldRef]="passwordForm.new_password"
               class="form-error"
             ></form-extra-fields>
           </div>
           <div class="form-group">
-            <label class="form-label">Confirm New Password</label>
+            <label for="profile-confirm-password" class="form-label">Confirm New Password</label>
             <input
+              id="profile-confirm-password"
+              aria-describedby="profile-confirm-password-feedback"
               type="password"
               class="form-control"
               autocomplete="new-password"
               [formField]="passwordForm.confirm_password"
             />
             <form-extra-fields
+              id="profile-confirm-password-feedback"
               [fieldRef]="passwordForm.confirm_password"
               class="form-error"
             ></form-extra-fields>

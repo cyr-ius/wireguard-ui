@@ -25,7 +25,6 @@ interface SettingsFormModel {
 
 @Component({
   selector: 'app-settings',
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField, FormTagsField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',

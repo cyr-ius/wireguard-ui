@@ -61,18 +61,20 @@ Points clés :
 - **`HEALTHCHECK`** intégré sur `/api/health`.
 - Deux volumes déclarés : `/etc/wireguard` (config WireGuard) et `/var/lib/wireguard-ui` (données applicatives).
 
+### Pourquoi le conteneur tourne en root
+
+Le standard de développement demande un utilisateur non root ; cette image garde root volontairement. L'application pilote elle-même l'interface WireGuard : `wg-quick up/down` crée et supprime l'interface et ses routes avec `ip`, applique les règles de pare-feu `PostUp`/`PostDown` avec `iptables`, et le backend réécrit `/etc/wireguard/wg0.conf`. Il faut pour cela `CAP_NET_ADMIN` dans l'espace réseau du conteneur, qu'un processus non root n'obtient que par des capacités de fichier sur chaque binaire, pas sur les scripts shell (`wg-quick`) ni sur les commandes qu'un administrateur écrit dans `PostUp`.
+
+Ce qui limite le risque :
+
+- Le conteneur reçoit **`NET_ADMIN` seulement** (`cap_add`), jamais `--privileged` ni le réseau de l'hôte : root dans le conteneur n'atteint ni les interfaces ni les fichiers de l'hôte au-delà des deux volumes.
+- Les commandes sont lancées par `create_subprocess_exec` avec une liste d'arguments, jamais par un shell ; les erreurs WireGuard restent dans les journaux du serveur.
+- Toute route qui modifie le serveur ou ses peers exige le rôle `admin`.
+- Derrière un reverse proxy, ou avec `TLS_*`, l'API n'est pas exposée en clair sur le réseau.
+
 ## `docker/entrypoint.sh`
 
-```sh
-#!/bin/sh
-set -e
-
-cd /app/backend
-alembic upgrade head
-
-cd /app
-exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 1
-```
+Le script applique les migrations (`alembic upgrade head`), puis lance `uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 1`. Quand `TLS_CERTFILE` et `TLS_KEYFILE` sont définies, il ajoute `--ssl-certfile`/`--ssl-keyfile` et sert le HTTPS ; `TLS_CLIENT_CA` exige en plus un certificat client (`--ssl-ca-certs`, `--ssl-cert-reqs 2`). `docker/healthcheck.sh` interroge `/api/health` en HTTP ou en HTTPS selon le cas, et ne vérifie que le port d'écoute en TLS mutuel.
 
 C'est **ce script**, et non `main.py`, qui applique les migrations de base de données à chaque démarrage du conteneur — voir [Base de données & migrations](../architecture/base-de-donnees.md#appliquer-les-migrations). `--workers 1` : un seul worker Uvicorn, qui pilote l'interface WireGuard (le rate limiting, lui, est partagé par tous les workers via la base).
 

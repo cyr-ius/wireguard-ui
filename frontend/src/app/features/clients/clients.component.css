@@ -30,8 +30,8 @@
 /* ── Badge count ─────────────────────────────────────────────────────────── */
 .badge-count {
   font-size: 0.8rem;
-  color: #64748b;
-  background: #f1f5f9;
+  color: var(--card-light-muted);
+  background: var(--card-light-subtle);
   padding: 0.35rem 0.75rem;
   border-radius: 20px;
 }
@@ -44,18 +44,18 @@
 }
 
 .client-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--card-light-bg);
+  border: 1px solid var(--card-light-border);
   border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 4px rgba(var(--bs-black-rgb), 0.05);
   transition:
     box-shadow 200ms ease,
     transform 200ms ease;
 }
 
 .client-card:hover {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 6px 20px rgba(var(--bs-black-rgb), 0.08);
   transform: translateY(-2px);
 }
 
@@ -68,20 +68,20 @@
   align-items: center;
   gap: 0.875rem;
   padding: 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--card-light-subtle);
 }
 
 .client-avatar {
   width: 44px;
   height: 44px;
-  background: linear-gradient(135deg, #00b4d8, #0077b6);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--bs-white);
   flex-shrink: 0;
 }
 
@@ -93,7 +93,7 @@
 .client-name {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--card-light-text);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -102,7 +102,7 @@
 
 .client-email {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--card-light-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -120,13 +120,13 @@
 }
 
 .status-pill.active {
-  background: rgba(34, 197, 94, 0.1);
-  color: #16a34a;
+  background: rgba(var(--wg-success-rgb), 0.1);
+  color: var(--wg-success-strong);
 }
 
 .status-pill.inactive {
-  background: rgba(148, 163, 184, 0.1);
-  color: #64748b;
+  background: rgba(var(--wg-slate-rgb), 0.1);
+  color: var(--card-light-muted);
 }
 
 /* ── Client details ──────────────────────────────────────────────────────── */
@@ -142,13 +142,13 @@
 }
 
 .detail-row:not(:last-child) {
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid var(--card-light-surface);
 }
 
 .detail-label {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--card-light-soft);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -156,9 +156,9 @@
 .detail-value,
 code.detail-value {
   font-size: 0.8rem;
-  color: #334155;
+  color: var(--card-light-strong);
   font-family: 'Fira Code', monospace;
-  background: #f8fafc;
+  background: var(--card-light-surface);
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
 }
@@ -168,14 +168,14 @@ code.detail-value {
   display: flex;
   gap: 0.35rem;
   padding: 0.875rem 1.25rem;
-  background: #f8fafc;
-  border-top: 1px solid #f1f5f9;
+  background: var(--card-light-surface);
+  border-top: 1px solid var(--card-light-subtle);
   flex-wrap: wrap;
 }
 
 .action-btn {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--card-light-bg);
+  border: 1px solid var(--card-light-border);
   border-radius: 8px;
   width: 34px;
   height: 34px;
@@ -183,21 +183,21 @@ code.detail-value {
   align-items: center;
   justify-content: center;
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--card-light-muted);
   cursor: pointer;
   transition: all 150ms ease;
 }
 
 .action-btn:hover {
-  color: #00b4d8;
-  border-color: #00b4d8;
-  background: rgba(0, 180, 216, 0.05);
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.05);
 }
 
 .action-btn.danger:hover {
-  color: #ef4444;
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.05);
+  color: var(--bs-danger);
+  border-color: var(--bs-danger);
+  background: rgba(var(--bs-danger-rgb), 0.05);
 }
 
 /* ── Loading / Empty states ──────────────────────────────────────────────── */
@@ -208,317 +208,12 @@ code.detail-value {
   align-items: center;
   gap: 1rem;
   padding: 3rem;
-  color: #64748b;
+  color: var(--card-light-muted);
 }
 
 .empty-icon {
   font-size: 3.5rem;
-  color: #94a3b8;
-}
-
-/* ── Modal overlay ───────────────────────────────────────────────────────── */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  animation: fade-in 150ms ease;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ── Modal panel ─────────────────────────────────────────────────────────── */
-.modal-panel {
-  background: #fff;
-  border-radius: 16px;
-  width: 100%;
-  max-width: 600px;
-  max-height: 90vh;
-  overflow-y: auto;
-  animation: slide-up 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.modal-panel.config-modal {
-  max-width: 700px;
-}
-
-.modal-panel.confirm-modal {
-  max-width: 400px;
-  text-align: center;
-  padding: 2rem;
-}
-
-.modal-panel.qr-modal {
-  max-width: 400px;
-}
-
-.modal-panel.email-modal {
-  max-width: 460px;
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #f1f5f9;
-  position: sticky;
-  top: 0;
-  background: #fff;
-  z-index: 1;
-}
-
-.modal-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0;
-}
-
-.modal-close {
-  background: none;
-  border: none;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0.25rem;
-  font-size: 1rem;
-  border-radius: 6px;
-  transition: all 150ms;
-}
-
-.modal-close:hover {
-  color: #1e293b;
-  background: #f1f5f9;
-}
-
-/* ── Form styles ─────────────────────────────────────────────────────────── */
-.modal-form {
-  padding: 1.5rem;
-}
-
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-.form-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.4rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.form-control {
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  font-size: 0.875rem;
-  transition: border-color 150ms;
-}
-
-.form-control:focus {
-  border-color: #00b4d8;
-  box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.1);
-}
-
-.form-control.is-invalid {
-  border-color: #ef4444 !important;
-}
-
-.form-error {
-  font-size: 0.72rem;
-  color: #ef4444;
-  margin-top: 0.3rem;
-}
-
-.form-checks {
-  display: flex;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
-}
-
-.form-check-label {
-  font-size: 0.875rem;
-}
-
-/* ── IP suggestion badge ─────────────────────────────────────────────────── */
-.ip-suggestion-badge {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(0, 212, 170, 0.12);
-  color: #00a88a;
-  font-size: 0.65rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* ── Email option card ───────────────────────────────────────────────────── */
-.email-option-card {
-  background: #f8faff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1rem;
-}
-
-.email-lang-select {
-  margin-top: 0.75rem;
-  max-width: 200px;
-}
-
-/* ── Modal footer ────────────────────────────────────────────────────────── */
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid #f1f5f9;
-  margin-top: 0.5rem;
-}
-
-/* ── Config pre ──────────────────────────────────────────────────────────── */
-.config-pre {
-  padding: 1.5rem;
-  margin: 0;
-  background: #0d1b2a;
-  color: #a8d8ea;
-  font-size: 0.8rem;
-  font-family: 'Fira Code', monospace;
-  border-radius: 0 0 16px 16px;
-  overflow-x: auto;
-  white-space: pre;
-}
-
-/* ── QR Code modal body ──────────────────────────────────────────────────── */
-.qr-modal-body {
-  padding: 1.5rem;
-  text-align: center;
-}
-
-.qr-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 2rem;
-  color: #64748b;
-}
-
-.qr-image-wrap {
-  background: #f8fafc;
-  border: 8px solid #e2e8f0;
-  border-radius: 12px;
-  display: inline-block;
-  margin-bottom: 1rem;
-}
-
-.qr-image {
-  display: block;
-  max-width: 220px;
-  height: auto;
-}
-
-.qr-hint {
-  color: #64748b;
-  font-size: 0.85rem;
-  margin-bottom: 1rem;
-}
-
-.qr-client-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  color: #64748b;
-  font-size: 0.8rem;
-  margin-bottom: 1.25rem;
-}
-
-.qr-actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-}
-
-/* ── Email modal body ────────────────────────────────────────────────────── */
-.email-modal-body {
-  padding: 1.5rem;
-}
-
-.email-description {
-  color: #64748b;
-  font-size: 0.9rem;
-  margin-bottom: 1.25rem;
-  line-height: 1.5;
-}
-
-.lang-options {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.lang-option {
-  padding: 0.4rem 1rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: #64748b;
-  transition: all 150ms;
-}
-
-.lang-option.selected {
-  border-color: #00b4d8;
-  background: rgba(0, 180, 216, 0.08);
-  color: #00b4d8;
-  font-weight: 600;
-}
-
-.lang-option:hover:not(.selected) {
-  border-color: #00b4d8;
-  color: #00b4d8;
-}
-
-.email-modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid #f1f5f9;
+  color: var(--card-light-soft);
 }
 
 /* ── Confirm modal ───────────────────────────────────────────────────────── */
@@ -530,52 +225,30 @@ code.detail-value {
 .confirm-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--card-light-text);
 }
 
 .confirm-msg {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--card-light-muted);
   margin-bottom: 1.5rem;
 }
 
 /* ── Dark theme overrides ────────────────────────────────────────────────── */
-[data-theme='dark'] .client-card,
-[data-theme='dark'] .modal-panel,
-[data-theme='dark'] .modal-header {
+[data-theme='dark'] .client-card {
   background: var(--panel-bg) !important;
   border-color: var(--border-color) !important;
   color: var(--text-secondary) !important;
 }
 
 [data-theme='dark'] .client-name,
-[data-theme='dark'] .modal-title,
 [data-theme='dark'] .confirm-title {
   color: var(--text-primary) !important;
 }
 
 [data-theme='dark'] .client-actions,
-[data-theme='dark'] .action-btn,
-[data-theme='dark'] .email-option-card {
+[data-theme='dark'] .action-btn {
   background: var(--panel-bg-alt) !important;
   border-color: var(--border-muted) !important;
   color: var(--text-secondary) !important;
-}
-
-[data-theme='dark'] .form-control,
-[data-theme='dark'] .form-select {
-  background: var(--input-bg) !important;
-  border-color: var(--border-color) !important;
-  color: var(--input-text) !important;
-}
-
-[data-theme='dark'] .lang-option {
-  background: var(--panel-bg) !important;
-  border-color: var(--border-color) !important;
-  color: var(--text-muted) !important;
-}
-
-[data-theme='dark'] .qr-image-wrap {
-  background: var(--panel-bg-alt);
-  border-color: var(--border-color);
 }

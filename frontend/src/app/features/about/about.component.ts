@@ -4,7 +4,6 @@ import {
   Component,
   computed,
   DestroyRef,
-  effect,
   inject,
   OnInit,
   signal,
@@ -16,7 +15,6 @@ import { ApiService, GithubRelease } from '../../core/services/api.service';
 
 @Component({
   selector: 'app-about',
-  standalone: true,
   imports: [DatePipe, ErrorField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './about.component.html',
@@ -39,16 +37,11 @@ export class AboutComponent implements OnInit {
   readonly apiDocsUrl = '/api/docs';
   readonly apiStatusUrl = '/api/health';
 
+  readonly updateCheckEnabled = signal(false);
   readonly checkingUpdate = signal(false);
   readonly error = signal<ApiError | null>(null);
   readonly latestRelease = signal<GithubRelease | null>(null);
   readonly updateAvailable = signal(false);
-
-  constructor() {
-    effect(() => {
-      if (this.repoUrl()) this.checkForUpdate();
-    });
-  }
 
   ngOnInit(): void {
     this.api
@@ -58,6 +51,8 @@ export class AboutComponent implements OnInit {
         next: data => {
           this.appVersion.set(data.version || 'Development');
           this.repository.set(data.repository);
+          this.updateCheckEnabled.set(data.update_check_enabled);
+          if (data.update_check_enabled) this.checkForUpdate();
         },
         error: () => this.appVersion.set('Development'),
       });

@@ -52,15 +52,15 @@
   transition: all 150ms ease;
 }
 .action-btn.danger:hover {
-  color: #ef4444;
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.05);
+  color: var(--bs-danger);
+  border-color: var(--bs-danger);
+  background: rgba(var(--bs-danger-rgb), 0.05);
 }
 
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--bs-black-rgb), 0.5);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -140,12 +140,12 @@
   font-size: 0.875rem;
 }
 .modal-panel .form-control:focus {
-  border-color: #00b4d8;
-  box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
 }
 .modal-panel .form-error {
   font-size: 0.72rem;
-  color: #ef4444;
+  color: var(--bs-danger);
 }
 .modal-panel .modal-footer {
   display: flex;

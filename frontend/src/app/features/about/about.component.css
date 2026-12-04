@@ -26,10 +26,10 @@
 }
 
 .btn-action {
-  background: rgba(0, 212, 170, 0.1);
-  border: 1px solid rgba(0, 212, 170, 0.25);
+  background: rgba(var(--wg-brand-rgb), 0.1);
+  border: 1px solid rgba(var(--wg-brand-rgb), 0.25);
   border-radius: 8px;
-  color: #00d4aa;
+  color: var(--wg-brand);
   padding: 0.5rem 1.25rem;
   font-size: 0.875rem;
   cursor: pointer;
@@ -41,7 +41,7 @@
 }
 
 .btn-action:hover:not(:disabled) {
-  background: rgba(0, 212, 170, 0.18);
+  background: rgba(var(--wg-brand-rgb), 0.18);
 }
 
 .btn-action:disabled {
@@ -79,7 +79,7 @@
 }
 
 .section-header h2 i {
-  color: #00d4aa;
+  color: var(--wg-brand);
 }
 
 .section-body {
@@ -111,8 +111,8 @@
 }
 
 .version-row code {
-  color: #00d4aa;
-  background: rgba(0, 212, 170, 0.08);
+  color: var(--wg-brand);
+  background: rgba(var(--wg-brand-rgb), 0.08);
   border-radius: 6px;
   padding: 0.15rem 0.45rem;
 }

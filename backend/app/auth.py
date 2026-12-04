@@ -122,7 +122,7 @@ async def get_token(
 
 # Routes a user whose password must be changed may still call.
 PASSWORD_CHANGE_ALLOWED_PATHS = frozenset(
-    {"/api/auth/me", "/api/auth/config", "/api/auth/change-password"}
+    {"/api/auth/me", "/api/auth/me/theme", "/api/auth/config", "/api/auth/change-password"}
 )
 
 

@@ -1,0 +1,80 @@
+.modal-panel .modal-form {
+  padding: 1.5rem;
+}
+.modal-panel .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+@media (max-width: 500px) {
+  .modal-panel .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+.modal-panel .form-group {
+  margin-bottom: 1rem;
+}
+.modal-panel .form-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.4rem;
+  display: block;
+}
+.modal-panel .form-control {
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  font-size: 0.875rem;
+}
+.modal-panel .form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.modal-panel .form-control.is-invalid {
+  border-color: var(--bs-danger);
+}
+.modal-panel .form-control[readonly] {
+  background: var(--panel-bg-alt);
+}
+.modal-panel .form-error {
+  font-size: 0.72rem;
+  color: var(--bs-danger);
+  margin-top: 0.3rem;
+}
+.modal-panel .role-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.modal-panel .role-checkboxes .role-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.875rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all 150ms;
+}
+.modal-panel .role-checkboxes .role-checkbox small {
+  font-weight: 400;
+  color: var(--text-subtle);
+  margin-left: auto;
+  font-size: 0.75rem;
+}
+.modal-panel .role-checkboxes .role-checkbox.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  color: var(--accent);
+}
+.modal-panel .role-checkboxes .role-checkbox:hover {
+  border-color: var(--accent);
+}
+.modal-panel .role-checkboxes .role-checkbox i {
+  font-size: 1rem;
+}

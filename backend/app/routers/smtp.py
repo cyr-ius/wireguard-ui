@@ -25,8 +25,8 @@ async def get_smtp_settings(
     _: Annotated[User, Depends(get_current_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SmtpSettingsResponse:
-    """Return current SMTP configuration (password excluded)."""
-    return smtp_service.build_smtp_response(await smtp_service.get_or_create_smtp_settings(db))
+    """Return the SMTP settings in force (password excluded) and the locked fields."""
+    return smtp_service.build_smtp_response(await smtp_service.get_effective_smtp_settings(db))
 
 
 @router.put("", response_model=SmtpSettingsResponse)

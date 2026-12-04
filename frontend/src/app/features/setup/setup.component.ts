@@ -18,7 +18,6 @@ import { SetupService } from '../../core/services/setup.service';
 
 @Component({
   selector: 'app-setup',
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './setup.component.html',

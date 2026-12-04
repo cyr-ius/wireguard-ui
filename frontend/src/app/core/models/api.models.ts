@@ -173,6 +173,9 @@ export interface SmtpSettings {
   smtp_verify: boolean;
   default_email_language: string;
   smtp_configured: boolean;
+  smtp_password_set: boolean;
+  /** Field → environment variable that sets it (the field is read-only). */
+  locked: Record<string, string>;
 }
 
 export interface SmtpSettingsUpdate {
@@ -204,6 +207,13 @@ export interface OidcAdminSettings {
   post_logout_redirect_uri: string;
   response_type: string;
   scope: string;
+}
+
+/** OIDC settings in force, as returned by the API: the client secret never is. */
+export interface OidcAdminSettingsResponse extends Omit<OidcAdminSettings, 'client_secret'> {
+  client_secret_set: boolean;
+  /** Field → environment variable that sets it (the field is read-only). */
+  locked: Record<string, string>;
 }
 
 export interface OidcAuthorizeResponse {
@@ -250,6 +260,7 @@ export interface IPAddressInfo {
 export interface AppVersionResponse {
   repository: string;
   version: string;
+  update_check_enabled: boolean;
 }
 
 // ─── App config ───────────────────────────────────────────────────────────────

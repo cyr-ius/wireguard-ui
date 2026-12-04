@@ -12,11 +12,14 @@ from typing import Any
 from urllib.parse import urlencode
 
 import jwt
+from pydantic import SecretStr
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import SECRET_KEY
+from ..config import app_settings
 from ..exceptions import BadRequestError, ForbiddenError, UnauthorizedError, UpstreamError
 from ..models import OidcSettings, Role, User
 from ..schemas import OidcSettingsResponse, OidcSettingsUpdate
@@ -38,6 +41,18 @@ OIDC_DEFAULT: dict[str, Any] = {
     "post_logout_redirect_uri": "",
     "response_type": "code",
     "scope": "openid profile email",
+}
+
+# Model field → environment variable that, when set, wins over the saved value.
+OIDC_ENV_VARIABLES: dict[str, str] = {
+    "enabled": "OIDC_ENABLED",
+    "oidc_only": "OIDC_ONLY",
+    "issuer": "OIDC_ISSUER",
+    "client_id": "OIDC_CLIENT_ID",
+    "client_secret": "OIDC_CLIENT_SECRET",
+    "redirect_uri": "OIDC_REDIRECT_URI",
+    "post_logout_redirect_uri": "OIDC_POST_LOGOUT_REDIRECT_URI",
+    "scope": "OIDC_SCOPE",
 }
 
 # Short-lived, signed, HttpOnly cookie carrying the state, nonce and PKCE
@@ -158,9 +173,30 @@ def get_name_claim(claims: dict[str, Any], name: str) -> str | None:
     return None
 
 
+def oidc_env_overrides() -> dict[str, Any]:
+    """Return the OIDC settings set by environment variables, keyed by model field."""
+    values: dict[str, Any] = {}
+    for field, variable in OIDC_ENV_VARIABLES.items():
+        value = getattr(app_settings, variable.lower())
+        if value is not None:
+            values[field] = value.get_secret_value() if isinstance(value, SecretStr) else value
+    return values
+
+
 def to_oidc_response(settings: OidcSettings) -> OidcSettingsResponse:
-    """Map OidcSettings to OidcSettingsResponse."""
-    return OidcSettingsResponse.model_validate(settings)
+    """Map the settings in force to the API response, without the client secret."""
+    return OidcSettingsResponse(
+        enabled=settings.enabled,
+        oidc_only=settings.oidc_only,
+        issuer=settings.issuer,
+        client_id=settings.client_id,
+        client_secret_set=bool(settings.client_secret),
+        redirect_uri=settings.redirect_uri,
+        post_logout_redirect_uri=settings.post_logout_redirect_uri,
+        response_type=settings.response_type,
+        scope=settings.scope,
+        locked={field: OIDC_ENV_VARIABLES[field] for field in oidc_env_overrides()},
+    )
 
 
 async def fetch_json(
@@ -264,28 +300,45 @@ async def get_or_create_oidc_settings(db: AsyncSession) -> OidcSettings:
     return settings
 
 
+async def get_effective_oidc_settings(db: AsyncSession) -> OidcSettings:
+    """Return the OIDC settings in force: the saved row, overridden by the environment.
+
+    The result is a detached copy, never saved: the environment values stay out
+    of the database.
+    """
+    saved = await get_or_create_oidc_settings(db)
+    return OidcSettings.model_validate({**saved.model_dump(), **oidc_env_overrides()})
+
+
 async def update_oidc_settings(db: AsyncSession, payload: OidcSettingsUpdate) -> OidcSettings:
-    """Save the OIDC provider settings; OIDC-only mode needs OIDC to be enabled."""
-    if payload.oidc_only and not payload.enabled:
-        raise BadRequestError("OIDC-only mode requires OIDC authentication to be enabled.")
+    """Save the OIDC provider settings and return the settings in force.
+
+    Fields set by an environment variable are locked: their submitted value is
+    ignored. A blank client secret keeps the saved one. OIDC-only mode needs
+    OIDC to be enabled.
+    """
     settings = await get_or_create_oidc_settings(db)
-    settings.sqlmodel_update(
-        {
-            "enabled": payload.enabled,
-            "oidc_only": payload.oidc_only,
-            "issuer": payload.issuer or "",
-            "client_id": payload.client_id or "",
-            "client_secret": payload.client_secret or "",
-            "redirect_uri": payload.redirect_uri or "",
-            "post_logout_redirect_uri": payload.post_logout_redirect_uri or "",
-            "response_type": payload.response_type,
-            "scope": payload.scope,
-        }
-    )
+    values: dict[str, Any] = {
+        "enabled": payload.enabled,
+        "oidc_only": payload.oidc_only,
+        "issuer": payload.issuer or "",
+        "client_id": payload.client_id or "",
+        "redirect_uri": payload.redirect_uri or "",
+        "post_logout_redirect_uri": payload.post_logout_redirect_uri or "",
+        "response_type": payload.response_type,
+        "scope": payload.scope,
+    }
+    if payload.client_secret:
+        values["client_secret"] = payload.client_secret
+    overrides = oidc_env_overrides()
+    values = {field: value for field, value in values.items() if field not in overrides}
+    effective = {**settings.model_dump(), **values, **overrides}
+    if effective["oidc_only"] and not effective["enabled"]:
+        raise BadRequestError("OIDC-only mode requires OIDC authentication to be enabled.")
+    settings.sqlmodel_update(values)
     db.add(settings)
     await db.commit()
-    await db.refresh(settings)
-    return settings
+    return await get_effective_oidc_settings(db)
 
 
 async def reset_oidc_settings(db: AsyncSession) -> OidcSettings:
@@ -463,7 +516,19 @@ async def find_or_create_user(db: AsyncSession, claims: dict[str, Any], issuer: 
     )
     created.roles = [user_role] if user_role else []
     db.add(created)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A concurrent first login of the same identity created the account
+        # between the lookup and this commit: use it. Any other unique clash is
+        # an existing account with this username or email, refused as above.
+        await db.rollback()
+        user = await get_user_by_oidc_identity(db, issuer, subject)
+        if user is None:
+            raise ForbiddenError("This identity conflicts with an existing account.") from None
+        if user.active is False:
+            raise ForbiddenError("Account is disabled.") from None
+        return user
     await db.refresh(created)
 
     result = await db.exec(
@@ -485,7 +550,7 @@ async def start_authorization(db: AsyncSession) -> tuple[str, str]:
     kept in the signed flow token that the router stores in an HttpOnly cookie.
     The flow is not configurable: response_type is always ``code``, with S256.
     """
-    settings = await get_or_create_oidc_settings(db)
+    settings = await get_effective_oidc_settings(db)
     if not settings.enabled:
         raise BadRequestError("OIDC authentication is disabled.")
     discovery = await fetch_discovery_document(settings.issuer)
@@ -553,7 +618,7 @@ async def exchange_code(db: AsyncSession, code: str, flow: dict[str, str]) -> Us
 
     ``flow`` is the verified output of :func:`read_flow` (nonce, code_verifier).
     """
-    settings = await get_or_create_oidc_settings(db)
+    settings = await get_effective_oidc_settings(db)
     if not settings.enabled:
         raise BadRequestError("OIDC authentication is disabled.")
 

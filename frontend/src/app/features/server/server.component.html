@@ -63,24 +63,34 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Network Address (CIDR) *</label>
+            <label for="server-address" class="form-label">Network Address (CIDR) *</label>
             <input
+              id="server-address"
+              aria-describedby="server-address-feedback"
               type="text"
               class="form-control"
               [formField]="serverForm.address"
               placeholder="192.168.1.0/24"
             />
-            <form-extra-fields [fieldRef]="serverForm.address"></form-extra-fields>
+            <form-extra-fields
+              id="server-address-feedback"
+              [fieldRef]="serverForm.address"
+            ></form-extra-fields>
           </div>
           <div class="form-group">
-            <label class="form-label">Listen Port *</label>
+            <label for="server-listen-port" class="form-label">Listen Port *</label>
             <input
+              id="server-listen-port"
+              aria-describedby="server-listen-port-feedback"
               type="number"
               class="form-control"
               [formField]="serverForm.listen_port"
               placeholder="51820"
             />
-            <form-extra-fields [fieldRef]="serverForm.listen_port"></form-extra-fields>
+            <form-extra-fields
+              id="server-listen-port-feedback"
+              [fieldRef]="serverForm.listen_port"
+            ></form-extra-fields>
           </div>
         </div>
 
@@ -97,16 +107,21 @@
           </div>
           <div class="form-row">
             <div class="form-group mb-0">
-              <label class="form-label">Private Key *</label>
+              <label for="server-private-key" class="form-label">Private Key *</label>
               <div class="input-group">
                 <input
+                  id="server-private-key"
+                  aria-describedby="server-private-key-feedback"
                   [type]="showPrivateKey() ? 'text' : 'password'"
                   class="form-control font-mono"
                   [class.is-warning]="!serverForm.private_key().value()"
                   [formField]="serverForm.private_key"
                   placeholder="Server private key"
                 />
-                <form-extra-fields [fieldRef]="serverForm.private_key"></form-extra-fields>
+                <form-extra-fields
+                  id="server-private-key-feedback"
+                  [fieldRef]="serverForm.private_key"
+                ></form-extra-fields>
                 <button
                   type="button"
                   class="btn btn-outline-secondary"
@@ -121,8 +136,9 @@
               </div>
             </div>
             <div class="form-group mb-0">
-              <label class="form-label">Public Key *</label>
+              <label for="server-public-key" class="form-label">Public Key *</label>
               <input
+                id="server-public-key"
                 type="text"
                 class="form-control font-mono"
                 [class.is-warning]="!serverForm.public_key().value()"
@@ -139,22 +155,36 @@
           <i class="bi bi-terminal me-2"></i>Post-Up / Post-Down Scripts
         </h2>
         <div class="form-group">
-          <label class="form-label">PostUp</label>
+          <label for="server-postup" class="form-label">PostUp</label>
           <textarea
+            id="server-postup"
+            aria-describedby="server-postup-feedback"
             class="form-control font-mono"
             rows="3"
             placeholder="EXT_IF=$(ip route show default | awk '/default/ {print $5; exit}'); iptables -A FORWARD -i wg0 -o $EXT_IF -j ACCEPT; iptables -A FORWARD -i $EXT_IF -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -A POSTROUTING -o $EXT_IF -j MASQUERADE"
             [formField]="serverForm.postup"
           ></textarea>
+          <form-extra-fields
+            id="server-postup-feedback"
+            [fieldRef]="serverForm.postup"
+            class="form-error"
+          ></form-extra-fields>
         </div>
         <div class="form-group">
-          <label class="form-label">PostDown</label>
+          <label for="server-postdown" class="form-label">PostDown</label>
           <textarea
+            id="server-postdown"
+            aria-describedby="server-postdown-feedback"
             class="form-control font-mono"
             rows="3"
             placeholder="EXT_IF=$(ip route show default | awk '/default/ {print $5; exit}'); iptables -D FORWARD -i wg0 -o $EXT_IF -j ACCEPT; iptables -D FORWARD -i $EXT_IF -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -D POSTROUTING -o $EXT_IF -j MASQUERADE"
             [formField]="serverForm.postdown"
           ></textarea>
+          <form-extra-fields
+            id="server-postdown-feedback"
+            [fieldRef]="serverForm.postdown"
+            class="form-error"
+          ></form-extra-fields>
         </div>
       </div>
 

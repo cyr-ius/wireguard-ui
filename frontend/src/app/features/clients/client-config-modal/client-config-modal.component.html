@@ -1,0 +1,13 @@
+@if (config(); as content) {
+  <div class="modal-overlay" (click)="closed.emit()">
+    <div class="modal-panel config-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title"><i class="bi bi-file-code me-2"></i>Configuration File</h2>
+        <button class="modal-close" aria-label="Close" (click)="closed.emit()">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+      <pre class="config-pre">{{ content }}</pre>
+    </div>
+  </div>
+}

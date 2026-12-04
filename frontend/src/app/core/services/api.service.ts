@@ -13,6 +13,7 @@ import {
   GlobalSettings,
   KeyPair,
   OidcAdminSettings,
+  OidcAdminSettingsResponse,
   OidcAuthorizeResponse,
   OidcPublicConfig,
   Pat,
@@ -209,12 +210,12 @@ export class ApiService {
 
   // ── OIDC ──────────────────────────────────────────────────────────────────
 
-  getOidcSettings(): Observable<OidcAdminSettings> {
-    return this.http.get<OidcAdminSettings>('/api/oidc/settings');
+  getOidcSettings(): Observable<OidcAdminSettingsResponse> {
+    return this.http.get<OidcAdminSettingsResponse>('/api/oidc/settings');
   }
 
-  updateOidcSettings(data: OidcAdminSettings): Observable<OidcAdminSettings> {
-    return this.http.put<OidcAdminSettings>('/api/oidc/settings', data);
+  updateOidcSettings(data: OidcAdminSettings): Observable<OidcAdminSettingsResponse> {
+    return this.http.put<OidcAdminSettingsResponse>('/api/oidc/settings', data);
   }
 
   getOidcPublicConfig(): Observable<OidcPublicConfig> {
@@ -391,11 +392,11 @@ export class UsersService {
 export class OidcService {
   private readonly api = inject(ApiService);
 
-  getAdminSettings(): Observable<OidcAdminSettings> {
+  getAdminSettings(): Observable<OidcAdminSettingsResponse> {
     return this.api.getOidcSettings();
   }
 
-  saveAdminSettings(data: OidcAdminSettings): Observable<OidcAdminSettings> {
+  saveAdminSettings(data: OidcAdminSettings): Observable<OidcAdminSettingsResponse> {
     return this.api.updateOidcSettings(data);
   }
 

@@ -1,6 +1,6 @@
 @let state = fieldRef()();
 @if (state.touched() && state.errors().length) {
-  <div>
+  <div class="invalid-feedback d-block" role="alert">
     @for (error of state.errors(); track error) {
       {{ error.message }}
     }

@@ -56,7 +56,7 @@ The URL is automatically converted to the async `asyncpg` driver — see [`confi
 
 ## Emails
 
-Configure SMTP from the admin interface (_SMTP_ page), not via the environment (only `MAIL_FROM`/`MAIL_NAME` are environment variables, used as a fallback). Test the configuration with the _Send test email_ button before relying on it for client enrollment.
+Configure SMTP from the admin interface (_SMTP_ page) or with the `SMTP_*` variables, which win over the page and lock its fields (see [environment variables](../demarrage/variables-environnement.md#email-smtp)). Test the configuration with the _Send test email_ button before relying on it for client enrollment.
 
 ## Pre-production checklist
 

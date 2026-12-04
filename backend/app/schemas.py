@@ -4,7 +4,10 @@ Pydantic v2 schemas for all request bodies and response models.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import ipaddress
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -15,6 +18,7 @@ from sqlmodel import Field, SQLModel
 from .services.passwords import PASSWORD_MAX_LENGTH, check_password_policy
 
 Lang = Literal["en", "fr", "es"]
+Theme = Literal["auto", "light", "dark"]
 
 
 def _validate_ip_or_cidr(value: str, label: str) -> str:
@@ -43,6 +47,48 @@ def _validate_ip_or_cidr_list(value: str, label: str) -> str:
     if not tokens or any(not t for t in tokens):
         raise ValueError(f"{label} must be a comma-separated list of IP/CIDR values")
     return ",".join(_validate_ip_or_cidr(t, label) for t in tokens)
+
+
+_HOSTNAME = re.compile(
+    r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.?$"
+)
+WIREGUARD_KEY_BYTES = 32
+
+
+def _validate_single_line(value: str, label: str) -> str:
+    """Refuse control characters (CR, LF, tab...): the value is written in wg0.conf.
+
+    A line break would start a new directive, such as a PostUp run as root.
+    """
+    if any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError(f"{label} must be a single line without control characters")
+    return value
+
+
+def _validate_wireguard_key(value: str, label: str) -> str:
+    """Validate a WireGuard key: the base64 encoding of exactly 32 bytes."""
+    token = value.strip()
+    try:
+        raw = base64.b64decode(token, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"Invalid {label}: not base64") from exc
+    if len(raw) != WIREGUARD_KEY_BYTES:
+        raise ValueError(f"Invalid {label}: a WireGuard key is 32 bytes")
+    return token
+
+
+def _validate_host(value: str, label: str) -> str:
+    """Validate an IP address or a host name, returning it trimmed."""
+    token = value.strip()
+    try:
+        ipaddress.ip_address(token.strip("[]"))
+        return token
+    except ValueError:
+        pass
+    if not _HOSTNAME.match(token):
+        raise ValueError(f"Invalid {label}: {token!r}")
+    return token
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
@@ -88,8 +134,15 @@ class UserResponse(SQLModel):
     active: bool
     auth_source: str = "local"
     must_change_password: bool = False
+    theme: Theme = "auto"
     roles: list[RoleResponse] = Field(default_factory=list)
     model_config = {"from_attributes": True}
+
+
+class ThemeUpdate(SQLModel):
+    """Color theme chosen by the current user."""
+
+    theme: Theme
 
 
 class TokenResponse(SQLModel):
@@ -140,20 +193,33 @@ class UserUpdate(SQLModel):
 # ── WireGuard Server ──────────────────────────────────────────────────────────
 
 
+SERVER_HOOK_MAX_LENGTH = 2048
+
+
 class ServerCreate(SQLModel):
     """WireGuard server interface to create or replace."""
 
     address: str = Field(..., description="CIDR notation, e.g. 10.0.0.1/24")
     listen_port: int = Field(default=51820, ge=1, le=65535)
-    private_key: str
-    public_key: str
-    postup: str | None = None
-    postdown: str | None = None
+    private_key: str = Field(..., max_length=64)
+    public_key: str = Field(..., max_length=64)
+    postup: str | None = Field(default=None, max_length=SERVER_HOOK_MAX_LENGTH)
+    postdown: str | None = Field(default=None, max_length=SERVER_HOOK_MAX_LENGTH)
 
     @field_validator("address")
     @classmethod
     def _check_address(cls, value: str) -> str:
         return _validate_ip_or_cidr(value, "server address")
+
+    @field_validator("private_key", "public_key")
+    @classmethod
+    def _check_keys(cls, value: str) -> str:
+        return _validate_wireguard_key(value, "server key")
+
+    @field_validator("postup", "postdown")
+    @classmethod
+    def _check_hooks(cls, value: str | None) -> str | None:
+        return None if value is None else _validate_single_line(value, "PostUp / PostDown")
 
 
 class ServerResponse(SQLModel):
@@ -197,6 +263,16 @@ class ClientCreate(SQLModel):
     send_email: bool = False
     email_language: str = Field(default="en", max_length=5)
 
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        return _validate_single_line(value, "name")
+
+    @field_validator("preshared_key")
+    @classmethod
+    def _check_preshared_key(cls, value: str | None) -> str | None:
+        return _validate_wireguard_key(value, "preshared key") if value else value
+
     @field_validator("allocated_ips")
     @classmethod
     def _check_allocated_ips(cls, value: str) -> str:
@@ -218,6 +294,16 @@ class ClientUpdate(SQLModel):
     use_server_dns: bool | None = None
     enabled: bool | None = None
     preshared_key: str | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str | None) -> str | None:
+        return None if value is None else _validate_single_line(value, "name")
+
+    @field_validator("preshared_key")
+    @classmethod
+    def _check_preshared_key(cls, value: str | None) -> str | None:
+        return _validate_wireguard_key(value, "preshared key") if value else value
 
     @field_validator("allocated_ips")
     @classmethod
@@ -275,12 +361,24 @@ class SuggestIpResponse(SQLModel):
 class SettingsUpdate(SQLModel):
     """Partial update of the global settings."""
 
-    endpoint_address: str | None = None
-    dns_servers: list[str] | None = None
+    endpoint_address: str | None = Field(default=None, max_length=253)
+    dns_servers: list[str] | None = Field(default=None, max_length=16)
     mtu: int | None = Field(default=None, ge=576, le=9000)
     persistent_keepalive: int | None = Field(default=None, ge=0, le=65535)
     maintenance_mode: bool | None = None
     default_email_language: Lang | None = None
+
+    @field_validator("endpoint_address")
+    @classmethod
+    def _check_endpoint(cls, value: str | None) -> str | None:
+        return _validate_host(value, "endpoint address") if value else value
+
+    @field_validator("dns_servers")
+    @classmethod
+    def _check_dns(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return [_validate_host(item, "DNS server") for item in value if item.strip()]
 
 
 class SettingsResponse(SQLModel):
@@ -329,6 +427,9 @@ class SmtpSettingsResponse(SQLModel):
     smtp_verify: bool = True
     default_email_language: Lang = "en"
     smtp_configured: bool = False
+    smtp_password_set: bool = False
+    # Field → environment variable that sets it: the UI shows these fields locked.
+    locked: dict[str, str] = {}
     model_config = {"from_attributes": True}
 
 
@@ -346,27 +447,31 @@ class OidcSettingsUpdate(SQLModel):
 
     enabled: bool = False
     oidc_only: bool = False
-    issuer: str | None = None
-    client_id: str | None = None
-    client_secret: str | None = None
-    redirect_uri: str | None = None
-    post_logout_redirect_uri: str | None = None
-    response_type: str = "code"
-    scope: str = "openid profile email"
+    # Same bounds as the columns of OidcSettings.
+    issuer: str | None = Field(default=None, max_length=512)
+    client_id: str | None = Field(default=None, max_length=255)
+    # Blank keeps the saved secret.
+    client_secret: str | None = Field(default=None, max_length=512)
+    redirect_uri: str | None = Field(default=None, max_length=512)
+    post_logout_redirect_uri: str | None = Field(default=None, max_length=512)
+    response_type: str = Field(default="code", max_length=50)
+    scope: str = Field(default="openid profile email", max_length=255)
 
 
 class OidcSettingsResponse(SQLModel):
-    """OIDC provider settings (the client secret is never returned)."""
+    """OIDC provider settings in force (the client secret is never returned)."""
 
     enabled: bool
     oidc_only: bool = False
     issuer: str
     client_id: str
-    client_secret: str
+    client_secret_set: bool
     redirect_uri: str
     post_logout_redirect_uri: str
     response_type: str
     scope: str
+    # Field → environment variable that sets it: the UI shows these fields locked.
+    locked: dict[str, str] = {}
 
 
 class OidcPublicConfig(SQLModel):
@@ -551,6 +656,7 @@ class AppVersionResponse(SQLModel):
 
     repository: str
     version: str
+    update_check_enabled: bool
 
 
 class GithubReleaseResponse(SQLModel):

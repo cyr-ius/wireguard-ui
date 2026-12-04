@@ -27,14 +27,19 @@ Sans cette variable renseignée, deux effets de bord apparaissent derrière un r
 
 ## API / Application
 
-| Variable               | Défaut        | Description                                                                                 |
-| ---------------------- | ------------- | ------------------------------------------------------------------------------------------- |
-| `LOG_LEVEL`            | `INFO`        | Niveau de logs (`DEBUG`, `INFO`, `WARNING`…).                                               |
-| `APP_VERSION`          | `Development` | Version affichée par l'application.                                                         |
-| `SWAGGER_ENABLED`      | `false`       | Expose `/api/docs` (Swagger UI auto-hébergé) et `/api/openapi.json`.                        |
-| `API_KEYS_ENABLED`     | `true`        | Active la création de Personal Access Tokens (PAT) depuis le profil utilisateur.            |
-| `AUDIT_MAX_EVENTS`     | `10000`       | Nombre max d'événements conservés dans le journal d'audit (purge des plus anciens au-delà). |
-| `AUDIT_RETENTION_DAYS` | `90`          | Durée de rétention du journal d'audit, en jours.                                            |
+| Variable                | Défaut        | Description                                                                                                                                                                                                                                                                                                          |
+| ----------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LOG_LEVEL`             | `INFO`        | Niveau de logs (`DEBUG`, `INFO`, `WARNING`…).                                                                                                                                                                                                                                                                        |
+| `APP_VERSION`           | `Development` | Version affichée par l'application.                                                                                                                                                                                                                                                                                  |
+| `SWAGGER_ENABLED`       | `false`       | Expose `/api/docs` (Swagger UI auto-hébergé) et `/api/openapi.json`.                                                                                                                                                                                                                                                 |
+| `API_KEYS_ENABLED`      | `true`        | Active la création de Personal Access Tokens (PAT) depuis le profil utilisateur.                                                                                                                                                                                                                                     |
+| `UPDATE_CHECK_ENABLED`  | `true`        | Recherche une nouvelle version sur GitHub depuis la page À propos (appel sortant).                                                                                                                                                                                                                                   |
+| `AUDIT_MAX_EVENTS`      | `10000`       | Nombre max d'événements conservés dans le journal d'audit (purge des plus anciens au-delà).                                                                                                                                                                                                                          |
+| `AUDIT_RETENTION_DAYS`  | `90`          | Durée de rétention du journal d'audit, en jours.                                                                                                                                                                                                                                                                     |
+| `AUDIT_SYSLOG_HOST`     | —             | Envoie aussi chaque événement d'audit à ce serveur syslog (facility `auth`, une ligne JSON par événement : date, action, acteur, cible, détails, IP, succès). Vide : pas d'envoi.                                                                                                                                    |
+| `AUDIT_SYSLOG_PORT`     | —             | Port du serveur syslog. Vide : `6514` en `tls`, `514` en `udp` et `tcp`.                                                                                                                                                                                                                                             |
+| `AUDIT_SYSLOG_PROTOCOL` | `udp`         | `udp` ou `tcp` (en clair ; messages séparés par un saut de ligne en `tcp`), ou `tls` (RFC 5425 : chiffré, certificat et nom d'hôte du serveur toujours vérifiés, TLS 1.2 minimum). Un serveur injoignable ou non reconnu ne ralentit jamais une requête ; le journal d'audit en base est conservé dans tous les cas. |
+| `AUDIT_SYSLOG_CA_FILE`  | —             | En `tls` : AC (PEM) qui signe le certificat du serveur syslog. Vide : les AC du système.                                                                                                                                                                                                                             |
 
 ## Base de données
 
@@ -50,14 +55,55 @@ Sans cette variable renseignée, deux effets de bord apparaissent derrière un r
 | -------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `WG_AUTOSTART` | `true` | Démarre automatiquement le service WireGuard au lancement de l'application (voir [lifespan](../architecture/backend.md#4-cycle-de-vie-lifespan)). |
 
-## Email
+## OIDC
 
-| Variable    | Défaut           | Description                                      |
-| ----------- | ---------------- | ------------------------------------------------ |
-| `MAIL_FROM` | `no-reply@wg.ui` | Adresse expéditrice des emails de configuration. |
-| `MAIL_NAME` | `WireGuardUI`    | Nom affiché comme expéditeur.                    |
+Une variable définie l'emporte sur la valeur enregistrée dans la page _OIDC_, dont le champ s'affiche alors verrouillé avec le nom de la variable. Une variable vide compte comme non définie. Le secret client n'est jamais renvoyé par l'API, qu'il vienne de l'environnement ou de l'interface.
 
-> Les autres réglages SMTP (serveur, port, identifiants, TLS/SSL) se configurent depuis l'interface d'administration (page _SMTP_), pas via l'environnement — voir [`services/smtp.py`](../fonctions/services.md#smtppy-settingspy).
+| Variable                        | Défaut | Description                                                                         |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------------- |
+| `OIDC_ENABLED`                  | —      | Active la connexion par le fournisseur d'identité (`true`/`false`).                 |
+| `OIDC_ONLY`                     | —      | Refuse les connexions par mot de passe local (`true`/`false`) ; exige OIDC.         |
+| `OIDC_ISSUER`                   | —      | URL de l'issuer, utilisée pour la découverte (`/.well-known/openid-configuration`). |
+| `OIDC_CLIENT_ID`                | —      | Identifiant du client enregistré chez le fournisseur.                               |
+| `OIDC_CLIENT_SECRET`            | —      | Secret du client. Jamais stocké en base quand il est défini ici.                    |
+| `OIDC_REDIRECT_URI`             | —      | URL de retour, par ex. `https://wg.example.com/auth/callback`.                      |
+| `OIDC_POST_LOGOUT_REDIRECT_URI` | —      | Page où le fournisseur renvoie l'utilisateur après la déconnexion.                  |
+| `OIDC_SCOPE`                    | —      | Scopes demandés, par ex. `openid profile email`.                                    |
+
+## Email (SMTP)
+
+Même règle que pour OIDC : une variable définie l'emporte sur la page _SMTP_, dont le champ s'affiche verrouillé.
+
+| Variable        | Défaut | Description                                                                                       |
+| --------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `SMTP_HOST`     | —      | Serveur SMTP.                                                                                     |
+| `SMTP_PORT`     | —      | Port SMTP (1-65535).                                                                              |
+| `SMTP_USERNAME` | —      | Identifiant du compte SMTP.                                                                       |
+| `SMTP_PASSWORD` | —      | Mot de passe du compte SMTP. Jamais stocké en base ni renvoyé par l'API.                          |
+| `SMTP_SECURITY` | —      | `none`, `starttls` (STARTTLS, port 587 en général) ou `tls` (TLS implicite, port 465 en général). |
+| `SMTP_FROM`     | —      | Adresse expéditrice des emails. L'ancien nom `MAIL_FROM` est toujours lu.                         |
+
+`MAIL_NAME`, documentée par les versions précédentes, n'a jamais été appliquée et est ignorée : réglez le nom de l'expéditeur dans la page _SMTP_.
+
+## Proxy sortant
+
+Les appels sortants (découverte et jetons OIDC, recherche de version sur GitHub) passent par les variables de proxy standard, lues telles quelles (sans préfixe). La connexion SMTP ne les utilise pas.
+
+| Variable      | Défaut | Description                                                                 |
+| ------------- | ------ | --------------------------------------------------------------------------- |
+| `HTTP_PROXY`  | —      | Proxy des appels `http://`, par ex. `http://proxy.lan:3128`.                |
+| `HTTPS_PROXY` | —      | Proxy des appels `https://`.                                                |
+| `NO_PROXY`    | —      | Hôtes ou domaines joints directement, séparés par des virgules (`idp.lan`). |
+
+## TLS
+
+Sert le HTTPS depuis le conteneur lui-même, sans reverse proxy (image Docker uniquement : lues par `docker/entrypoint.sh`).
+
+| Variable        | Défaut | Description                                                                                               |
+| --------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| `TLS_CERTFILE`  | —      | Certificat (PEM, avec sa chaîne). À définir avec `TLS_KEYFILE` pour servir le HTTPS sur le port 8000.     |
+| `TLS_KEYFILE`   | —      | Clé privée (PEM) du certificat.                                                                           |
+| `TLS_CLIENT_CA` | —      | AC (PEM) qui doit signer les certificats clients : chaque client doit alors en présenter un (TLS mutuel). |
 
 ## Réglages système (hôte Docker)
 

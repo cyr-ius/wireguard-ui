@@ -47,13 +47,13 @@ class AppSettings(BaseSettings):
     # Symmetric algorithms only: the key is SECRET_KEY ("none" is never accepted).
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     log_level: str = "INFO"
-    mail_from: str = "no-reply@wg.ui"
-    mail_name: str = "WireGuardUI"
     # Absent → generated once into SECRET_KEY_FILE (see _resolve_secret_key).
     secret_key: SecretStr | None = None
     # Empty → DATA_DIR/secret_key.
     secret_key_file: Path | None = None
     swagger_enabled: bool = False
+    # Outbound call to the GitHub API, through HTTP(S)_PROXY when set.
+    update_check_enabled: bool = True
     wg_autostart: bool = True
 
     # Comma-separated IPs/CIDRs of reverse proxies whose X-Forwarded-* headers
@@ -72,9 +72,64 @@ class AppSettings(BaseSettings):
     # Audit log retention: events beyond either bound are pruned after each write.
     audit_max_events: int = 10000
     audit_retention_days: int = 90
+    # Copy of every audit event sent to a syslog server; empty host = not sent.
+    audit_syslog_host: str | None = Field(default=None, max_length=255)
+    # Empty: 6514 with tls (RFC 5425), 514 with udp and tcp.
+    audit_syslog_port: int | None = Field(default=None, ge=1, le=65535)
+    audit_syslog_protocol: Literal["udp", "tcp", "tls"] = "udp"
+    # CA (PEM) that signs the certificate of the syslog server with tls; empty:
+    # the CAs of the system. The certificate and its host name are always checked.
+    audit_syslog_ca_file: Path | None = None
 
     # Personal Access Tokens: lets admins hide/disable PAT issuance fleet-wide.
     api_keys_enabled: bool = True
+
+    # OIDC and SMTP: a variable that is set wins over the value saved in the UI,
+    # whose field is then shown locked. None means "not set": the UI value is used.
+    oidc_enabled: bool | None = None
+    oidc_only: bool | None = None
+    oidc_issuer: str | None = Field(default=None, max_length=512)
+    oidc_client_id: str | None = Field(default=None, max_length=255)
+    oidc_client_secret: SecretStr | None = Field(default=None, max_length=512)
+    oidc_redirect_uri: str | None = Field(default=None, max_length=512)
+    oidc_post_logout_redirect_uri: str | None = Field(default=None, max_length=512)
+    oidc_scope: str | None = Field(default=None, max_length=255)
+    smtp_host: str | None = Field(default=None, max_length=255)
+    smtp_port: int | None = Field(default=None, ge=1, le=65535)
+    smtp_username: str | None = Field(default=None, max_length=255)
+    smtp_password: SecretStr | None = Field(default=None, max_length=255)
+    smtp_security: Literal["none", "starttls", "tls"] | None = None
+    # MAIL_FROM is the name documented by earlier releases (which never applied it).
+    smtp_from: str | None = Field(
+        default=None, max_length=255, validation_alias=AliasChoices("SMTP_FROM", "MAIL_FROM")
+    )
+
+    @field_validator(
+        "oidc_enabled",
+        "oidc_only",
+        "oidc_issuer",
+        "oidc_client_id",
+        "oidc_client_secret",
+        "oidc_redirect_uri",
+        "oidc_post_logout_redirect_uri",
+        "oidc_scope",
+        "smtp_host",
+        "smtp_port",
+        "smtp_username",
+        "smtp_password",
+        "smtp_security",
+        "smtp_from",
+        "audit_syslog_host",
+        "audit_syslog_port",
+        "audit_syslog_ca_file",
+        mode="before",
+    )
+    @classmethod
+    def empty_is_unset(cls, value: object) -> object:
+        """Treat an empty variable (``OIDC_ISSUER=`` in a compose file) as not set."""
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("db_path", mode="before")
     @classmethod

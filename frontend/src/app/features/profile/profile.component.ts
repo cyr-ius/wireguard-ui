@@ -22,7 +22,6 @@ import { PasswordPolicyComponent } from '../../shared/components/password-policy
 
 @Component({
   selector: 'app-profile',
-  standalone: true,
   imports: [FormRoot, FormField, FormExtraFields, ErrorField, DatePipe, PasswordPolicyComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',

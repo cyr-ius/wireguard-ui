@@ -16,6 +16,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # Odd Node.js majors are never LTS: the frontend builds with an LTS release.
+      - dependency-name: "node"
+        versions: [">=25, <26", ">=27, <28", ">=29, <30"]
   - package-ecosystem: "uv"
     target-branch: "dev"
     directory: "/backend"
