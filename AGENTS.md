@@ -72,7 +72,8 @@ Never weaken these rules; a change that touches them must keep them true.
   only tells whether one is set. A blank value on update keeps the saved secret. An
   `OIDC_*` / `SMTP_*` variable wins over the UI, its field is locked, and its value is
   never written to the database.
-- Every username has its own failed-login counter: after 5 failures in 15 minutes it
+- Failed logins are counted per (username, client IP) and per username: after 5
+  failures in 15 minutes from one IP, or 50 from all IPs together, the username
   answers `429`, the same way whether the account exists or not.
 - Every management route (clients, server, users, settings, SMTP, OIDC, audit)
   requires the `admin` role; the last active administrator cannot be deleted,

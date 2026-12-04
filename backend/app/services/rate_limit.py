@@ -80,6 +80,12 @@ async def reset(db: AsyncSession, key: str) -> None:
     await db.commit()
 
 
+async def reset_prefix(db: AsyncSession, prefix: str) -> None:
+    """Forget every counter whose key starts with ``prefix``."""
+    await db.exec(delete(_TABLE).where(_TABLE.c.key.startswith(prefix, autoescape=True)))
+    await db.commit()
+
+
 def _scope(key: str) -> str:
     """Return the scope prefix of a key (``auth:`` of ``auth:1.2.3.4``)."""
     return key.split(":", 1)[0] + ":"

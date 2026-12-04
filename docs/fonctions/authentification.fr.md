@@ -57,7 +57,12 @@ Les compteurs sont stockés dans la table `rate_limit_counters` et mis à jour p
 
 ## Blocage du compte
 
-En plus de la limite par IP, `authenticate_user()` (`services/auth.py`) compte les échecs de connexion de chaque nom d'utilisateur (clé `lockout:<username>` dans la même table `rate_limit_counters`). Après **5 échecs dans une fenêtre de 15 minutes**, toute connexion de ce nom est refusée par `429 Too Many Requests` avec un en-tête `Retry-After` jusqu'à la fin de la fenêtre, même avec le bon mot de passe. Une connexion réussie remet le compteur à zéro.
+En plus de la limite par IP, `authenticate_user()` (`services/auth.py`) compte les échecs de connexion de chaque nom d'utilisateur deux fois, dans la même table `rate_limit_counters` :
+
+- **par paire (nom, IP du client)** (clé `lockout-ip:<hash du nom>:<ip>`) : après **5 échecs dans une fenêtre de 15 minutes**, ce nom est bloqué pour cette IP seulement. Un attaquant ne peut donc plus empêcher le propriétaire du compte de se connecter depuis une autre adresse ;
+- **par nom, toutes IP confondues** (clé `lockout:<username>`) : après **50 échecs dans la fenêtre**, ce nom est bloqué pour tout le monde, contre une force brute répartie sur de nombreuses adresses.
+
+Une fois bloquée, toute connexion est refusée par `429 Too Many Requests` avec un en-tête `Retry-After` jusqu'à la fin de la fenêtre, même avec le bon mot de passe. Une connexion réussie remet à zéro le compteur de sa paire (nom, IP), pas celui du nom.
 
 - Les noms inconnus sont comptés et bloqués de la même façon : la réponse ne dit jamais si un compte existe.
 - Le blocage s'applique même avec `RATE_LIMIT_ENABLED=false`.
@@ -66,6 +71,11 @@ En plus de la limite par IP, `authenticate_user()` (`services/auth.py`) compte l
 ## En-têtes de sécurité
 
 `SecurityHeadersMiddleware` ajoute à chaque réponse : `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictive, `Strict-Transport-Security`, et une **Content-Security-Policy** stricte (`frame-ancestors 'none'`, pas de CDN externe — Swagger UI est auto-hébergé pour cette raison).
+
+La CSP n'autorise aucun script ni style inline (`'unsafe-inline'`) :
+
+- `script-src 'self'` : le build Angular de production n'inline pas le CSS critique (son chargeur est un script inline) et Swagger UI démarre depuis `static/swagger/swagger-init.js`.
+- `style-src 'self' 'nonce-…'` : un nonce aléatoire est tiré pour chaque réponse. La route du SPA le substitue au marqueur `__CSP_NONCE__` de `index.html` (attribut `ngCspNonce` de `<app-root>`, recopié par le build sur ses `<style>` inline) ; Angular l'applique aux `<style>` qu'il ajoute pour les styles de composants. `index.html` est servi avec `Cache-Control: no-store`.
 
 ## OIDC (Single Sign-On)
 

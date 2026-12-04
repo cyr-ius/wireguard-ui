@@ -6,18 +6,18 @@ requires-python = ">=3.14"
 
 dependencies = [
     "fastapi[standard]==0.165.0",
-    "pydantic[email]",
-    "pydantic-settings",
+    "pydantic[email]==2.12.5",
+    "pydantic-settings==2.16.3",
     "sqlmodel==0.0.50",
-    "sqlalchemy[asyncio]",
-    "alembic",
-    "pyjwt[crypto]>=2.15.1",
-    "python-multipart",
-    "aiosqlite>=0.22.1",
-    "bcrypt>=5.0.0",
-    "fastapi-mail>=1.6.8",
-    "qrcode>=8.2",
-    "pillow>=13.0.0",
+    "sqlalchemy[asyncio]==2.0.48",
+    "alembic==1.20.1",
+    "pyjwt[crypto]==2.15.1",
+    "python-multipart==0.0.34",
+    "aiosqlite==0.22.1",
+    "bcrypt==5.0.0",
+    "fastapi-mail==1.6.8",
+    "qrcode==8.2",
+    "pillow==13.0.0",
 ]
 
 [tool.setuptools]
@@ -25,10 +25,10 @@ packages = ["backend"]
 
 [dependency-groups]
 dev = [
-    "mypy>=2.4.1",
-    "prek>=0.5.12",
-    "pytest>=9.2.0",
-    "ruff>=0.17.6",
+    "mypy==2.4.1",
+    "prek==0.5.12",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
 ]
 
 # ── Ruff (linter PEP8) ──────────────────────────────────────────────────────

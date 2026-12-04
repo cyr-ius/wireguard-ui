@@ -12,7 +12,7 @@ from backend.app.database import AsyncSessionLocal
 from backend.app.models import AuditLog, PersonalAccessToken, RateLimitCounter, User
 from backend.app.services import pat as pat_service
 from backend.app.services import rate_limit
-from backend.app.services.auth import LOCKOUT_MAX_FAILURES, lockout_key
+from backend.app.services.auth import LOCKOUT_MAX_FAILURES, lockout_ip_key, lockout_key
 from backend.app.services.passwords import password_policy_errors, verify_password
 
 from .conftest import create_user
@@ -27,6 +27,9 @@ async def test_reset_password_prints_a_working_password(
     async with AsyncSessionLocal() as db:
         for _ in range(LOCKOUT_MAX_FAILURES):
             await rate_limit.hit(db, lockout_key(username), LOCKOUT_MAX_FAILURES, 900)
+            await rate_limit.hit(
+                db, lockout_ip_key(username, "192.0.2.1"), LOCKOUT_MAX_FAILURES, 900
+            )
 
     assert await cli.reset_password(username) == cli.EXIT_OK
 

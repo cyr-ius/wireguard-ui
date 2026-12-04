@@ -1,5 +1,6 @@
 """Local authentication service: user lookup and credential verification."""
 
+import hashlib
 import secrets
 from functools import cache
 
@@ -13,17 +14,41 @@ from . import rate_limit
 from .oidc import AUTH_SOURCE_OIDC, get_effective_oidc_settings
 from .passwords import hash_password, verify_password
 
-# Failed logins allowed per username in a window before the account is locked
-# until the window ends. Counted for unknown usernames too, so the lock does not
-# tell whether an account exists.
+# Failed logins are counted twice in a window, for unknown usernames too so the
+# lock does not tell whether an account exists:
+# - per (username, client IP): LOCKOUT_MAX_FAILURES locks that pair only, so one
+#   attacker cannot lock the account out for its owner;
+# - per username, from every IP: LOCKOUT_USERNAME_MAX_FAILURES, higher, still
+#   stops a brute force spread over many addresses.
 LOCKOUT_MAX_FAILURES = 5
+LOCKOUT_USERNAME_MAX_FAILURES = 50
 LOCKOUT_WINDOW_SECONDS = 15 * 60
 LOCKOUT_MESSAGE = "Too many failed attempts. Please try again later."
 
 
 def lockout_key(username: str) -> str:
-    """Return the failure counter key of a username."""
+    """Return the failure counter key of a username, all client IPs together."""
     return f"lockout:{username.strip().lower()}"
+
+
+def lockout_ip_prefix(username: str) -> str:
+    """Return the prefix of the (username, IP) failure counter keys of a username.
+
+    The username is hashed: the key stays short enough to always keep the IP.
+    """
+    digest = hashlib.sha256(username.strip().lower().encode("utf-8")).hexdigest()[:32]
+    return f"lockout-ip:{digest}:"
+
+
+def lockout_ip_key(username: str, ip: str) -> str:
+    """Return the failure counter key of a username tried from the client ``ip``."""
+    return f"{lockout_ip_prefix(username)}{ip}"
+
+
+async def clear_lockout(db: AsyncSession, username: str) -> None:
+    """Forget every failure counter of ``username`` (global and per IP)."""
+    await rate_limit.reset(db, lockout_key(username))
+    await rate_limit.reset_prefix(db, lockout_ip_prefix(username))
 
 
 async def local_login_allowed(db: AsyncSession) -> bool:
@@ -32,24 +57,30 @@ async def local_login_allowed(db: AsyncSession) -> bool:
     return not (settings.enabled and settings.oidc_only)
 
 
-async def authenticate_user(db: AsyncSession, username: str, password: str) -> User:
+async def authenticate_user(db: AsyncSession, username: str, password: str, ip: str) -> User:
     """Verify credentials and return the User, raising 401/403/429 on failure.
 
-    After LOCKOUT_MAX_FAILURES wrong passwords for a username, every attempt is
-    refused with 429 until the window ends, even with the right password.
+    After LOCKOUT_MAX_FAILURES wrong passwords for a username from the client
+    ``ip``, or LOCKOUT_USERNAME_MAX_FAILURES from every IP together, every
+    attempt is refused with 429 until the window ends, even with the right password.
     """
-    key = lockout_key(username)
-    retry_after = await rate_limit.blocked_for(
-        db, key, LOCKOUT_MAX_FAILURES, LOCKOUT_WINDOW_SECONDS
+    counters = (
+        (lockout_ip_key(username, ip), LOCKOUT_MAX_FAILURES),
+        (lockout_key(username), LOCKOUT_USERNAME_MAX_FAILURES),
     )
-    if retry_after is not None:
-        raise TooManyRequestsError(LOCKOUT_MESSAGE, headers={"Retry-After": str(retry_after)})
+    for key, limit in counters:
+        retry_after = await rate_limit.blocked_for(db, key, limit, LOCKOUT_WINDOW_SECONDS)
+        if retry_after is not None:
+            raise TooManyRequestsError(LOCKOUT_MESSAGE, headers={"Retry-After": str(retry_after)})
     try:
         user = await _check_credentials(db, username, password)
     except UnauthorizedError:
-        await rate_limit.hit(db, key, LOCKOUT_MAX_FAILURES, LOCKOUT_WINDOW_SECONDS)
+        for key, limit in counters:
+            await rate_limit.hit(db, key, limit, LOCKOUT_WINDOW_SECONDS)
         raise
-    await rate_limit.reset(db, key)
+    # Only the pair is forgotten: the owner's success does not clear the
+    # failures other addresses made against the account.
+    await rate_limit.reset(db, counters[0][0])
     if user.active is False:
         raise ForbiddenError("Account is disabled")
     return user

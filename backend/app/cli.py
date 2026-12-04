@@ -24,9 +24,8 @@ from alembic import command
 
 from .database import AsyncSessionLocal, engine
 from .models import PersonalAccessToken, Role, User
-from .services import rate_limit
 from .services.audit import log_event
-from .services.auth import lockout_key
+from .services.auth import clear_lockout
 from .services.passwords import generate_password, hash_password
 
 EXIT_OK = 0
@@ -129,7 +128,7 @@ async def reset_password(username: str) -> int:
         db.add(user)
         await db.commit()
         # The reset is the way out of a lockout: the new password works at once.
-        await rate_limit.reset(db, lockout_key(username))
+        await clear_lockout(db, username)
         await log_event(db, "auth.password_reset", actor="cli", target=f"user:{username}")
 
     sys.stdout.write(f"New password of {username!r}: {password}\n")

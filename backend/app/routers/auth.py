@@ -47,7 +47,9 @@ async def login_for_access_token(
             detail="Local authentication is disabled. Use OIDC sign-in instead.",
         )
     try:
-        user = await authenticate_user(db, credentials.username, credentials.password)
+        user = await authenticate_user(
+            db, credentials.username, credentials.password, client_ip(request)
+        )
     except AppError:
         await log_event(
             db,
@@ -77,7 +79,9 @@ async def login(
             detail="Local authentication is disabled. Use OIDC sign-in instead.",
         )
     try:
-        user = await authenticate_user(db, credentials.username, credentials.password)
+        user = await authenticate_user(
+            db, credentials.username, credentials.password, client_ip(request)
+        )
     except AppError:
         await log_event(
             db,

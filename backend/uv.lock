@@ -98,27 +98,27 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiosqlite", specifier = ">=0.22.1" },
-    { name = "alembic" },
-    { name = "bcrypt", specifier = ">=5.0.0" },
+    { name = "aiosqlite", specifier = "==0.22.1" },
+    { name = "alembic", specifier = "==1.20.1" },
+    { name = "bcrypt", specifier = "==5.0.0" },
     { name = "fastapi", extras = ["standard"], specifier = "==0.165.0" },
-    { name = "fastapi-mail", specifier = ">=1.6.8" },
-    { name = "pillow", specifier = ">=13.0.0" },
-    { name = "pydantic", extras = ["email"] },
-    { name = "pydantic-settings" },
-    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
-    { name = "python-multipart" },
-    { name = "qrcode", specifier = ">=8.2" },
-    { name = "sqlalchemy", extras = ["asyncio"] },
+    { name = "fastapi-mail", specifier = "==1.6.8" },
+    { name = "pillow", specifier = "==13.0.0" },
+    { name = "pydantic", extras = ["email"], specifier = "==2.12.5" },
+    { name = "pydantic-settings", specifier = "==2.16.3" },
+    { name = "pyjwt", extras = ["crypto"], specifier = "==2.15.1" },
+    { name = "python-multipart", specifier = "==0.0.34" },
+    { name = "qrcode", specifier = "==8.2" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = "==2.0.48" },
     { name = "sqlmodel", specifier = "==0.0.50" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "mypy", specifier = ">=2.4.1" },
-    { name = "prek", specifier = ">=0.5.12" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.6" },
+    { name = "mypy", specifier = "==2.4.1" },
+    { name = "prek", specifier = "==0.5.12" },
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "ruff", specifier = "==0.17.6" },
 ]
 
 [[package]]

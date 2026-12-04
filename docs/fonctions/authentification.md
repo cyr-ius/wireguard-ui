@@ -57,7 +57,12 @@ The counters are stored in the `rate_limit_counters` table and updated by one at
 
 ## Account lockout
 
-On top of the per-IP limit, `authenticate_user()` (`services/auth.py`) counts the failed logins of each username (key `lockout:<username>` in the same `rate_limit_counters` table). After **5 failures in a 15-minute window**, every login of that username is refused with `429 Too Many Requests` and a `Retry-After` header until the window ends, even with the right password. A successful login resets the counter.
+On top of the per-IP limit, `authenticate_user()` (`services/auth.py`) counts the failed logins of each username twice, in the same `rate_limit_counters` table:
+
+- **per (username, client IP) pair** (key `lockout-ip:<username hash>:<ip>`): after **5 failures in a 15-minute window**, the username is locked for that IP only. An attacker can no longer keep the account owner from logging in from another address;
+- **per username, all IPs together** (key `lockout:<username>`): after **50 failures in the window**, the username is locked for everyone, against a brute force spread over many addresses.
+
+Once locked, every login is refused with `429 Too Many Requests` and a `Retry-After` header until the window ends, even with the right password. A successful login resets the counter of its (username, IP) pair, not the username one.
 
 - Unknown usernames are counted and locked the same way: the answer never tells whether an account exists.
 - The lock applies even when `RATE_LIMIT_ENABLED=false`.
@@ -66,6 +71,11 @@ On top of the per-IP limit, `authenticate_user()` (`services/auth.py`) counts th
 ## Security headers
 
 `SecurityHeadersMiddleware` adds to every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `Strict-Transport-Security`, and a strict **Content-Security-Policy** (`frame-ancestors 'none'`, no external CDN — Swagger UI is self-hosted for this reason).
+
+The CSP allows no inline script nor style (`'unsafe-inline'`):
+
+- `script-src 'self'`: the Angular production build does not inline critical CSS (its loader is an inline script) and Swagger UI starts from `static/swagger/swagger-init.js`.
+- `style-src 'self' 'nonce-…'`: a random nonce is drawn for every response. The SPA route puts it in place of the `__CSP_NONCE__` marker of `index.html` (the `ngCspNonce` attribute of `<app-root>`, copied by the build onto its inline `<style>`); Angular applies it to the `<style>` elements it adds for component styles. `index.html` is served with `Cache-Control: no-store`.
 
 ## OIDC (Single Sign-On)
 

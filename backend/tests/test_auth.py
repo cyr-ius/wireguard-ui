@@ -8,8 +8,10 @@ import jwt
 import pytest
 
 from backend.app.auth import ACCESS_COOKIE, ALGORITHM, SECRET_KEY
+from backend.app.database import AsyncSessionLocal
+from backend.app.exceptions import TooManyRequestsError, UnauthorizedError
 from backend.app.services import auth as auth_service
-from backend.app.services.auth import LOCKOUT_MAX_FAILURES
+from backend.app.services.auth import LOCKOUT_MAX_FAILURES, LOCKOUT_USERNAME_MAX_FAILURES
 
 from .conftest import PASSWORD, ClientFactory, create_user
 
@@ -150,3 +152,30 @@ async def test_a_session_token_without_session_id_is_refused(api: ClientFactory)
     response = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {legacy}"})
 
     assert response.status_code == 401
+
+
+async def test_a_lockout_from_one_address_does_not_lock_out_the_owner() -> None:
+    await create_user("lena")
+    attacker, owner = "198.51.100.7", "192.0.2.10"
+
+    async with AsyncSessionLocal() as db:
+        for _ in range(LOCKOUT_MAX_FAILURES):
+            with pytest.raises(UnauthorizedError):
+                await auth_service.authenticate_user(db, "lena", "Wrong-password-1", attacker)
+        with pytest.raises(TooManyRequestsError):
+            await auth_service.authenticate_user(db, "lena", PASSWORD, attacker)
+
+        user = await auth_service.authenticate_user(db, "lena", PASSWORD, owner)
+
+    assert user.username == "lena"
+
+
+async def test_failures_from_many_addresses_lock_the_username() -> None:
+    await create_user("mona")
+
+    async with AsyncSessionLocal() as db:
+        for n in range(LOCKOUT_USERNAME_MAX_FAILURES):
+            with pytest.raises(UnauthorizedError):
+                await auth_service.authenticate_user(db, "mona", "Wrong-password-1", f"10.0.0.{n}")
+        with pytest.raises(TooManyRequestsError):
+            await auth_service.authenticate_user(db, "mona", PASSWORD, "192.0.2.99")

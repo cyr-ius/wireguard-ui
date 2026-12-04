@@ -87,15 +87,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
     FONT_GOOGLE = "https://fonts.gstatic.com"
 
-    # Build CSP once at class level — one directive per list entry, auditable.
-    # Swagger UI assets are self-hosted (see main.py), so no third-party CDN is
-    # allowed in script-src/style-src.
+    # One directive per list entry, auditable. Swagger UI assets are self-hosted
+    # (see main.py), so no third-party CDN is allowed in script-src/style-src.
+    # "{nonce}" is replaced by a fresh value on every response.
     _CSP_DIRECTIVES: list[str] = [
         "default-src 'self'",
         # No inline script: Angular builds without critical CSS inlining (its
         # loader is an inline script) and Swagger UI starts from a static file.
         "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'",  # Bootstrap inline styles
+        # No 'unsafe-inline': the <style> elements Angular adds (component styles,
+        # inlined fonts) carry the nonce served in index.html (ngCspNonce).
+        "style-src 'self' 'nonce-{nonce}'",
         "img-src 'self' data: https:",  # logos, QR codes base64
         f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
         "connect-src 'self'",  # API calls + Azure endpoints
@@ -106,6 +108,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         """Add the security headers to the response."""
+        # Read by the SPA route to put the same nonce in index.html.
+        nonce = secrets.token_urlsafe(18)
+        request.state.csp_nonce = nonce
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -115,5 +120,5 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "camera=(), microphone=(), geolocation=(), payment=()"
         )
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        response.headers["Content-Security-Policy"] = self._CSP
+        response.headers["Content-Security-Policy"] = self._CSP.replace("{nonce}", nonce)
         return response

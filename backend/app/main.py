@@ -9,7 +9,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -153,8 +153,12 @@ async def health_check():
 
 
 # ── Serve Angular SPA (must be last) ─────────────────────────────────────────
+# Placeholder of the CSP nonce in frontend/src/index.html (ngCspNonce).
+CSP_NONCE_PLACEHOLDER = "__CSP_NONCE__"
+
+
 @app.get("/{full_path:path}", include_in_schema=False)
-async def serve_spa(full_path: str) -> FileResponse:
+async def serve_spa(full_path: str, request: Request) -> Response:
     """
     Serve Angular static files with path traversal protection.
 
@@ -174,8 +178,19 @@ async def serve_spa(full_path: str) -> FileResponse:
         raise HTTPException(status_code=503, detail="Frontend not available.")
 
     safe = resolve_safe_path(full_path, frontend_dist)
-    if safe is not None:
+    if safe is not None and safe != frontend_index:
         return FileResponse(safe)
 
     # SPA fallback: Angular router handles unknown client-side routes.
-    return FileResponse(frontend_index)
+    return _index_response(frontend_index, request.state.csp_nonce)
+
+
+def _index_response(frontend_index: Path, nonce: str) -> HTMLResponse:
+    """Return index.html with the CSP nonce of this response in place of the placeholder.
+
+    Angular reads it from ``ngCspNonce`` for the <style> elements it adds, and the
+    build copied it to the inline styles of the page. Never cached: the nonce
+    must match the Content-Security-Policy header of the same response.
+    """
+    page = frontend_index.read_text(encoding="utf-8").replace(CSP_NONCE_PLACEHOLDER, nonce)
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
