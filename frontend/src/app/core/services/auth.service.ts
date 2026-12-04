@@ -9,6 +9,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs/operators';
+import { ThemeService } from './theme.service';
 
 export interface TokenResponse {
   access_token: string;
@@ -18,6 +19,7 @@ export interface TokenResponse {
     roles: Array<{ name: string }>;
     auth_source?: string;
     must_change_password?: boolean;
+    theme?: string;
   };
 }
 
@@ -36,6 +38,7 @@ export class AuthService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly theme = inject(ThemeService);
 
   // Reactive state
   private readonly _currentUser = signal<CurrentUser | null>(this._loadFromStorage());
@@ -48,6 +51,12 @@ export class AuthService {
   readonly authSource = computed(() => this._currentUser()?.authSource ?? 'local');
   readonly isOidc = computed(() => this.authSource() === 'oidc');
   readonly mustChangePassword = computed(() => this._currentUser()?.mustChangePassword === true);
+
+  constructor() {
+    // After a reload the session is still open: keep saving theme changes. The
+    // theme itself comes from the local cache, which holds the latest choice.
+    if (this._currentUser()) this.theme.signIn();
+  }
 
   /** Login: exchange credentials for JWT token. */
   login(username: string, password: string) {
@@ -76,6 +85,7 @@ export class AuthService {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => {} });
     this._currentUser.set(null);
+    this.theme.signOut();
     sessionStorage.removeItem(STORAGE_KEY);
     this.router.navigate(['/login']);
   }
@@ -100,6 +110,7 @@ export class AuthService {
       mustChangePassword: response.user.must_change_password === true,
     };
     this.storeUser(user);
+    this.theme.signIn(response.user.theme);
   }
 
   private storeUser(user: CurrentUser): void {

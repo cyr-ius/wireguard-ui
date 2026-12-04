@@ -84,6 +84,13 @@ def _dummy_hash() -> str:
     return hash_password(secrets.token_urlsafe(32))
 
 
+async def set_theme(db: AsyncSession, user: User, theme: str) -> None:
+    """Remember the color theme chosen by ``user``."""
+    user.theme = theme
+    db.add(user)
+    await db.commit()
+
+
 async def change_password(db: AsyncSession, user: User, current: str, new: str) -> None:
     """Replace the password of a local account and clear a forced change.
 

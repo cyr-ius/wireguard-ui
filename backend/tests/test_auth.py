@@ -92,3 +92,19 @@ async def test_forced_password_change_blocks_the_api_until_done(
     assert (await client.post(change, json=new)).status_code == 204
     assert (await client.get("/api/pat")).status_code == 200
     assert (await client.get("/api/auth/me")).json()["must_change_password"] is False
+
+
+async def test_the_theme_is_remembered_per_user(api: ClientFactory) -> None:
+    await create_user("hana")
+    hana = await api("hana")
+
+    saved = await hana.put("/api/auth/me/theme", json={"theme": "dark"})
+    refused = await hana.put("/api/auth/me/theme", json={"theme": "pink"})
+    anonymous = await (await api()).put("/api/auth/me/theme", json={"theme": "dark"})
+    # A new session, on another device, gets the theme back.
+    again = await (await api()).post(
+        "/api/auth/login", json={"username": "hana", "password": PASSWORD}
+    )
+
+    assert (saved.status_code, refused.status_code, anonymous.status_code) == (204, 422, 401)
+    assert again.json()["user"]["theme"] == "dark"

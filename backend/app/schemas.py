@@ -18,6 +18,7 @@ from sqlmodel import Field, SQLModel
 from .services.passwords import PASSWORD_MAX_LENGTH, check_password_policy
 
 Lang = Literal["en", "fr", "es"]
+Theme = Literal["auto", "light", "dark"]
 
 
 def _validate_ip_or_cidr(value: str, label: str) -> str:
@@ -133,8 +134,15 @@ class UserResponse(SQLModel):
     active: bool
     auth_source: str = "local"
     must_change_password: bool = False
+    theme: Theme = "auto"
     roles: list[RoleResponse] = Field(default_factory=list)
     model_config = {"from_attributes": True}
+
+
+class ThemeUpdate(SQLModel):
+    """Color theme chosen by the current user."""
+
+    theme: Theme
 
 
 class TokenResponse(SQLModel):
