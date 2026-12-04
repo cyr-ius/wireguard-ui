@@ -216,80 +216,13 @@
   }
 
   @if (showTestModal()) {
-    <div class="modal-backdrop fade show" (click)="closeTestModal()"></div>
-    <div class="test-modal" role="dialog" aria-modal="true" aria-labelledby="smtp-test-title">
-      <div class="test-modal__card" (click)="$event.stopPropagation()">
-        <div class="test-modal__header">
-          <div>
-            <h2 id="smtp-test-title" class="test-modal__title">Send Test Email</h2>
-            <p class="test-modal__subtitle">
-              Review the fake message preview and choose the recipient.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="btn-close"
-            aria-label="Close"
-            (click)="closeTestModal()"
-          ></button>
-        </div>
-
-        <div class="test-modal__body">
-          <label class="form-label">Recipient Email</label>
-          <input
-            type="email"
-            class="form-control"
-            [class.is-invalid]="!!testRecipientError()"
-            [value]="testRecipient()"
-            (input)="updateTestRecipient($event)"
-            placeholder="admin@example.com"
-          />
-          @if (testRecipientError()) {
-            <div class="form-error">{{ testRecipientError() }}</div>
-          }
-
-          <div class="mail-preview">
-            <div><strong>From:</strong> {{ previewFromName() }} &lt;{{ previewFrom() }}&gt;</div>
-            <div>
-              <strong>To:</strong>
-              {{ testRecipient() || 'recipient@example.com' }}
-            </div>
-            <div><strong>Subject:</strong> {{ testSubject() }}</div>
-            <hr />
-            <p>Hello,</p>
-            <p>
-              This is a fake preview of the SMTP test email sent from the setup configuration
-              screen.
-            </p>
-            <p>
-              If the SMTP settings are valid, the real test email will contain a delivery
-              confirmation for this environment.
-            </p>
-          </div>
-        </div>
-
-        <div class="test-modal__actions">
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            [disabled]="testing()"
-            (click)="closeTestModal()"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            class="btn btn-success"
-            [disabled]="testing()"
-            (click)="sendTestEmail()"
-          >
-            @if (testing()) {
-              <span class="spinner-border spinner-border-sm me-1"></span>
-            }
-            <i class="bi bi-send-fill me-1"></i>Send Test Email
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-smtp-test-modal
+      [fromAddress]="previewFrom()"
+      [fromName]="previewFromName()"
+      [defaultRecipient]="smtpSignal().smtp_username"
+      (sent)="testSent($event)"
+      (failed)="testFailed($event)"
+      (closed)="showTestModal.set(false)"
+    />
   }
 </div>

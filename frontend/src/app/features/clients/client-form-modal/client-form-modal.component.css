@@ -1,0 +1,112 @@
+/* ── Form styles ─────────────────────────────────────────────────────────── */
+.modal-form {
+  padding: 1.5rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--card-light-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.form-control {
+  border-radius: 8px;
+  border: 1px solid var(--card-light-border);
+  font-size: 0.875rem;
+  transition: border-color 150ms;
+}
+
+.form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
+}
+
+.form-control.is-invalid {
+  border-color: var(--bs-danger) !important;
+}
+
+.form-error {
+  font-size: 0.72rem;
+  color: var(--bs-danger);
+  margin-top: 0.3rem;
+}
+
+.form-checks {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.form-check-label {
+  font-size: 0.875rem;
+}
+
+/* ── IP suggestion badge ─────────────────────────────────────────────────── */
+.ip-suggestion-badge {
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(var(--wg-brand-rgb), 0.12);
+  color: var(--wg-brand-strong);
+  font-size: 0.65rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ── Email option card ───────────────────────────────────────────────────── */
+.email-option-card {
+  background: var(--card-light-highlight);
+  border: 1px solid var(--card-light-border);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.email-lang-select {
+  margin-top: 0.75rem;
+  max-width: 200px;
+}
+
+/* ── Modal footer ────────────────────────────────────────────────────────── */
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--card-light-subtle);
+  margin-top: 0.5rem;
+}
+
+[data-theme='dark'] .form-control,
+[data-theme='dark'] .form-select {
+  background: var(--input-bg) !important;
+  border-color: var(--border-color) !important;
+  color: var(--input-text) !important;
+}
+
+[data-theme='dark'] .email-option-card {
+  background: var(--panel-bg-alt) !important;
+  border-color: var(--border-muted) !important;
+  color: var(--text-secondary) !important;
+}

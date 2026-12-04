@@ -1,0 +1,51 @@
+<div class="modal-overlay" (click)="closed.emit()">
+  <div class="modal-panel email-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title"><i class="bi bi-envelope me-2"></i>Send Configuration by Email</h2>
+      <button class="modal-close" aria-label="Close" (click)="closed.emit()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="email-modal-body">
+      @if (success()) {
+        <div class="alert alert-success">
+          <i class="bi bi-check-circle-fill me-2"></i>{{ success() }}
+        </div>
+      } @else {
+        <p class="email-description">
+          An email with the WireGuard configuration file and QR code will be sent to
+          <strong>{{ client().email }}</strong>.
+        </p>
+        <div-error [errorRef]="error()"></div-error>
+        <fieldset class="form-group mb-4">
+          <legend class="form-label">Email language</legend>
+          <div class="lang-options">
+            @for (lang of languages; track lang.code) {
+              <label class="lang-option" [class.selected]="language() === lang.code">
+                <input
+                  type="radio"
+                  name="emailLang"
+                  [value]="lang.code"
+                  [checked]="language() === lang.code"
+                  (change)="language.set(lang.code)"
+                  class="visually-hidden"
+                />
+                {{ lang.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="email-modal-footer">
+          <button class="btn btn-secondary" (click)="closed.emit()">Cancel</button>
+          <button class="btn btn-primary" (click)="send()" [disabled]="sending()">
+            @if (sending()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            <i class="bi bi-send me-1"></i>Send Email
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

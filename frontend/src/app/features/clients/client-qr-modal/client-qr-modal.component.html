@@ -1,0 +1,36 @@
+<div class="modal-overlay" (click)="closed.emit()">
+  <div class="modal-panel qr-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title"><i class="bi bi-qr-code me-2"></i>QR Code — {{ client().name }}</h2>
+      <button class="modal-close" aria-label="Close" (click)="closed.emit()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="qr-modal-body">
+      @if (loading()) {
+        <div class="qr-loading">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p>Generating QR code...</p>
+        </div>
+      } @else if (qrCode(); as qr) {
+        <div class="qr-image-wrap">
+          <img [src]="'data:image/png;base64,' + qr" alt="WireGuard QR Code" class="qr-image" />
+        </div>
+        <p class="qr-hint">
+          <i class="bi bi-phone me-1"></i>
+          Open WireGuard on your mobile → Add Tunnel → Scan QR Code
+        </p>
+        <div class="qr-client-info">
+          <span><strong>IP:</strong> {{ client().allocated_ips }}</span>
+          <span><strong>Email:</strong> {{ client().email }}</span>
+        </div>
+        <div class="qr-actions">
+          <button class="btn btn-outline-primary btn-sm" (click)="save()">
+            <i class="bi bi-download me-1"></i>Download QR
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" (click)="closed.emit()">Close</button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

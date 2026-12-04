@@ -1,0 +1,54 @@
+/* ── QR Code modal body ──────────────────────────────────────────────────── */
+.qr-modal-body {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.qr-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  color: var(--card-light-muted);
+}
+
+.qr-image-wrap {
+  background: var(--card-light-surface);
+  border: 8px solid var(--card-light-border);
+  border-radius: 12px;
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.qr-image {
+  display: block;
+  max-width: 220px;
+  height: auto;
+}
+
+.qr-hint {
+  color: var(--card-light-muted);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.qr-client-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--card-light-muted);
+  font-size: 0.8rem;
+  margin-bottom: 1.25rem;
+}
+
+.qr-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+[data-theme='dark'] .qr-image-wrap {
+  background: var(--panel-bg-alt);
+  border-color: var(--border-color);
+}

@@ -1,0 +1,12 @@
+/* ── Config pre ──────────────────────────────────────────────────────────── */
+.config-pre {
+  padding: 1.5rem;
+  margin: 0;
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-size: 0.8rem;
+  font-family: 'Fira Code', monospace;
+  border-radius: 0 0 16px 16px;
+  overflow-x: auto;
+  white-space: pre;
+}

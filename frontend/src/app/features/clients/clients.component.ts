@@ -9,20 +9,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
-import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ErrorField } from '../../core/applets/error-field.component';
-import { FormExtraFields } from '../../core/applets/form-extra-fields.component';
-import { FormTagsField } from '../../core/applets/form-field-tags.component';
 import { ApiError } from '../../core/models/api-error.model';
 import { PagerComponent } from '../../shared/components/pager/pager.component';
-import {
-  ClientCreate,
-  ClientUpdate,
-  GlobalSettings,
-  WireGuardClient,
-  WireGuardServer,
-} from '../../core/models/api.models';
+import { GlobalSettings, WireGuardClient, WireGuardServer } from '../../core/models/api.models';
 import {
   ClientsService,
   ServerService,
@@ -30,6 +21,10 @@ import {
   SmtpService,
 } from '../../core/services/api.service';
 import { DownloadService } from '../../core/services/download.service';
+import { ClientFormModalComponent } from './client-form-modal/client-form-modal.component';
+import { ClientConfigModalComponent } from './client-config-modal/client-config-modal.component';
+import { ClientEmailModalComponent } from './client-email-modal/client-email-modal.component';
+import { ClientQrModalComponent } from './client-qr-modal/client-qr-modal.component';
 
 /** Modal display modes */
 type ModalMode = 'create' | 'edit' | null;
@@ -42,27 +37,20 @@ interface SetupChecklist {
   serverInterface: boolean;
 }
 
-/** Email language options */
-const EMAIL_LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'fr', label: 'Français' },
-  { code: 'es', label: 'Español' },
-] as const;
-
 @Component({
   selector: 'app-clients',
   imports: [
-    FormRoot,
-    FormField,
-    FormExtraFields,
     ErrorField,
-    FormTagsField,
     RouterLink,
     PagerComponent,
+    ClientFormModalComponent,
+    ClientConfigModalComponent,
+    ClientQrModalComponent,
+    ClientEmailModalComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './clients.component.html',
-  styleUrls: ['./clients.component.css'],
+  styleUrls: ['./client-modal.css', './clients.component.css'],
 })
 export class ClientsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -71,9 +59,6 @@ export class ClientsComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   private readonly serverService = inject(ServerService);
   private readonly download = inject(DownloadService);
-
-  // ── Available language options for email ──────────────────────────────────
-  readonly emailLanguages = EMAIL_LANGUAGES;
 
   // ── Data signals ──────────────────────────────────────────────────────────
   readonly clients = signal<WireGuardClient[]>([]);
@@ -85,7 +70,6 @@ export class ClientsComponent implements OnInit {
   readonly loading = signal(true);
   readonly setupLoading = signal(true);
   readonly error = signal<ApiError | null>(null);
-  readonly formError = signal<ApiError | null>(null);
   readonly setupChecklist = signal<SetupChecklist>({
     endpointAddress: false,
     serverInterface: false,
@@ -96,25 +80,11 @@ export class ClientsComponent implements OnInit {
   readonly selectedClient = signal<WireGuardClient | null>(null);
   readonly deleteTarget = signal<WireGuardClient | null>(null);
 
-  // ── QR code modal signals ─────────────────────────────────────────────────
+  // ── Client whose configuration, QR code or email dialog is open ───────────
+  readonly configClient = signal<WireGuardClient | null>(null);
   readonly qrClient = signal<WireGuardClient | null>(null);
-  readonly qrCodeBase64 = signal<string | null>(null);
-  readonly qrLoading = signal(false);
-
-  // ── Config viewer signals ─────────────────────────────────────────────────
-  readonly configContent = signal<string | null>(null);
-  readonly showConfig = signal(false);
-
-  // ── Email sending modal signals ───────────────────────────────────────────
   readonly emailTarget = signal<WireGuardClient | null>(null);
-  readonly sendingEmail = signal(false);
-  readonly emailSuccess = signal<string | null>(null);
-  readonly emailError = signal<ApiError | null>(null);
-  readonly selectedEmailLang = signal<string>('en');
   readonly defaultEmailLanguage = signal<string>('en');
-
-  // ── IP suggestion signal ──────────────────────────────────────────────────
-  readonly suggestedIp = signal<string | null>(null);
 
   // ── Computed values ───────────────────────────────────────────────────────
   readonly canCreateClients = computed(() => {
@@ -136,36 +106,6 @@ export class ClientsComponent implements OnInit {
     return items;
   });
 
-  // ── Client creation form ──────────────────────────────────────────────────
-  readonly clientInit = {
-    name: '',
-    email: '',
-    allocated_ips: '',
-    allowed_ips: ['0.0.0.0/0', '::0'],
-    use_server_dns: true,
-    enabled: true,
-    preshared_key: '',
-    send_email: false,
-    email_language: 'en',
-  };
-  readonly clientModel = signal({ ...this.clientInit });
-  readonly clientForm = form(
-    this.clientModel,
-    f => {
-      required(f.name, { message: 'The name is required' });
-      required(f.email, { message: 'The email is required' });
-      required(f.allocated_ips, { message: 'Allocated ips are required' });
-      required(f.allowed_ips, { message: 'Allowed ips are required' });
-      required(f.email_language);
-      email(f.email, { message: 'Invalid email address' });
-    },
-    {
-      submission: {
-        action: async () => this.saveClient(),
-      },
-    }
-  );
-
   ngOnInit(): void {
     this.loadClients();
     this.loadDefaultEmailLanguage();
@@ -180,7 +120,6 @@ export class ClientsComponent implements OnInit {
         next: settings => {
           const language = settings.default_email_language ?? 'en';
           this.defaultEmailLanguage.set(language);
-          this.selectedEmailLang.set(language);
         },
         error: () => {
           this.defaultEmailLanguage.set('en');
@@ -257,87 +196,26 @@ export class ClientsComponent implements OnInit {
     this.loadClients();
   }
 
-  /** Open the creation modal and pre-fill the suggested IP */
+  /** Open the creation dialog, once the server is set up. */
   openCreateModal(): void {
     if (!this.canCreateClients()) return;
-
-    this.clientForm().reset({ ...this.clientInit });
-    this.formError.set(null);
+    this.selectedClient.set(null);
     this.modalMode.set('create');
-
-    // Fetch the suggested IP from the server
-    this.getSuggestIp();
-  }
-
-  getSuggestIp(): void {
-    this.clientsService
-      .suggestIp()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: response => {
-          if (response.suggested_ip) {
-            this.suggestedIp.set(response.suggested_ip);
-            this.clientForm.allocated_ips().value.set(response.suggested_ip);
-          }
-        },
-        error: () => {
-          this.suggestedIp.set(null);
-        },
-      });
   }
 
   openEditModal(client: WireGuardClient): void {
     this.selectedClient.set(client);
-    this.clientModel.set({
-      name: client.name,
-      email: client.email,
-      allocated_ips: client.allocated_ips,
-      allowed_ips: client.allowed_ips,
-      use_server_dns: client.use_server_dns,
-      enabled: client.enabled,
-      preshared_key: client.preshared_key ?? '',
-      send_email: false,
-      email_language: this.defaultEmailLanguage(),
-    });
-    this.formError.set(null);
     this.modalMode.set('edit');
   }
 
   closeModal(): void {
     this.modalMode.set(null);
     this.selectedClient.set(null);
-    this.formError.set(null);
-    this.suggestedIp.set(null);
   }
 
-  async saveClient(): Promise<void> {
-    this.formError.set(null);
-
-    const formData = this.clientModel();
-    const mode = this.modalMode();
-
-    try {
-      if (mode === 'create') {
-        const createData: ClientCreate = {
-          ...formData,
-          email_language: formData.email_language ?? this.defaultEmailLanguage(),
-        };
-        await firstValueFrom(this.clientsService.create(createData));
-        this.closeModal();
-        this.loadClients();
-      } else if (mode === 'edit') {
-        const clientId = this.selectedClient()!.id;
-        // send_email and email_language only apply to a creation.
-        const { send_email: _sendEmail, email_language: _language, ...update } = formData;
-        await firstValueFrom(this.clientsService.update(clientId, update satisfies ClientUpdate));
-        this.closeModal();
-        this.loadClients();
-      } else {
-        this.formError.set({ code: 'state', message: 'Invalid form state' } as ApiError);
-      }
-    } catch (err: unknown) {
-      this.formError.set((err as ApiError) ?? `Failed to ${mode} client`);
-    }
+  clientSaved(): void {
+    this.closeModal();
+    this.loadClients();
   }
 
   toggleEnabled(client: WireGuardClient): void {
@@ -367,111 +245,13 @@ export class ClientsComponent implements OnInit {
       });
   }
 
-  // ── Config viewer ─────────────────────────────────────────────────────────
-
-  viewConfig(client: WireGuardClient): void {
-    this.clientsService
-      .getConfig(client.id, false)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: data => {
-          this.configContent.set(data.config);
-          this.showConfig.set(true);
-        },
-        error: err => this.error.set((err as ApiError) ?? 'Failed to load configuration'),
-      });
-  }
-
   downloadConfig(client: WireGuardClient): void {
     this.clientsService
       .getConfig(client.id, false)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: data => this.download.saveBlob(data.config, `${client.name}.conf`),
-      });
-  }
-
-  closeConfig(): void {
-    this.showConfig.set(false);
-    this.configContent.set(null);
-  }
-
-  // ── QR Code modal ─────────────────────────────────────────────────────────
-
-  openQrModal(client: WireGuardClient): void {
-    this.qrClient.set(client);
-    this.qrCodeBase64.set(null);
-    this.qrLoading.set(true);
-
-    this.clientsService
-      .getConfig(client.id, true)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: data => {
-          this.qrCodeBase64.set(data.qr_code_base64 ?? null);
-          this.qrLoading.set(false);
-        },
-        error: err => {
-          this.error.set((err as ApiError) ?? 'Failed to generate QR code');
-          this.qrLoading.set(false);
-          this.qrClient.set(null);
-        },
-      });
-  }
-
-  closeQrModal(): void {
-    this.qrClient.set(null);
-    this.qrCodeBase64.set(null);
-    this.qrLoading.set(false);
-  }
-
-  downloadQrCode(): void {
-    const qr = this.qrCodeBase64();
-    const client = this.qrClient();
-    if (!qr || !client) return;
-
-    this.download.saveUrl(`data:image/png;base64,${qr}`, `${client.name}-qrcode.png`);
-  }
-
-  // ── Email sending modal ───────────────────────────────────────────────────
-
-  openEmailModal(client: WireGuardClient): void {
-    this.emailTarget.set(client);
-    this.emailSuccess.set(null);
-    this.emailError.set(null);
-    this.selectedEmailLang.set(this.defaultEmailLanguage());
-  }
-
-  closeEmailModal(): void {
-    this.emailTarget.set(null);
-    this.emailSuccess.set(null);
-    this.emailError.set(null);
-    this.sendingEmail.set(false);
-  }
-
-  sendEmail(): void {
-    const client = this.emailTarget();
-    if (!client || this.sendingEmail()) return;
-
-    this.sendingEmail.set(true);
-    this.emailSuccess.set(null);
-    this.emailError.set(null);
-
-    this.clientsService
-      .sendEmail(client.id, this.selectedEmailLang())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.sendingEmail.set(false);
-          this.emailSuccess.set(`Email successfully sent to ${client.email}`);
-          setTimeout(() => this.closeEmailModal(), 2500);
-        },
-        error: err => {
-          this.sendingEmail.set(false);
-          this.emailError.set(
-            (err as ApiError) ?? 'Failed to send email. Check SMTP configuration.'
-          );
-        },
+        error: (err: ApiError) => this.error.set(err),
       });
   }
 }

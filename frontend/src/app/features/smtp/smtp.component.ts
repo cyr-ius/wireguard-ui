@@ -26,14 +26,18 @@ import { ApiError } from '../../core/models/api-error.model';
 import { SmtpSettings, SmtpSettingsUpdate } from '../../core/models/api.models';
 import { SmtpService } from '../../core/services/api.service';
 import { EnvLockComponent } from '../../shared/components/env-lock/env-lock.component';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type SmtpField = 'smtp_server' | 'smtp_port' | 'smtp_from' | 'default_email_language';
+import { SmtpTestModalComponent } from './smtp-test-modal/smtp-test-modal.component';
 
 @Component({
   selector: 'app-smtp',
-  imports: [FormRoot, FormField, FormExtraFields, ErrorField, EnvLockComponent],
+  imports: [
+    FormRoot,
+    FormField,
+    FormExtraFields,
+    ErrorField,
+    EnvLockComponent,
+    SmtpTestModalComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './smtp.component.html',
   styleUrls: ['./smtp.component.css'],
@@ -44,7 +48,6 @@ export class SmtpComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly resetting = signal(false);
-  readonly submitted = signal(false);
   readonly error = signal<ApiError | null>(null);
   readonly successMessage = signal<string | null>(null);
   /** Field → environment variable that sets it: those fields are read-only. */
@@ -52,10 +55,6 @@ export class SmtpComponent implements OnInit {
   /** A password is saved: a blank field keeps it. */
   readonly passwordSet = signal(false);
   readonly showTestModal = signal(false);
-  readonly testRecipient = signal('');
-  readonly testRecipientError = signal<string | null>(null);
-  readonly testing = signal(false);
-  readonly testSubject = signal('WireGuard UI - SMTP Test Email');
   readonly previewFrom = computed(
     () => this.smtpSignal().smtp_from || this.smtpSignal().smtp_username || 'sender@example.com'
   );
@@ -129,8 +128,6 @@ export class SmtpComponent implements OnInit {
             this.error.set({ code: 'smtp', message: msg } as ApiError);
           } else {
             this.smtpSignal.set({ ...this.smtpInit });
-            this.submitted.set(false);
-            this.testRecipientError.set(null);
           }
           this.loading.set(false);
         },
@@ -186,22 +183,17 @@ export class SmtpComponent implements OnInit {
 
   openTestModal(): void {
     this.error.set(null);
-    this.testRecipientError.set(null);
-    this.testRecipient.set(this.smtpSignal().smtp_username || '');
     this.showTestModal.set(true);
   }
 
-  closeTestModal(): void {
-    if (this.testing()) return;
-
-    this.showTestModal.set(false);
-    this.testRecipient.set('');
-    this.testRecipientError.set(null);
+  testSent(recipient: string): void {
+    this.successMessage.set(`Test email queued for ${recipient}`);
+    setTimeout(() => this.successMessage.set(null), 4000);
   }
 
-  updateTestRecipient(event: Event): void {
-    this.testRecipient.set((event.target as HTMLInputElement).value);
-    this.testRecipientError.set(null);
+  testFailed(err: unknown): void {
+    const msg = this.extractErrorMessage((err as ApiError).message, 'Failed to send test email');
+    this.error.set({ code: 'smtp', message: msg } as ApiError);
   }
 
   onSslToggle(event: Event): void {
@@ -236,72 +228,6 @@ export class SmtpComponent implements OnInit {
     });
   }
 
-  sendTestEmail(): void {
-    const recipient = this.testRecipient().trim();
-    this.testRecipientError.set(null);
-    this.error.set(null);
-
-    if (!recipient) {
-      this.testRecipientError.set('Recipient email is required.');
-      return;
-    }
-
-    if (!EMAIL_REGEX.test(recipient)) {
-      this.testRecipientError.set('Recipient email format is invalid.');
-      return;
-    }
-
-    this.testing.set(true);
-
-    this.smtpService
-      .test(recipient)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.testing.set(false);
-          this.showTestModal.set(false);
-          this.successMessage.set(`Test email queued for ${recipient}`);
-          setTimeout(() => this.successMessage.set(null), 4000);
-        },
-        error: err => {
-          this.testing.set(false);
-          const msg = this.extractErrorMessage(
-            (err as ApiError).message,
-            'Failed to send test email'
-          );
-          this.error.set({ code: 'smtp', message: msg } as ApiError);
-        },
-      });
-  }
-
-  isFieldInvalid(field: SmtpField): boolean {
-    return this.submitted() && this.getFieldError(field) !== null;
-  }
-
-  getFieldError(field: SmtpField): string | null {
-    const smtp = this.smtpSignal();
-
-    switch (field) {
-      case 'smtp_server':
-        return smtp.smtp_server.trim() ? null : 'SMTP server is required.';
-      case 'smtp_port':
-        return Number.isInteger(smtp.smtp_port) && smtp.smtp_port >= 1 && smtp.smtp_port <= 65535
-          ? null
-          : 'SMTP port must be between 1 and 65535.';
-      case 'smtp_from':
-        if (!smtp.smtp_from.trim()) return null;
-        return EMAIL_REGEX.test(smtp.smtp_from.trim())
-          ? null
-          : 'Mail From must be a valid email address.';
-      case 'default_email_language':
-        return ['en', 'fr', 'es'].includes(smtp.default_email_language)
-          ? null
-          : 'Please select a supported email language.';
-      default:
-        return null;
-    }
-  }
-
   private buildPayload(): SmtpSettingsUpdate {
     const smtp = this.smtpSignal();
     return {
@@ -333,8 +259,6 @@ export class SmtpComponent implements OnInit {
     });
     this.locked.set(smtp.locked ?? {});
     this.passwordSet.set(smtp.smtp_password_set);
-    this.submitted.set(false);
-    this.testRecipientError.set(null);
   }
 
   private extractErrorMessage(err: unknown, fallback: string): string {
