@@ -9,7 +9,7 @@ dependencies = [
     "pydantic[email]==2.12.5",
     "pydantic-settings==2.16.3",
     "sqlmodel==0.0.50",
-    "sqlalchemy[asyncio]==2.0.48",
+    "sqlalchemy[asyncio]==2.1.9",
     "alembic==1.20.1",
     "pyjwt[crypto]==2.15.1",
     "python-multipart==0.0.34",
