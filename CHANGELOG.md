@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.0.1](https://github.com/cyr-ius/wireguard-ui/compare/5.0.0...5.0.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **security:** nonce-based style CSP, per-IP login lockout, pinned dependencies ([5692f0d](https://github.com/cyr-ius/wireguard-ui/commit/5692f0dc14b23be033eb6cbe24044eb6dace3a5f))
+* **security:** revoke JWT sessions, drop inline scripts from the CSP, hide OIDC errors ([e71bc16](https://github.com/cyr-ius/wireguard-ui/commit/e71bc1689bc34bf669ba2baa3315c61e631fcb3d))
+* WireGuard reload under uvloop, session revocation, stricter CSP ([c128548](https://github.com/cyr-ius/wireguard-ui/commit/c1285484dd21dc643d22fea1991d7a3afcc3defe))
+* **wireguard:** pass the syncconf config through a temp file instead of /dev/stdin ([adaff06](https://github.com/cyr-ius/wireguard-ui/commit/adaff06a04767fa8e9792057bb9099d074fc8119)), closes [#310](https://github.com/cyr-ius/wireguard-ui/issues/310)
+
 ## [5.0.0](https://github.com/cyr-ius/wireguard-ui/compare/4.0.0...5.0.0) (2026-12-04)
 
 
