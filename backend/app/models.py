@@ -68,6 +68,8 @@ class User(SQLModel, table=True):
     must_change_password: bool = Field(default=False)
     # Color theme chosen by the user: "auto", "light" or "dark".
     theme: str = Field(default="auto", max_length=10)
+    # Session secret, copied in the "sid" claim of the session JWTs: rotating it
+    # (User.revoke_sessions) revokes them all.
     fs_uniquifier: str = Field(
         default_factory=lambda: uuid.uuid4().hex,
         max_length=64,
@@ -89,6 +91,10 @@ class User(SQLModel, table=True):
     def has_permission(self, permission: str) -> bool:
         """Whether one of the user's roles grants ``permission``."""
         return any(r.has_permission(permission) for r in self.roles)
+
+    def revoke_sessions(self) -> None:
+        """Invalidate every session JWT issued so far (new ``sid`` secret)."""
+        self.fs_uniquifier = uuid.uuid4().hex
 
     def __repr__(self) -> str:
         return f"<User {self.username}>"

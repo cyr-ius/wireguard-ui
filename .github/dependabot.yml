@@ -36,6 +36,12 @@ updates:
           - "sqlmodel"
           - "sqlalchemy"
           - "alembic"
+  # Pinned MkDocs packages of the documentation build.
+  - package-ecosystem: "pip"
+    target-branch: "dev"
+    directory: "/docs"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "npm"
     target-branch: "dev"
     directory: "/frontend"

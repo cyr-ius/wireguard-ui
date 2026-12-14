@@ -1,6 +1,6 @@
 # ─── Stage 1: Build Angular Frontend ──────────────────────────────────────
 # Same major version as the CI (web-ci.yml): its npm wrote package-lock.json.
-FROM node:24-alpine AS frontend-builder
+FROM node:26-alpine AS frontend-builder
 
 WORKDIR /build/frontend
 

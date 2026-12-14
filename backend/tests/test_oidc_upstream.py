@@ -7,7 +7,8 @@ import logging
 import httpx
 import pytest
 
-from backend.app.exceptions import UpstreamError
+from backend.app.exceptions import UnauthorizedError, UpstreamError
+from backend.app.models import OidcSettings
 from backend.app.services import http, oidc
 
 pytestmark = pytest.mark.anyio
@@ -59,3 +60,20 @@ async def test_a_network_error_does_not_reveal_the_address(
         await oidc.fetch_json("https://idp.example.test/.well-known/openid-configuration")
 
     assert PROVIDER_DETAIL not in raised.value.detail
+
+
+async def test_an_invalid_id_token_does_not_reveal_why(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def empty_jwks(url: str, **kwargs: object) -> dict:
+        return {"keys": []}
+
+    monkeypatch.setattr(oidc, "fetch_json", empty_jwks)
+    settings = OidcSettings(issuer="https://idp.example.test", client_id="wireguard-ui")
+    discovery = {"jwks_uri": "https://idp.example.test/jwks"}
+
+    with caplog.at_level(logging.WARNING), pytest.raises(UnauthorizedError) as raised:
+        await oidc.verify_id_token(discovery, settings, "not-a-jwt", "nonce")
+
+    assert raised.value.detail == "OIDC id_token verification failed."
+    assert "id_token verification failed" in caplog.text  # the reason is logged

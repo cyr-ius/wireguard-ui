@@ -20,6 +20,8 @@ jobs:
     uses: cyr-ius/.github/.github/workflows/web-ci.yml@v1
     with:
       backend-dir: backend
+      # Same Node.js major as the Docker build stage and the devcontainer.
+      node-version: "26"
       # pre-commit hooks (ruff, prettier, codespell...) on every file, then the tests
       backend-run: |
         (cd "$GITHUB_WORKSPACE" && uv run --project backend prek run --all-files --show-diff-on-failure)

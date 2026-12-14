@@ -47,7 +47,9 @@ async def login_for_access_token(
             detail="Local authentication is disabled. Use OIDC sign-in instead.",
         )
     try:
-        user = await authenticate_user(db, credentials.username, credentials.password)
+        user = await authenticate_user(
+            db, credentials.username, credentials.password, client_ip(request)
+        )
     except AppError:
         await log_event(
             db,
@@ -57,7 +59,7 @@ async def login_for_access_token(
             success=False,
         )
         raise
-    token = create_access_token({"sub": user.username})
+    token = create_access_token(user)
     set_auth_cookies(response, request, token)
     await log_event(db, "auth.login", actor=user, ip_address=client_ip(request))
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
@@ -77,7 +79,9 @@ async def login(
             detail="Local authentication is disabled. Use OIDC sign-in instead.",
         )
     try:
-        user = await authenticate_user(db, credentials.username, credentials.password)
+        user = await authenticate_user(
+            db, credentials.username, credentials.password, client_ip(request)
+        )
     except AppError:
         await log_event(
             db,
@@ -87,7 +91,7 @@ async def login(
             success=False,
         )
         raise
-    token = create_access_token({"sub": user.username})
+    token = create_access_token(user)
     set_auth_cookies(response, request, token)
     await log_event(db, "auth.login", actor=user, ip_address=client_ip(request))
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
@@ -99,10 +103,15 @@ async def logout(
     response: Response,
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    """Clear the session and CSRF cookies, regardless of whether they were still valid."""
+    """Clear the session and CSRF cookies, regardless of whether they were still valid.
+
+    The session JWTs of the user are revoked too: a copy of the cookie stops
+    working at once instead of at its expiry.
+    """
     clear_auth_cookies(response, request)
     user = await get_current_user_optional(request, db)
     if user is not None:
+        await auth_service.revoke_sessions(db, user)
         await log_event(db, "auth.logout", actor=user, ip_address=client_ip(request))
 
 
@@ -132,9 +141,14 @@ async def get_app_config(_: Annotated[User, Depends(get_current_user)]):
 async def change_password(
     body: PasswordChangeRequest,
     request: Request,
+    response: Response,
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ):
-    """Change the current user's password after verifying the old one."""
+    """Change the current user's password after verifying the old one.
+
+    Every other session of the user is revoked; this one gets a new session JWT.
+    """
     await auth_service.change_password(db, current_user, body.current_password, body.new_password)
+    set_auth_cookies(response, request, create_access_token(current_user))
     await log_event(db, "auth.password_changed", actor=current_user, ip_address=client_ip(request))

@@ -9,6 +9,7 @@ import logging
 import re
 import socket
 import subprocess
+import tempfile
 from typing import Any
 
 from sqlmodel import select
@@ -127,7 +128,13 @@ async def reload_peers(interface: str = "wg0") -> None:
     """Reload peers without restart."""
     try:
         stripped = await _run("wg-quick", "strip", interface)
-        await _run("wg", "syncconf", interface, "/dev/stdin", stdin=stripped)
+        # ``wg syncconf`` reopens its file argument: ``/dev/stdin`` fails with ENXIO
+        # under uvloop, whose subprocess stdin is a socket, not a pipe. A private
+        # (0600) temporary file works with every event loop.
+        with tempfile.NamedTemporaryFile("w", prefix="wg-sync-", suffix=".conf") as tmp:
+            tmp.write(stripped + "\n")
+            tmp.flush()
+            await _run("wg", "syncconf", interface, tmp.name)
     except WireGuardError as exc:
         logger.warning("Error to reload config (%s)", exc)
         raise WireGuardError("Reload configuration failed") from exc

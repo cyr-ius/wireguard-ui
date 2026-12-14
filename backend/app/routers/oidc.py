@@ -137,7 +137,7 @@ async def oidc_callback(
         samesite="lax",
     )
     user = await exchange_code(db, body.code, flow)
-    token = create_access_token({"sub": user.username})
+    token = create_access_token(user)
     set_auth_cookies(response, request, token)
     await log_event(db, "auth.login", actor=user, details="oidc", ip_address=client_ip(request))
     return TokenResponse(access_token=token, user=UserResponse.model_validate(user))

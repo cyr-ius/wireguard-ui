@@ -267,7 +267,9 @@ async def verify_id_token(
             raise jwt.InvalidTokenError("nonce mismatch")
         return claims
     except (jwt.PyJWTError, KeyError, ValueError) as exc:
-        raise UnauthorizedError(f"OIDC id_token verification failed: {exc}") from exc
+        # The reason stays in the server logs: the client gets a neutral message.
+        logger.warning("OIDC id_token verification failed: %r", exc)
+        raise UnauthorizedError("OIDC id_token verification failed.") from exc
 
 
 def expected_issuer(discovery: dict[str, Any], settings: OidcSettings) -> str:

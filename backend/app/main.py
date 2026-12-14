@@ -4,13 +4,13 @@ Copyright (C) 2021-2024  Cyr-ius (github.com/cyr-ius)
 """
 
 import asyncio
+import html
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -117,18 +117,31 @@ app.mount("/api/static", StaticFiles(directory=static_dir), name="static")
 
 
 # ── Self-hosted Swagger UI ────────────────────────────────────────────────────
+SWAGGER_UI_HTML = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link type="text/css" rel="stylesheet" href="/api/static/swagger/swagger-ui.css">
+<link rel="shortcut icon" href="/api/static/favicon.ico">
+<title>{html.escape(app.title)} - Swagger UI</title>
+</head>
+<body>
+<div id="swagger-ui"></div>
+<script src="/api/static/swagger/swagger-ui-bundle.js"></script>
+<script src="/api/static/swagger/swagger-init.js"></script>
+</body>
+</html>
+"""
+
+
 @app.get("/api/docs", include_in_schema=False)
 async def swagger_ui() -> HTMLResponse:
     """Serve the self-hosted Swagger UI, when SWAGGER_ENABLED is true."""
     if not app_settings.swagger_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
-    return get_swagger_ui_html(
-        openapi_url="/api/openapi.json",
-        title=f"{app.title} - Swagger UI",
-        swagger_js_url="/api/static/swagger/swagger-ui-bundle.js",
-        swagger_css_url="/api/static/swagger/swagger-ui.css",
-        swagger_favicon_url="/api/static/favicon.ico",
-    )
+    # Not get_swagger_ui_html: its inline <script> would need 'unsafe-inline' in
+    # the CSP. The same setup is loaded from static/swagger/swagger-init.js.
+    return HTMLResponse(SWAGGER_UI_HTML)
 
 
 # ── Health check ──────────────────────────────────────────────────────────────
@@ -140,8 +153,12 @@ async def health_check():
 
 
 # ── Serve Angular SPA (must be last) ─────────────────────────────────────────
+# Placeholder of the CSP nonce in frontend/src/index.html (ngCspNonce).
+CSP_NONCE_PLACEHOLDER = "__CSP_NONCE__"
+
+
 @app.get("/{full_path:path}", include_in_schema=False)
-async def serve_spa(full_path: str) -> FileResponse:
+async def serve_spa(full_path: str, request: Request) -> Response:
     """
     Serve Angular static files with path traversal protection.
 
@@ -161,8 +178,19 @@ async def serve_spa(full_path: str) -> FileResponse:
         raise HTTPException(status_code=503, detail="Frontend not available.")
 
     safe = resolve_safe_path(full_path, frontend_dist)
-    if safe is not None:
+    if safe is not None and safe != frontend_index:
         return FileResponse(safe)
 
     # SPA fallback: Angular router handles unknown client-side routes.
-    return FileResponse(frontend_index)
+    return _index_response(frontend_index, request.state.csp_nonce)
+
+
+def _index_response(frontend_index: Path, nonce: str) -> HTMLResponse:
+    """Return index.html with the CSP nonce of this response in place of the placeholder.
+
+    Angular reads it from ``ngCspNonce`` for the <style> elements it adds, and the
+    build copied it to the inline styles of the page. Never cached: the nonce
+    must match the Content-Security-Policy header of the same response.
+    """
+    page = frontend_index.read_text(encoding="utf-8").replace(CSP_NONCE_PLACEHOLDER, nonce)
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
