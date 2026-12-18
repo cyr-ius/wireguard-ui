@@ -5,7 +5,7 @@ description = "My Project"
 requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi[standard]==0.166.0",
+    "fastapi[standard]==0.167.0",
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.4",
     "sqlmodel==0.0.50",
@@ -28,7 +28,7 @@ dev = [
     "mypy==2.4.1",
     "prek==0.6.1",
     "pytest==9.2.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
 ]
 
 # ── Ruff (linter PEP8) ──────────────────────────────────────────────────────

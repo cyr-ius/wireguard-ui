@@ -6,10 +6,10 @@ import asyncio
 import ipaddress
 import json
 import logging
-import re
 import socket
 import subprocess
 import tempfile
+import time
 from typing import Any
 
 from sqlmodel import select
@@ -143,62 +143,75 @@ async def reload_peers(interface: str = "wg0") -> None:
 # ── Status ────────────────────────────────────────────────────────────────────
 
 
-async def get_status() -> dict[str, Any]:
-    """Parse `wg show` output and return structured status data."""
-    state = await get_service_state()
-    if state == "stopped":
-        return {"state": "stopped", "interface": None, "peers": []}
+MANAGED_INTERFACE = "wg0"
 
-    try:
-        output = await _run("wg", "show")
-    except WireGuardError:
-        return {"state": "error", "interface": None, "peers": []}
 
-    peers: list[dict[str, Any]] = []
-    current_peer: dict[str, Any] = {}
-    interface_name: str | None = None
-    public_key: str | None = None
-    listen_port: int | None = None
+def _dump_value(value: str) -> str | None:
+    """Value of a `wg show dump` field, None for its empty markers."""
+    return None if value in ("", "(none)", "off") else value
 
+
+def parse_dump(output: str) -> dict[str, dict[str, Any]]:
+    """Parse `wg show all dump` into interfaces keyed by name, in output order.
+
+    An interface line has 5 tab-separated fields (name, private key, public
+    key, listen port, fwmark), a peer line 9 (name, public key, preshared key,
+    endpoint, allowed IPs, latest handshake, rx, tx, keepalive). Private and
+    preshared keys are dropped here and never leave this function.
+    """
+    interfaces: dict[str, dict[str, Any]] = {}
     for line in output.splitlines():
-        line = line.strip()
-        if line.startswith("interface:"):
-            interface_name = line.split(":", 1)[1].strip()
-        elif line.startswith("public key:"):
-            public_key = line.split(":", 1)[1].strip()
-        elif line.startswith("listening port:"):
-            try:
-                listen_port = int(line.split(":", 1)[1].strip())
-            except ValueError:
-                pass
-        elif line.startswith("peer:"):
-            if current_peer:
-                peers.append(current_peer)
-            current_peer = {"public_key": line.split(":", 1)[1].strip()}
-        elif line.startswith("endpoint:"):
-            current_peer["endpoint"] = line.split(":", 1)[1].strip()
-        elif line.startswith("latest handshake:"):
-            current_peer["latest_handshake"] = line.split(":", 1)[1].strip()
-        elif line.startswith("transfer:"):
-            m = re.match(
-                r"([\d.]+ \w+) received, ([\d.]+ \w+) sent",
-                line.split(":", 1)[1].strip(),
+        fields = line.split("\t")
+        if len(fields) == 5:
+            name, _private, public_key, port, _fwmark = fields
+            interfaces[name] = {
+                "name": name,
+                "managed": name == MANAGED_INTERFACE,
+                "running": True,
+                "public_key": _dump_value(public_key),
+                "listen_port": int(port) if port.isdigit() else None,
+                "peers": [],
+            }
+        elif len(fields) == 9 and fields[0] in interfaces:
+            name, public_key, _psk, endpoint, allowed_ips, handshake, rx, tx, _ka = fields
+            interfaces[name]["peers"].append(
+                {
+                    "public_key": public_key,
+                    "endpoint": _dump_value(endpoint),
+                    "allowed_ips": (_dump_value(allowed_ips) or "").replace(",", ", ") or None,
+                    "latest_handshake": int(handshake)
+                    if handshake.isdigit() and handshake != "0"
+                    else None,
+                    "transfer_rx": int(rx) if rx.isdigit() else 0,
+                    "transfer_tx": int(tx) if tx.isdigit() else 0,
+                }
             )
-            if m:
-                current_peer["transfer_rx"] = m.group(1)
-                current_peer["transfer_tx"] = m.group(2)
-        elif line.startswith("allowed ips:"):
-            current_peer["allowed_ips"] = line.split(":", 1)[1].strip()
+    return interfaces
 
-    if current_peer:
-        peers.append(current_peer)
 
+async def get_status() -> dict[str, Any]:
+    """Return the state of the managed interface and the status of every interface.
+
+    The managed interface comes first, as a stopped entry when it is down; the
+    other interfaces of the host (site-to-site links...) follow, read-only.
+    """
+    timestamp = time.time()
+    try:
+        output = await _run("wg", "show", "all", "dump")
+    except WireGuardError:
+        return {"state": "error", "timestamp": timestamp, "interfaces": []}
+
+    interfaces = parse_dump(output)
+    managed = interfaces.pop(MANAGED_INTERFACE, None) or {
+        "name": MANAGED_INTERFACE,
+        "managed": True,
+        "running": False,
+        "peers": [],
+    }
     return {
-        "state": "running",
-        "interface": interface_name,
-        "public_key": public_key,
-        "listen_port": listen_port,
-        "peers": peers,
+        "state": "running" if managed["running"] else "stopped",
+        "timestamp": timestamp,
+        "interfaces": [managed, *interfaces.values()],
     }
 
 

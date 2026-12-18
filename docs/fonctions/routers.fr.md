@@ -111,11 +111,11 @@ Gestion des **Personal Access Tokens**, propres à chaque utilisateur (pas admin
 
 Seul router accessible aux utilisateurs non-admin en dehors de `profile`/`about`.
 
-| Méthode | Route             | Description                                                                                        |
-| ------- | ----------------- | -------------------------------------------------------------------------------------------------- |
-| `GET`   | `/`               | État runtime WireGuard (pairs connectés, trafic) via `wg show`.                                    |
-| `GET`   | `/version`        | Version de l'application (`APP_VERSION`).                                                          |
-| `GET`   | `/latest-release` | Proxy vers l'API GitHub (`releases/latest`) pour contourner les restrictions CORS côté navigateur. |
+| Méthode | Route             | Description                                                                                                                                                                     |
+| ------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/`               | État runtime de chaque interface WireGuard (pairs, compteurs d'octets, dernier handshake) via `wg show all dump`. Noms des clients ajoutés pour les administrateurs uniquement. |
+| `GET`   | `/version`        | Version de l'application (`APP_VERSION`).                                                                                                                                       |
+| `GET`   | `/latest-release` | Proxy vers l'API GitHub (`releases/latest`) pour contourner les restrictions CORS côté navigateur.                                                                              |
 
 ## Vue d'ensemble
 

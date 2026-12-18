@@ -1,15 +1,44 @@
 /**
- * Status page: displays live WireGuard interface and peer stats.
- * Uses signals + toSignal() for reactive data flow.
+ * Status page: displays live stats of every WireGuard interface and its peers.
+ * Uses signals + toSignal() for reactive data flow; transfer rates come from
+ * the counters of two consecutive readings.
  */
 
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, finalize, interval, merge, startWith, Subject, switchMap } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  finalize,
+  interval,
+  merge,
+  scan,
+  startWith,
+  Subject,
+  switchMap,
+} from 'rxjs';
+import { InterfaceStatus } from '../../core/models/api.models';
 import { ApiService, WgStatus } from '../../core/services/api.service';
 import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
 import { loadSort, saveSort, SortState } from '../../shared/components/sort-header/sort-state';
-import { HandshakeFilter, PEER_SORT_COLUMNS, PeerSortColumn, visiblePeers } from './peers';
+import {
+  formatAge,
+  formatBytes,
+  formatRate,
+  handshakeAge,
+  HandshakeFilter,
+  interfaceRate,
+  PEER_SORT_COLUMNS,
+  PeerSortColumn,
+  peerRates,
+  rateKey,
+  visiblePeers,
+} from './peers';
+
+interface Readings {
+  previous?: WgStatus;
+  current?: WgStatus;
+}
 
 const SORT_KEY = 'status-peers';
 // Most recent handshake first.
@@ -42,13 +71,30 @@ export class StatusComponent {
     )
   );
 
-  readonly status = toSignal<WgStatus>(this.status$);
-
-  readonly peerCount = computed(() => this.status()?.peers?.length ?? 0);
-  readonly isRunning = computed(() => this.status()?.is_running ?? false);
-  readonly peers = computed(() =>
-    visiblePeers(this.status()?.peers ?? [], this.search(), this.handshakeFilter(), this.sort())
+  private readonly readings = toSignal(
+    this.status$.pipe(
+      scan<WgStatus, Readings>((last, current) => ({ previous: last.current, current }), {})
+    ),
+    { initialValue: {} as Readings }
   );
+
+  readonly status = computed(() => this.readings().current);
+  readonly rates = computed(() => peerRates(this.readings().previous, this.status()));
+  readonly hasPeers = computed(() =>
+    (this.status()?.interfaces ?? []).some(iface => iface.peers.length > 0)
+  );
+
+  readonly formatAge = formatAge;
+  readonly formatBytes = formatBytes;
+  readonly formatRate = formatRate;
+  readonly handshakeAge = handshakeAge;
+  readonly interfaceRate = interfaceRate;
+  readonly rateKey = rateKey;
+
+  /** Peers of `iface` that match the search and the filter, sorted. */
+  peersOf(iface: InterfaceStatus) {
+    return visiblePeers(iface.peers, this.search(), this.handshakeFilter(), this.sort());
+  }
 
   refresh(): void {
     this.isRefreshing.set(true);

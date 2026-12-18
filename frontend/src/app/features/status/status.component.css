@@ -271,3 +271,34 @@
     transform: rotate(360deg);
   }
 }
+
+/* One block per WireGuard interface */
+.interface-block + .interface-block {
+  border-top: 1px solid var(--border-muted);
+  padding-top: 2rem;
+}
+
+.interface-tag {
+  margin-left: 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.05rem 0.4rem;
+  vertical-align: middle;
+}
+
+.status-value.rate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+}
+
+.rate-cell {
+  white-space: nowrap;
+}
+.rate-cell span + span {
+  margin-left: 0.75rem;
+}
