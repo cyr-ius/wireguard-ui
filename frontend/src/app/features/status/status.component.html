@@ -12,139 +12,195 @@
   </div>
 
   @if (status(); as s) {
-    <!-- Interface status card -->
-    <div class="status-cards">
-      <div class="status-card" [class.running]="s.is_running">
-        <div class="status-card-header">
-          <i class="bi bi-hdd-network-fill"></i>
-          <span>Interface</span>
-        </div>
-        <div class="status-value">{{ s.interface }}</div>
-        <div
-          class="status-badge"
-          [class.badge-green]="s.is_running"
-          [class.badge-red]="!s.is_running"
-        >
-          <span class="badge-dot"></span>
-          {{ s.is_running ? 'Running' : 'Stopped' }}
-        </div>
-      </div>
-
-      <div class="status-card">
-        <div class="status-card-header">
-          <i class="bi bi-key-fill"></i>
-          <span>Public Key</span>
-        </div>
-        <div class="status-value monospace truncate">
-          {{ s.public_key || '—' }}
-        </div>
-      </div>
-
-      <div class="status-card">
-        <div class="status-card-header">
-          <i class="bi bi-ethernet"></i>
-          <span>Listen Port</span>
-        </div>
-        <div class="status-value">{{ s.listen_port || '—' }}</div>
-      </div>
-
-      <div class="status-card highlight">
-        <div class="status-card-header">
-          <i class="bi bi-people-fill"></i>
-          <span>Active Peers</span>
-        </div>
-        <div class="status-value accent">{{ peerCount() }}</div>
-      </div>
-    </div>
-
-    <!-- Peers table -->
-    @if (s.peers.length > 0) {
-      <div class="section-card">
-        <div class="section-header">
-          <h2><i class="bi bi-diagram-3 me-2"></i>Connected Peers</h2>
-        </div>
-        <div class="d-flex flex-wrap align-items-end gap-2 px-3 pt-3" role="search">
-          <div class="flex-grow-1">
-            <label for="peers-search" class="form-label small mb-1">Search</label>
-            <input
-              id="peers-search"
-              type="search"
-              class="form-control form-control-sm"
-              placeholder="Public key, endpoint or allowed IPs"
-              maxlength="100"
-              data-testid="peers-search"
-              #searchBox
-              [value]="search()"
-              (input)="search.set(searchBox.value)"
-            />
-          </div>
-          <div>
-            <label for="peers-handshake" class="form-label small mb-1">Handshake</label>
-            <select
-              id="peers-handshake"
-              class="form-select form-select-sm"
-              data-testid="peers-handshake"
-              #handshakeBox
-              [value]="handshakeFilter()"
-              (change)="filterHandshake(handshakeBox.value)"
-            >
-              <option value="">All</option>
-              <option value="seen">Handshake done</option>
-              <option value="never">No handshake</option>
-            </select>
-          </div>
-        </div>
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th appSortHeader="public_key" [sort]="sort()" (sortChange)="sortBy($event)">
-                  Public Key
-                </th>
-                <th appSortHeader="endpoint" [sort]="sort()" (sortChange)="sortBy($event)">
-                  Endpoint
-                </th>
-                <th appSortHeader="allowed_ips" [sort]="sort()" (sortChange)="sortBy($event)">
-                  Allowed IPs
-                </th>
-                <th appSortHeader="latest_handshake" [sort]="sort()" (sortChange)="sortBy($event)">
-                  Last Handshake
-                </th>
-                <th appSortHeader="transfer_rx" [sort]="sort()" (sortChange)="sortBy($event)">
-                  RX
-                </th>
-                <th appSortHeader="transfer_tx" [sort]="sort()" (sortChange)="sortBy($event)">
-                  TX
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (peer of peers(); track peer.public_key) {
-                <tr>
-                  <td class="monospace truncate-cell">{{ peer.public_key }}</td>
-                  <td>{{ peer.endpoint || '—' }}</td>
-                  <td>{{ peer.allowed_ips || '—' }}</td>
-                  <td>{{ peer.latest_handshake || '—' }}</td>
-                  <td class="text-success">{{ peer.transfer_rx || '—' }}</td>
-                  <td class="text-info">{{ peer.transfer_tx || '—' }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="text-center text-muted py-3">
-                    No peer matches the search.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    } @else {
+    @if (s.state === 'error') {
       <div class="empty-state">
-        <i class="bi bi-diagram-3"></i>
-        <p>No peers connected</p>
-        <span>WireGuard peers will appear here when connected</span>
+        <i class="bi bi-exclamation-triangle"></i>
+        <p>Unable to read the WireGuard status</p>
+        <span>The <code>wg</code> command failed on the server</span>
       </div>
+    }
+
+    @if (hasPeers()) {
+      <div class="d-flex flex-wrap align-items-end gap-2 mb-3" role="search">
+        <div class="flex-grow-1">
+          <label for="peers-search" class="form-label small mb-1">Search</label>
+          <input
+            id="peers-search"
+            type="search"
+            class="form-control form-control-sm"
+            placeholder="Name, public key, endpoint or allowed IPs"
+            maxlength="100"
+            data-testid="peers-search"
+            #searchBox
+            [value]="search()"
+            (input)="search.set(searchBox.value)"
+          />
+        </div>
+        <div>
+          <label for="peers-handshake" class="form-label small mb-1">Handshake</label>
+          <select
+            id="peers-handshake"
+            class="form-select form-select-sm"
+            data-testid="peers-handshake"
+            #handshakeBox
+            [value]="handshakeFilter()"
+            (change)="filterHandshake(handshakeBox.value)"
+          >
+            <option value="">All</option>
+            <option value="seen">Handshake done</option>
+            <option value="never">No handshake</option>
+          </select>
+        </div>
+      </div>
+    }
+
+    @for (iface of s.interfaces; track iface.name) {
+      <section class="interface-block" [attr.data-testid]="'interface-' + iface.name">
+        <!-- Interface status cards -->
+        <div class="status-cards">
+          <div class="status-card" [class.running]="iface.running">
+            <div class="status-card-header">
+              <i class="bi bi-hdd-network-fill"></i>
+              <span>Interface</span>
+            </div>
+            <div class="status-value">
+              {{ iface.name }}
+              @if (!iface.managed) {
+                <span class="interface-tag" title="Not managed by WireGuardUI">external</span>
+              }
+            </div>
+            <div
+              class="status-badge"
+              [class.badge-green]="iface.running"
+              [class.badge-red]="!iface.running"
+            >
+              <span class="badge-dot"></span>
+              {{ iface.running ? 'Running' : 'Stopped' }}
+            </div>
+          </div>
+
+          <div class="status-card">
+            <div class="status-card-header">
+              <i class="bi bi-key-fill"></i>
+              <span>Public Key</span>
+            </div>
+            <div class="status-value monospace truncate" [title]="iface.public_key || ''">
+              {{ iface.public_key || '—' }}
+            </div>
+          </div>
+
+          <div class="status-card">
+            <div class="status-card-header">
+              <i class="bi bi-ethernet"></i>
+              <span>Listen Port</span>
+            </div>
+            <div class="status-value">{{ iface.listen_port || '—' }}</div>
+          </div>
+
+          <div class="status-card">
+            <div class="status-card-header">
+              <i class="bi bi-speedometer2"></i>
+              <span>Throughput</span>
+            </div>
+            @let total = interfaceRate(iface, rates());
+            <div class="status-value rate">
+              <span class="text-success" title="Download">
+                <i class="bi bi-arrow-down" aria-label="Download"></i>
+                {{ formatRate(total?.rx) }}
+              </span>
+              <span class="text-info" title="Upload">
+                <i class="bi bi-arrow-up" aria-label="Upload"></i>
+                {{ formatRate(total?.tx) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="status-card highlight">
+            <div class="status-card-header">
+              <i class="bi bi-people-fill"></i>
+              <span>Active Peers</span>
+            </div>
+            <div class="status-value accent">{{ iface.peers.length }}</div>
+          </div>
+        </div>
+
+        <!-- Peers table -->
+        @if (iface.peers.length > 0) {
+          <div class="section-card">
+            <div class="section-header">
+              <h2><i class="bi bi-diagram-3 me-2"></i>Connected Peers — {{ iface.name }}</h2>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th appSortHeader="name" [sort]="sort()" (sortChange)="sortBy($event)">Name</th>
+                    <th appSortHeader="public_key" [sort]="sort()" (sortChange)="sortBy($event)">
+                      Public Key
+                    </th>
+                    <th appSortHeader="endpoint" [sort]="sort()" (sortChange)="sortBy($event)">
+                      Endpoint
+                    </th>
+                    <th appSortHeader="allowed_ips" [sort]="sort()" (sortChange)="sortBy($event)">
+                      Allowed IPs
+                    </th>
+                    <th
+                      appSortHeader="latest_handshake"
+                      [sort]="sort()"
+                      (sortChange)="sortBy($event)"
+                    >
+                      Last Handshake
+                    </th>
+                    <th appSortHeader="transfer_rx" [sort]="sort()" (sortChange)="sortBy($event)">
+                      RX
+                    </th>
+                    <th appSortHeader="transfer_tx" [sort]="sort()" (sortChange)="sortBy($event)">
+                      TX
+                    </th>
+                    <th>Rate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (peer of peersOf(iface); track peer.public_key) {
+                    @let rate = rates().get(rateKey(iface, peer));
+                    <tr>
+                      <td>{{ peer.name || '—' }}</td>
+                      <td class="monospace truncate-cell" [title]="peer.public_key">
+                        {{ peer.public_key }}
+                      </td>
+                      <td>{{ peer.endpoint || '—' }}</td>
+                      <td>{{ peer.allowed_ips || '—' }}</td>
+                      <td>{{ formatAge(handshakeAge(peer, s.timestamp)) }}</td>
+                      <td class="text-success">{{ formatBytes(peer.transfer_rx) }}</td>
+                      <td class="text-info">{{ formatBytes(peer.transfer_tx) }}</td>
+                      <td class="rate-cell">
+                        @if (rate && (rate.rx >= 1 || rate.tx >= 1)) {
+                          <span class="text-success">↓ {{ formatRate(rate.rx) }}</span>
+                          <span class="text-info">↑ {{ formatRate(rate.tx) }}</span>
+                        } @else {
+                          —
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="8" class="text-center text-muted py-3">
+                        No peer matches the search.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        } @else if (iface.running) {
+          <div class="empty-state">
+            <i class="bi bi-diagram-3"></i>
+            <p>No peers connected</p>
+            <span>WireGuard peers will appear here when connected</span>
+          </div>
+        }
+      </section>
     }
   } @else {
     <div class="loading-state">

@@ -3,10 +3,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..auth import get_current_user
 from ..config import GITHUB_REPOSITORY, app_settings
-from ..models import User
+from ..database import get_db
+from ..models import User, WireGuardClient
 from ..schemas import AppVersionResponse, GithubReleaseResponse, WireGuardStatus
 from ..services.github import fetch_latest_release
 from ..services.wireguard import get_status
@@ -15,9 +18,24 @@ router = APIRouter()
 
 
 @router.get("", response_model=WireGuardStatus)
-async def wireguard_status(_: Annotated[User, Depends(get_current_user)]):
-    """Return current WireGuard state and peer statistics."""
-    return WireGuardStatus(**(await get_status()))
+async def wireguard_status(
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    """Return current WireGuard state and peer statistics.
+
+    Client names are listed under clients, an admin-only route: they are added
+    to the peers of the managed interface for administrators only.
+    """
+    status = await get_status()
+    if user.has_role("admin"):
+        rows = await db.exec(select(WireGuardClient.public_key, WireGuardClient.name))
+        names = dict(rows.all())
+        for interface in status["interfaces"]:
+            if interface["managed"]:
+                for peer in interface["peers"]:
+                    peer["name"] = names.get(peer["public_key"])
+    return WireGuardStatus(**status)
 
 
 @router.get("/version", response_model=AppVersionResponse)

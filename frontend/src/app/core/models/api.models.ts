@@ -237,19 +237,34 @@ export interface OidcPublicConfig {
 
 export interface PeerStatus {
   public_key: string;
-  endpoint?: string;
-  latest_handshake?: string;
-  transfer_rx?: string;
-  transfer_tx?: string;
-  allowed_ips?: string;
+  /** Client name; sent to administrators only. */
+  name?: string | null;
+  endpoint?: string | null;
+  allowed_ips?: string | null;
+  /** Unix time of the latest handshake; null if none. */
+  latest_handshake?: number | null;
+  /** Bytes received since the interface came up. */
+  transfer_rx: number;
+  /** Bytes sent since the interface came up. */
+  transfer_tx: number;
 }
 
-export interface WireGuardStatus {
-  state: 'running' | 'stopped' | 'error';
-  interface?: string;
+export interface InterfaceStatus {
+  name: string;
+  /** The interface WireGuardUI configures (wg0); the others are read-only. */
+  managed: boolean;
+  running: boolean;
   public_key?: string | null;
   listen_port?: number | null;
   peers: PeerStatus[];
+}
+
+export interface WireGuardStatus {
+  /** State of the managed interface. */
+  state: 'running' | 'stopped' | 'error';
+  /** Server Unix time of the reading. */
+  timestamp: number;
+  interfaces: InterfaceStatus[];
 }
 
 export interface IPAddressInfo {
