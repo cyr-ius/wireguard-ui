@@ -627,21 +627,31 @@ class PeerStatus(SQLModel):
     """Live status of one WireGuard peer."""
 
     public_key: str
+    name: str | None = None  # client name, for administrators only
     endpoint: str | None = None
-    latest_handshake: str | None = None
-    transfer_rx: str | None = None
-    transfer_tx: str | None = None
     allowed_ips: str | None = None
+    latest_handshake: int | None = None  # Unix time; None if never
+    transfer_rx: int = 0  # bytes received since the interface came up
+    transfer_tx: int = 0  # bytes sent since the interface came up
 
 
-class WireGuardStatus(SQLModel):
-    """Live status of the WireGuard interface and its peers."""
+class InterfaceStatus(SQLModel):
+    """Live status of one WireGuard interface and its peers."""
 
-    state: str  # "running" | "stopped" | "error"
-    interface: str | None = None
+    name: str
+    managed: bool  # the interface WireGuardUI configures
+    running: bool
     public_key: str | None = None
     listen_port: int | None = None
     peers: list[PeerStatus] = Field(default_factory=list)
+
+
+class WireGuardStatus(SQLModel):
+    """Live status of the WireGuard interfaces of the host."""
+
+    state: str  # "running" | "stopped" | "error": state of the managed interface
+    timestamp: float  # server Unix time of the reading, to compute rates
+    interfaces: list[InterfaceStatus] = Field(default_factory=list)
 
 
 class IPAddressInfo(SQLModel):
