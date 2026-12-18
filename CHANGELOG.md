@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.1.0](https://github.com/cyr-ius/wireguard-ui/compare/5.0.1...5.1.0) (2026-12-18)
+
+
+### Features
+
+* **status:** multiple interfaces, client names and live transfer rates ([59d5431](https://github.com/cyr-ius/wireguard-ui/commit/59d5431d6521e77fdc07ba70153b696414e3275f))
+* **status:** show every WireGuard interface, client names and live rates ([ee0845c](https://github.com/cyr-ius/wireguard-ui/commit/ee0845ccc6a38f7137a8f8b909ef5901f0d0655c))
+
 ## [5.0.1](https://github.com/cyr-ius/wireguard-ui/compare/5.0.0...5.0.1) (2026-12-14)
 
 
