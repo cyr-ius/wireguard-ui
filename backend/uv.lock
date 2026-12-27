@@ -102,7 +102,7 @@ requires-dist = [
     { name = "alembic", specifier = "==1.20.1" },
     { name = "bcrypt", specifier = "==5.1.0" },
     { name = "fastapi", extras = ["standard"], specifier = "==0.168.1" },
-    { name = "fastapi-mail", specifier = "==1.6.8" },
+    { name = "fastapi-mail", specifier = "==1.6.9" },
     { name = "pillow", specifier = "==13.0.0" },
     { name = "pydantic", extras = ["email"], specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.4" },
@@ -451,7 +451,7 @@ wheels = [
 
 [[package]]
 name = "fastapi-mail"
-version = "1.6.8"
+version = "1.6.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -466,9 +466,9 @@ dependencies = [
     { name = "starlette" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/20/36/89d9c39a12692ac0dfdf4913d05d3944febb67c0d0285e04e506645c7e8b/fastapi_mail-1.6.8.tar.gz", hash = "sha256:ba8a6e85ed494b7b578ddc9247592df9fd9006b6bc80ad29851d0820c9434270", size = 13789, upload-time = "2026-08-22T11:59:00.764Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b6/2d/d7717bc98544ca8d1642ffeaef282c271a2bda42ed65728e0e20ce9e10d4/fastapi_mail-1.6.9.tar.gz", hash = "sha256:bcff1a0e0ed8b00fe92ec9b298b3e053e140dfbd3b3915554a3e092657048be8", size = 13846, upload-time = "2026-12-17T12:10:14.415Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fd/7f/659ef0ebb06112def6a17370ece99c37feaed8428c71a20645325338588e/fastapi_mail-1.6.8-py3-none-any.whl", hash = "sha256:b3b354770572e476a2bc6b482539855cdacb351d33bde44fc4c7057507ba3845", size = 16171, upload-time = "2026-08-22T11:59:01.476Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/36/639936b2783f7ee7f961d6b4a94f846a70e58822683133b3243ca68b8cee/fastapi_mail-1.6.9-py3-none-any.whl", hash = "sha256:f1188a57ded7345bebb6376469a721b86973ab0b47c2b88e207fc996975f92a8", size = 16187, upload-time = "2026-12-17T12:10:15.27Z" },
 ]
 
 [[package]]

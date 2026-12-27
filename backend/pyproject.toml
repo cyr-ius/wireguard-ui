@@ -15,7 +15,7 @@ dependencies = [
     "python-multipart==0.0.36",
     "aiosqlite==0.22.1",
     "bcrypt==5.1.0",
-    "fastapi-mail==1.6.8",
+    "fastapi-mail==1.6.9",
     "qrcode==8.3.1",
     "pillow==13.0.0",
 ]
