@@ -5,7 +5,7 @@
   background: var(--code-bg);
   color: var(--code-text);
   font-size: 0.8rem;
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   border-radius: 0 0 16px 16px;
   overflow-x: auto;
   white-space: pre;

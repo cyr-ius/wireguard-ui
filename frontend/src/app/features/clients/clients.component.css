@@ -14,7 +14,6 @@
 }
 
 .page-title {
-  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -39,7 +38,7 @@
 /* ── Client cards grid ───────────────────────────────────────────────────── */
 .clients-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 1.25rem;
 }
 
@@ -74,14 +73,14 @@
 .client-avatar {
   width: 44px;
   height: 44px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  background: rgba(var(--accent-rgb), 0.12);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
   font-weight: 800;
-  color: var(--bs-white);
+  color: var(--accent);
   flex-shrink: 0;
 }
 
@@ -112,8 +111,6 @@
 .status-pill {
   font-size: 0.65rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   border-radius: 20px;
   padding: 0.2rem 0.6rem;
   flex-shrink: 0;
@@ -149,15 +146,13 @@
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--card-light-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .detail-value,
 code.detail-value {
   font-size: 0.8rem;
   color: var(--card-light-strong);
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   background: var(--card-light-surface);
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
@@ -251,4 +246,15 @@ code.detail-value {
   background: var(--panel-bg-alt) !important;
   border-color: var(--border-muted) !important;
   color: var(--text-secondary) !important;
+}
+
+@media (max-width: 600px) {
+  .page-container {
+    padding: 1.25rem 1rem 1.25rem 1.5rem;
+  }
+
+  .client-card-header {
+    gap: 0.625rem;
+    padding: 1rem;
+  }
 }

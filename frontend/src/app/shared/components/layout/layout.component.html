@@ -18,7 +18,7 @@
 
     <div class="sidebar-header">
       <a routerLink="/" class="brand">
-        <i class="bi bi-shield-lock-fill brand-icon"></i>
+        <img class="brand-icon" src="logo.svg" alt="" width="36" height="36" />
         <span class="brand-text">WireGuard<span class="accent">UI</span></span>
       </a>
     </div>
@@ -69,60 +69,36 @@
           </a>
         </div>
       }
-      <div class="nav-section">
-        <span class="nav-section-label">Information</span>
-        <a routerLink="/profile" routerLinkActive="active" class="nav-item">
-          <i class="bi bi-person-circle"></i>
-          <span class="nav-label">Profile</span>
-        </a>
-        <a routerLink="/about" routerLinkActive="active" class="nav-item">
-          <i class="bi bi-info-circle-fill"></i>
-          <span class="nav-label">About</span>
-        </a>
-      </div>
+    </nav>
+
+    <!-- Foot of the menu: stays visible while the items above scroll -->
+    <nav class="sidebar-foot" aria-label="Information">
+      <a routerLink="/about" routerLinkActive="active" class="nav-item">
+        <i class="bi bi-info-circle-fill"></i>
+        <span class="nav-label">About</span>
+      </a>
     </nav>
 
     <!-- User footer -->
     <div class="sidebar-footer">
-      <div class="theme-switcher">
-        @if (sidebarCollapsed()) {
-          <button
-            class="theme-compact-button"
-            type="button"
-            [title]="'Theme: ' + themeButtonLabel()"
-            (click)="cycleThemeMode()"
-          >
-            <i class="bi" [class]="themeButtonIcon()"></i>
-          </button>
-        } @else {
-          <label class="theme-label" for="theme-mode">
-            <i class="bi bi-circle-half"></i>
-            <span class="theme-label-text">Theme</span>
-          </label>
-          <select
-            id="theme-mode"
-            class="theme-select"
-            [value]="theme.mode()"
-            (change)="changeThemeMode($any($event.target).value)"
-          >
-            <option value="auto">Auto</option>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
-        }
-      </div>
-      <a class="user-info" routerLink="/profile" title="View profile">
+      <a
+        class="user-info"
+        routerLink="/profile"
+        routerLinkActive="active"
+        title="View profile"
+        aria-label="View profile"
+      >
         <div class="user-avatar">
           <i class="bi bi-person-circle"></i>
         </div>
         <div class="user-details">
           <span class="user-name">{{ auth.username() }}</span>
-          <span class="user-role" [class.admin]="auth.isAdmin()">
+          <span class="user-role">
             {{ auth.isAdmin() ? 'Administrator' : 'User' }}
           </span>
         </div>
       </a>
-      <button class="btn-logout" (click)="logout()" title="Sign out">
+      <button class="btn-logout" (click)="logout()" title="Sign out" aria-label="Sign out">
         <i class="bi bi-box-arrow-right"></i>
       </button>
     </div>

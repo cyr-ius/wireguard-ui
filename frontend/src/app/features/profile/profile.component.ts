@@ -18,6 +18,7 @@ import { passwordPolicy } from '../../core/validators/password-policy';
 import { Pat, PatDuration } from '../../core/models/api.models';
 import { ApiService, PatService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { PasswordPolicyComponent } from '../../shared/components/password-policy/password-policy.component';
 
 @Component({
@@ -32,10 +33,12 @@ export class ProfileComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly patService = inject(PatService);
   private readonly authService = inject(AuthService);
+  private readonly theme = inject(ThemeService);
 
   readonly error = signal<ApiError | null>(null);
   readonly successMessage = signal<string | null>(null);
 
+  readonly themeMode = this.theme.mode;
   readonly username = computed(() => this.authService.username());
   readonly role = computed(() => (this.authService.isAdmin() ? 'Administrator' : 'User'));
   readonly isOidc = computed(() => this.authService.isOidc());
@@ -66,6 +69,12 @@ export class ProfileComponent implements OnInit {
         },
         error: () => this.apiKeysEnabled.set(false),
       });
+  }
+
+  changeTheme(mode: string): void {
+    if (mode === 'auto' || mode === 'light' || mode === 'dark') {
+      this.theme.setMode(mode);
+    }
   }
 
   loadTokens(): void {

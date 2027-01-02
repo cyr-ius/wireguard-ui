@@ -13,7 +13,6 @@
 }
 
 .page-title {
-  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -51,7 +50,7 @@
 /* Status cards grid */
 .status-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 1rem;
   margin-bottom: 2rem;
 }
@@ -64,11 +63,11 @@
   transition: border-color 0.2s;
 }
 .status-card.running {
-  border-color: rgba(var(--wg-brand-rgb), 0.25);
+  border-color: rgba(var(--wg-success-rgb), 0.25);
 }
 .status-card.highlight {
   border-color: rgba(var(--wg-brand-rgb), 0.2);
-  background: rgba(var(--wg-brand-rgb), 0.04);
+  background: color-mix(in srgb, var(--wg-brand) 5%, var(--panel-bg));
 }
 
 .status-card-header {
@@ -77,9 +76,6 @@
   gap: 0.5rem;
   color: var(--text-muted);
   font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-family: 'Courier New', monospace;
   margin-bottom: 0.75rem;
 }
 .status-card-header i {
@@ -98,7 +94,7 @@
   font-size: 2rem;
 }
 .status-value.monospace {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
 }
 .status-value.truncate {
@@ -112,17 +108,16 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.75rem;
-  font-family: 'Courier New', monospace;
   padding: 0.25rem 0.625rem;
   border-radius: 20px;
 }
 .status-badge.badge-green {
-  background: rgba(var(--wg-brand-rgb), 0.12);
-  color: var(--wg-brand);
+  background: rgba(var(--wg-success-rgb), 0.12);
+  color: var(--wg-success);
 }
 .status-badge.badge-green .badge-dot {
-  background: var(--wg-brand);
-  box-shadow: 0 0 6px rgba(var(--wg-brand-rgb), 0.6);
+  background: var(--wg-success);
+  box-shadow: 0 0 6px rgba(var(--wg-success-rgb), 0.6);
 }
 .status-badge.badge-red {
   background: rgba(var(--bs-danger-rgb), 0.12);
@@ -162,7 +157,6 @@
   border-bottom: 1px solid var(--border-muted);
 }
 .section-header h2 {
-  font-family: 'Courier New', monospace;
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -188,9 +182,6 @@
   background: var(--panel-bg-alt);
   color: var(--text-subtle);
   font-weight: 700;
-  font-family: 'Courier New', monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
   font-size: 0.72rem;
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border-muted);
@@ -203,7 +194,7 @@
   vertical-align: middle;
 }
 .data-table td.monospace {
-  font-family: 'Courier New', monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
 }
 .data-table td.truncate-cell {
@@ -213,7 +204,7 @@
   white-space: nowrap;
 }
 .data-table td.text-success {
-  color: var(--wg-brand);
+  color: var(--wg-success);
 }
 .data-table td.text-info {
   color: var(--wg-info-soft);
