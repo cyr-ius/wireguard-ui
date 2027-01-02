@@ -33,6 +33,10 @@ describe('ClientFormModalComponent preshared key', () => {
     return fixture.nativeElement.querySelector('#clients-preshared-key').placeholder;
   }
 
+  function hint(): string | undefined {
+    return fixture.nativeElement.querySelector('#clients-preshared-key-hint')?.textContent.trim();
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -52,10 +56,26 @@ describe('ClientFormModalComponent preshared key', () => {
     expect(placeholder()).toBe('Leave empty to auto-generate');
   });
 
+  it('says what saving a new client does with the key', () => {
+    render(null);
+    expect(hint()).toContain('A key is generated when you save.');
+
+    checkbox()?.click();
+    fixture.detectChanges();
+    expect(hint()).toBe('No preshared key will be used.');
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#clients-preshared-key');
+    input.value = 'my-key';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(hint()).toBe('Your key will be used.');
+  });
+
   it('does not offer the generation when editing a client', () => {
     render(CLIENT);
 
     expect(checkbox()).toBeNull();
+    expect(hint()).toBeUndefined();
     expect(placeholder()).toBe('Leave empty to skip');
   });
 
