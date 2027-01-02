@@ -19,6 +19,8 @@ from .conftest import ClientFactory, create_user, set_password
 pytestmark = pytest.mark.anyio
 
 CLIENT = {"name": "laptop", "email": "laptop@example.com", "allocated_ips": "10.0.0.2/32"}
+GENERATED_PSK = "G" * 43 + "="
+GIVEN_PSK = "A" * 43 + "="
 
 
 @pytest.fixture
@@ -32,7 +34,11 @@ def wireguard(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     async def record(name: str) -> None:
         calls.append(name)
 
+    async def preshared_key() -> str:
+        return GENERATED_PSK
+
     monkeypatch.setattr(clients_service, "generate_keypair", keypair)
+    monkeypatch.setattr(clients_service, "generate_preshared_key", preshared_key)
     monkeypatch.setattr(clients_service, "write_server_config", lambda: record("write"))
     monkeypatch.setattr(clients_service, "reload_peers", lambda: record("reload"))
     return calls
@@ -244,3 +250,24 @@ async def test_clients_are_listed_by_page_with_the_enabled_count(
     assert page["total"] == 3
     assert page["enabled"] == 2
     assert (await admin.get("/api/clients", params={"offset": -1})).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        ({}, GENERATED_PSK),
+        ({"preshared_key": ""}, GENERATED_PSK),
+        ({"preshared_key": GIVEN_PSK}, GIVEN_PSK),
+        ({"generate_preshared_key": False}, ""),
+    ],
+    ids=["omitted", "empty", "given", "opt out"],
+)
+async def test_preshared_key_on_creation(
+    api: ClientFactory, wireguard: list[str], extra: dict[str, Any], expected: str
+) -> None:
+    admin = await _admin(api)
+
+    response = await admin.post("/api/clients", json=CLIENT | extra)
+
+    assert response.is_success, response.text
+    assert response.json()["preshared_key"] == expected

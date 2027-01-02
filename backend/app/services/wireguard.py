@@ -57,6 +57,11 @@ async def generate_keypair() -> dict[str, str]:
     return {"private_key": private_key, "public_key": public_key}
 
 
+async def generate_preshared_key() -> str:
+    """Generate a fresh WireGuard preshared key."""
+    return await _run("wg", "genpsk")
+
+
 # ── Service control ───────────────────────────────────────────────────────────
 
 

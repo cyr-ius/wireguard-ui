@@ -15,7 +15,13 @@ from .email import SupportedLanguage
 from .ip_suggestion import suggest_next_ip
 from .qr import generate_qr_code_base64
 from .smtp import get_effective_smtp_settings
-from .wireguard import build_client_config, generate_keypair, reload_peers, write_server_config
+from .wireguard import (
+    build_client_config,
+    generate_keypair,
+    generate_preshared_key,
+    reload_peers,
+    write_server_config,
+)
 
 EMAIL_LANGUAGES: tuple[SupportedLanguage, ...] = ("en", "fr", "es")
 
@@ -88,14 +94,20 @@ async def get_client(db: AsyncSession, client_id: int) -> WireGuardClient:
 
 
 async def create_client(db: AsyncSession, data: ClientCreate) -> WireGuardClient:
-    """Create a client with a new key pair, and load it into WireGuard when enabled."""
-    payload = data.model_dump(exclude={"send_email", "email_language"})
+    """Create a client with new keys, and load it into WireGuard when enabled.
+
+    A preshared key is generated unless one is given or generation is turned off.
+    """
+    payload = data.model_dump(exclude={"send_email", "email_language", "generate_preshared_key"})
     await _ensure_unique(db, payload)
 
     keys = await generate_keypair()
     payload["public_key"] = keys["public_key"]
     payload["private_key"] = keys["private_key"]
-    payload["preshared_key"] = payload.get("preshared_key") or ""
+    preshared_key = payload.get("preshared_key") or ""
+    if not preshared_key and data.generate_preshared_key:
+        preshared_key = await generate_preshared_key()
+    payload["preshared_key"] = preshared_key
 
     client = WireGuardClient.model_validate(payload)
     db.add(client)
