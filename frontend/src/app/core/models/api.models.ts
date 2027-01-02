@@ -107,6 +107,8 @@ export interface ClientCreate {
   use_server_dns: boolean;
   enabled: boolean;
   preshared_key?: string;
+  /** Generate a preshared key when none is given */
+  generate_preshared_key: boolean;
   /** Whether to send config email on creation */
   send_email: boolean;
   /** Language for the email template: en, fr, es */
