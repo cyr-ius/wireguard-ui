@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.0.0](https://github.com/cyr-ius/wireguard-ui/compare/5.2.0...6.0.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** GET and PUT /api/server return private_key_set instead of private_key, and /api/clients returns preshared_key_set instead of preshared_key. Scripts must read the keys of a client from GET /api/clients/{id}/config. On PUT /api/server, a blank private_key keeps the saved one if public_key is unchanged (422 otherwise).
+
+### Features
+
+* **api:** stop returning the WireGuard private and preshared keys ([c0b2e18](https://github.com/cyr-ius/wireguard-ui/commit/c0b2e18f48dfa2597eee651759bd267955bb94c9))
+
+
+### Bug Fixes
+
+* **security:** harden tokens, lockouts, file modes, CSP and OIDC lookups ([d8cbc19](https://github.com/cyr-ius/wireguard-ui/commit/d8cbc19b7e399a489eeb7e24f0daf0ebe18fabe0))
+
 ## [5.2.0](https://github.com/cyr-ius/wireguard-ui/compare/5.1.0...5.2.0) (2027-01-02)
 
 
