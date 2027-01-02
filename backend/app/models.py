@@ -126,6 +126,11 @@ class WireGuardServer(SQLModel, table=True):
     def __repr__(self) -> str:
         return f"<WireGuardServer {self.address}:{self.listen_port}>"
 
+    @property
+    def private_key_set(self) -> bool:
+        """Whether a private key is saved: the API tells this, never the key."""
+        return bool(self.private_key)
+
 
 class WireGuardClient(SQLModel, table=True):
     """WireGuard client (peer) configuration."""
@@ -150,6 +155,11 @@ class WireGuardClient(SQLModel, table=True):
 
     def __repr__(self) -> str:
         return f"<WireGuardClient {self.name}>"
+
+    @property
+    def preshared_key_set(self) -> bool:
+        """Whether a preshared key is saved: the API tells this, never the key."""
+        return bool(self.preshared_key)
 
 
 class OidcSettings(SQLModel, table=True):

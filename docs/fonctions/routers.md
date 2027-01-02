@@ -26,23 +26,25 @@ Local logins are rejected with `403` if `local_login_allowed()` returns false (*
 | `GET`    | `/utils/keypair`          | Generates a WireGuard key pair on the fly.                                                                                                                                                                                                                                                               |
 | `GET`    | `/utils/machine-ips`      | Lists the non-loopback IPs of the host machine.                                                                                                                                                                                                                                                          |
 | `GET`    | `/{client_id}`            | Details of a peer.                                                                                                                                                                                                                                                                                       |
-| `PATCH`  | `/{client_id}`            | Partial update; reapplies the server config + hot reload.                                                                                                                                                                                                                                                |
+| `PATCH`  | `/{client_id}`            | Partial update; reapplies the server config + hot reload. An omitted `preshared_key` is kept, an empty one is removed.                                                                                                                                                                                   |
 | `DELETE` | `/{client_id}`            | Deletes the peer and removes its entry from the active configuration.                                                                                                                                                                                                                                    |
 | `GET`    | `/{client_id}/config`     | Generates the client's `.conf` file and its QR code (base64). Logged as `client.config_exported`.                                                                                                                                                                                                        |
 | `POST`   | `/{client_id}/send-email` | Schedules sending the configuration by email, in the requested language. Logged as `client.config_emailed`.                                                                                                                                                                                              |
 
 All mutations (`POST`/`PATCH`/`DELETE`) are logged (`client.created`, `client.updated`, `client.deleted`) and trigger a rewrite of the WireGuard configuration via [`services/wireguard.py`](services.md#wireguardpy).
 
+The private and preshared keys are never returned by these routes: `preshared_key_set` tells whether a preshared key is saved. Only `/{client_id}/config`, `/{client_id}/send-email` and the email sent on creation disclose them.
+
 ## `server.py` — `/api/server` (admin)
 
-| Method   | Route               | Description                                                                                                       |
-| -------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/`                 | Current server configuration (`404` if not configured).                                                           |
-| `PUT`    | `/`                 | Creates or replaces the configuration (address, port, keys, `PostUp`/`PostDown` rules), then rewrites `wg0.conf`. |
-| `DELETE` | `/`                 | Deletes the saved server configuration.                                                                           |
-| `POST`   | `/keypair`          | Generates a new server key pair.                                                                                  |
-| `POST`   | `/apply`            | Rewrites the config to disk and **restarts** the WireGuard service.                                               |
-| `POST`   | `/service/{action}` | `start`, `stop` or `restart` of the service (`wg-quick`).                                                         |
+| Method   | Route               | Description                                                                                                                                                                                                  |
+| -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/`                 | Current server configuration (`404` if not configured). The private key is not returned: `private_key_set` tells whether one is saved.                                                                       |
+| `PUT`    | `/`                 | Creates or replaces the configuration (address, port, keys, `PostUp`/`PostDown` rules), then rewrites `wg0.conf`. A blank `private_key` keeps the saved one, if `public_key` is unchanged (`422` otherwise). |
+| `DELETE` | `/`                 | Deletes the saved server configuration.                                                                                                                                                                      |
+| `POST`   | `/keypair`          | Generates a new server key pair.                                                                                                                                                                             |
+| `POST`   | `/apply`            | Rewrites the config to disk and **restarts** the WireGuard service.                                                                                                                                          |
+| `POST`   | `/service/{action}` | `start`, `stop` or `restart` of the service (`wg-quick`).                                                                                                                                                    |
 
 ## `settings.py` — `/api/settings` (admin)
 

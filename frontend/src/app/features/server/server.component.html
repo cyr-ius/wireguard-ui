@@ -114,9 +114,11 @@
                   aria-describedby="server-private-key-feedback"
                   [type]="showPrivateKey() ? 'text' : 'password'"
                   class="form-control font-mono"
-                  [class.is-warning]="!serverForm.private_key().value()"
+                  [class.is-warning]="!serverForm.private_key().value() && !privateKeyKept()"
                   [formField]="serverForm.private_key"
-                  placeholder="Server private key"
+                  [placeholder]="
+                    privateKeyKept() ? 'Saved — leave blank to keep it' : 'Server private key'
+                  "
                 />
                 <form-extra-fields
                   id="server-private-key-feedback"

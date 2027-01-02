@@ -73,6 +73,9 @@ Never weaken these rules; a change that touches them must keep them true.
   only tells whether one is set. A blank value on update keeps the saved secret. An
   `OIDC_*` / `SMTP_*` variable wins over the UI, its field is locked, and its value is
   never written to the database.
+- The private key of the server and the keys of the clients are never returned by their
+  routes, which only tell whether one is set. Only the configuration of a client (export
+  or email, both audited) contains its keys.
 - Failed logins are counted per (username, client IP) and per username: after 5
   failures in 15 minutes from one IP, or 50 from all IPs together, the username
   answers `429`, the same way whether the account exists or not.

@@ -122,6 +122,18 @@
               Generate preshared key if empty
             </label>
           </div>
+        } @else if (client()?.preshared_key_set) {
+          <div class="form-check">
+            <input
+              id="clients-remove-preshared-key"
+              type="checkbox"
+              class="form-check-input"
+              [formField]="clientForm.remove_preshared_key"
+            />
+            <label class="form-check-label" for="clients-remove-preshared-key">
+              Remove the preshared key
+            </label>
+          </div>
         }
         <div class="form-check">
           <input

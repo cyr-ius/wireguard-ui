@@ -201,7 +201,9 @@ class ServerCreate(SQLModel):
 
     address: str = Field(..., description="CIDR notation, e.g. 10.0.0.1/24")
     listen_port: int = Field(default=51820, ge=1, le=65535)
-    private_key: str = Field(..., max_length=64)
+    private_key: str | None = Field(
+        default=None, max_length=64, description="Blank: keep the saved key"
+    )
     public_key: str = Field(..., max_length=64)
     postup: str | None = Field(default=None, max_length=SERVER_HOOK_MAX_LENGTH)
     postdown: str | None = Field(default=None, max_length=SERVER_HOOK_MAX_LENGTH)
@@ -211,10 +213,15 @@ class ServerCreate(SQLModel):
     def _check_address(cls, value: str) -> str:
         return _validate_ip_or_cidr(value, "server address")
 
-    @field_validator("private_key", "public_key")
+    @field_validator("public_key")
     @classmethod
-    def _check_keys(cls, value: str) -> str:
+    def _check_public_key(cls, value: str) -> str:
         return _validate_wireguard_key(value, "server key")
+
+    @field_validator("private_key")
+    @classmethod
+    def _check_private_key(cls, value: str | None) -> str | None:
+        return _validate_wireguard_key(value, "server key") if value else None
 
     @field_validator("postup", "postdown")
     @classmethod
@@ -223,12 +230,12 @@ class ServerCreate(SQLModel):
 
 
 class ServerResponse(SQLModel):
-    """WireGuard server interface, as configured."""
+    """WireGuard server interface, as configured, without its private key."""
 
     id: int
     address: str
     listen_port: int
-    private_key: str
+    private_key_set: bool
     public_key: str
     postup: str | None = None
     postdown: str | None = None
@@ -287,7 +294,10 @@ class ClientCreate(SQLModel):
 
 
 class ClientUpdate(SQLModel):
-    """Partial update of a WireGuard peer."""
+    """Partial update of a WireGuard peer.
+
+    An omitted preshared key is kept, an empty one is removed.
+    """
 
     name: str | None = Field(default=None, min_length=1, max_length=CLIENT_FIELD_MAX_LENGTH)
     email: EmailStr | None = Field(default=None, max_length=CLIENT_FIELD_MAX_LENGTH)
@@ -321,13 +331,13 @@ class ClientUpdate(SQLModel):
 
 
 class ClientResponse(SQLModel):
-    """A WireGuard peer, as stored."""
+    """A WireGuard peer, as stored, without its private and preshared keys."""
 
     id: int
     name: str
     email: str
     public_key: str
-    preshared_key: str | None = None
+    preshared_key_set: bool
     allocated_ips: str
     allowed_ips: list[str]
     use_server_dns: bool
