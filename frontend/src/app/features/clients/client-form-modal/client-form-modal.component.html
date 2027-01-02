@@ -93,15 +93,18 @@
       </div>
 
       <div class="form-group">
-        <label for="clients-preshared-key" class="form-label">Preshared Key (optional)</label>
+        <label for="clients-preshared-key" class="form-label">Preshared Key</label>
         <input
           id="clients-preshared-key"
-          aria-describedby="clients-preshared-key-feedback"
+          aria-describedby="clients-preshared-key-hint clients-preshared-key-feedback"
           type="text"
           class="form-control"
           [formField]="clientForm.preshared_key"
           [placeholder]="presharedKeyPlaceholder()"
         />
+        @if (presharedKeyHint(); as hint) {
+          <div id="clients-preshared-key-hint" class="form-text">{{ hint }}</div>
+        }
         <form-extra-fields
           id="clients-preshared-key-feedback"
           [fieldRef]="clientForm.preshared_key"
