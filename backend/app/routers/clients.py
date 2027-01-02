@@ -57,6 +57,7 @@ async def create_client(
 ) -> ClientResponse:
     """Create a new WireGuard client peer and optionally send a config email."""
     client = await clients_service.create_client(db, data)
+    emailed = False
 
     if data.send_email:
         # The client is created either way: a missing mail setup is only logged.
@@ -67,6 +68,7 @@ async def create_client(
                 "Email sending requested for client %r but SMTP is not configured.", client.name
             )
         else:
+            emailed = True
             background_tasks.add_task(send_client_config_email, *email)
             logger.info("Scheduled config email for client %r to %r", client.name, client.email)
 
@@ -75,6 +77,7 @@ async def create_client(
         "client.created",
         actor=current_admin,
         target=f"client:{client.name}",
+        details="config emailed" if emailed else None,
         ip_address=client_ip(request),
     )
     return client  # type: ignore[return-value]
@@ -154,11 +157,20 @@ async def delete_client(
 @router.get("/{client_id}/config", response_model=ClientConfigResponse)
 async def get_client_config(
     client_id: int,
-    _: Annotated[User, Depends(get_current_admin)],
+    request: Request,
+    current_admin: Annotated[User, Depends(get_current_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ClientConfigResponse:
     """Return the .conf content and QR code for a client."""
     config, qr_code_base64 = await clients_service.get_client_config(db, client_id)
+    client = await clients_service.get_client(db, client_id)
+    await log_event(
+        db,
+        "client.config_exported",
+        actor=current_admin,
+        target=f"client:{client.name}",
+        ip_address=client_ip(request),
+    )
     return ClientConfigResponse(client_id=client_id, config=config, qr_code_base64=qr_code_base64)
 
 
@@ -167,11 +179,19 @@ async def send_client_email(
     client_id: int,
     body: SendClientEmailRequest,
     background_tasks: BackgroundTasks,
-    _: Annotated[User, Depends(get_current_admin)],
+    request: Request,
+    current_admin: Annotated[User, Depends(get_current_admin)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
     """Schedule a WireGuard config email to the client in the requested language."""
     client = await clients_service.get_client(db, client_id)
     email = await clients_service.prepare_config_email(db, client, body.language)
+    await log_event(
+        db,
+        "client.config_emailed",
+        actor=current_admin,
+        target=f"client:{client.name}",
+        ip_address=client_ip(request),
+    )
     background_tasks.add_task(send_client_config_email, *email)
     logger.info("Scheduled config email for client %r (language: %s)", client.name, email.language)

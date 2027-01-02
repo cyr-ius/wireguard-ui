@@ -6,6 +6,7 @@ import asyncio
 import ipaddress
 import json
 import logging
+import os
 import socket
 import subprocess
 import tempfile
@@ -303,7 +304,11 @@ async def write_server_config() -> None:
         raise WireGuardError("Server not configured")
 
     def _write_config_file(path: str, data: str) -> None:
-        with open(path, "w", encoding="utf-8") as config_file:
+        # The file holds the server key and the preshared keys: root only, also when
+        # an earlier release created it readable by everyone.
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as config_file:
+            os.fchmod(fd, 0o600)
             config_file.write(data)
 
     content = build_server_config(server, clients)

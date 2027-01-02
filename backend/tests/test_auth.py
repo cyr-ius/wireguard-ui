@@ -179,3 +179,18 @@ async def test_failures_from_many_addresses_lock_the_username() -> None:
                 await auth_service.authenticate_user(db, "mona", "Wrong-password-1", f"10.0.0.{n}")
         with pytest.raises(TooManyRequestsError):
             await auth_service.authenticate_user(db, "mona", PASSWORD, "192.0.2.99")
+
+
+async def test_guessing_the_current_password_locks_like_a_login(api: ClientFactory) -> None:
+    await create_user("heidi")
+    client = await api("heidi")
+    change = "/api/auth/change-password"
+    wrong = {"current_password": "Wrong-password-1", "new_password": "Another-strong-pw-2"}
+
+    guesses = [
+        (await client.post(change, json=wrong)).status_code for _ in range(LOCKOUT_MAX_FAILURES)
+    ]
+    locked = await client.post(change, json={**wrong, "current_password": PASSWORD})
+
+    assert guesses == [400] * LOCKOUT_MAX_FAILURES
+    assert locked.status_code == 429

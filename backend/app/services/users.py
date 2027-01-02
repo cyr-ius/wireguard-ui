@@ -2,16 +2,18 @@
 
 from collections.abc import Sequence
 
+from anyio import to_thread
 from sqlalchemy.orm import selectinload
-from sqlmodel import delete, func, select
+from sqlmodel import func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel.sql.expression import SelectOfScalar
 
 from ..exceptions import BadRequestError, NotFoundError, UnprocessableError
-from ..models import PersonalAccessToken, Role, User
+from ..models import Role, User
 from ..schemas import UserCreate, UserListQuery, UserUpdate
 from .listing import contains_text, sorted_by
 from .passwords import hash_password
+from .pat import delete_tokens
 
 
 async def load_roles(db: AsyncSession, role_ids: list[int]) -> list[Role]:
@@ -97,7 +99,7 @@ async def create_user(db: AsyncSession, data: UserCreate) -> User:
             raise UnprocessableError(message)
 
     payload = data.model_dump(exclude={"password", "role_ids"})
-    payload["hashed_password"] = hash_password(data.password)
+    payload["hashed_password"] = await to_thread.run_sync(hash_password, data.password)
     # The administrator chose this password: the user replaces it at first login.
     payload["must_change_password"] = True
     user = User.model_validate(payload)
@@ -148,8 +150,10 @@ async def update_user(db: AsyncSession, user_id: int, data: UserUpdate, actor: U
     new_password = payload.pop("password", None)
     if new_password:
         # The password policy is enforced by UserUpdate.
-        user.hashed_password = hash_password(new_password)
+        user.hashed_password = await to_thread.run_sync(hash_password, new_password)
+        # A reset ends every access given before: sessions and access tokens.
         user.revoke_sessions()
+        await delete_tokens(db, user_id)
         # Set by an administrator for someone else: to be replaced at next login.
         user.must_change_password = user.id != actor.id
 
@@ -173,7 +177,7 @@ async def delete_user(db: AsyncSession, user_id: int, actor: User) -> str:
     user = await get_user(db, user_id)
     await ensure_not_last_active_admin(db, user)
     username = user.username
-    await db.exec(delete(PersonalAccessToken).where(PersonalAccessToken.user_id == user.id))
+    await delete_tokens(db, user_id)
     await db.delete(user)
     await db.commit()
     return username

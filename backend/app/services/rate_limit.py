@@ -8,6 +8,7 @@ count the same requests without a race.
 from __future__ import annotations
 
 import time
+from ipaddress import IPv6Address, ip_address, ip_network
 
 from sqlalchemy import case, delete
 from sqlalchemy.dialects import postgresql, sqlite
@@ -18,6 +19,23 @@ from ..models import RateLimitCounter
 
 _TABLE = RateLimitCounter.__table__  # type: ignore[attr-defined]
 KEY_MAX_LENGTH = 128
+
+
+def client_key(ip: str) -> str:
+    """Return the value that identifies the client ``ip`` in a counter key.
+
+    An IPv6 client usually owns a whole /64 and can change address at will: the
+    network is counted, not the address. An IPv4-mapped address counts as IPv4.
+    """
+    try:
+        address = ip_address(ip)
+    except ValueError:
+        return ip
+    if not isinstance(address, IPv6Address):
+        return ip
+    if address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    return str(ip_network((int(address), 64), strict=False))
 
 
 async def hit(

@@ -39,6 +39,12 @@ Deux volumes à sauvegarder régulièrement :
 | `/var/lib/wireguard-ui` | Base SQLite (utilisateurs, clients, réglages, audit, PAT), clé secrète générée | Élevée — perte = perte de toutes les données applicatives |
 | `/etc/wireguard`        | `wg0.conf`, clés serveur/clients actives                                       | Élevée — perte = reconstruction manuelle des tunnels      |
 
+!!! warning "Les sauvegardes contiennent des secrets"
+
+    Les clés privées du serveur et des clients, les clés pré-partagées, le mot de passe SMTP et le secret client OIDC sont enregistrés **en clair** dans la base, et `wg0.conf` contient les mêmes clés. Chiffrez les sauvegardes et limitez l'accès aux deux volumes. Pour garder les deux derniers hors de la base, définissez-les avec `SMTP_PASSWORD` et `OIDC_CLIENT_SECRET`.
+
+    Les nouveaux fichiers ne sont lisibles que par root. Une base créée par une version précédente garde ses permissions : lancez une fois `chmod 600 /var/lib/wireguard-ui/wireguard_ui.db` dans le conteneur.
+
 ## Base de données en production
 
 SQLite convient pour un déploiement mono-instance. Pour un environnement plus exigeant (sauvegardes centralisées, réplication), configurez `DATABASE_URL` vers une instance PostgreSQL :

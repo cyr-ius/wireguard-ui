@@ -29,6 +29,7 @@ const EMPTY_CLIENT = {
   enabled: true,
   preshared_key: '',
   generate_preshared_key: true,
+  remove_preshared_key: false,
   send_email: false,
   email_language: 'en',
 };
@@ -59,11 +60,14 @@ export class ClientFormModalComponent implements OnInit {
 
   protected readonly clientModel = signal({ ...EMPTY_CLIENT });
   /** The generation is always off when editing a client. */
-  protected readonly presharedKeyPlaceholder = computed(() =>
-    this.clientModel().generate_preshared_key
+  protected readonly presharedKeyPlaceholder = computed(() => {
+    if (this.client()?.preshared_key_set && !this.clientModel().remove_preshared_key) {
+      return 'Saved — leave blank to keep it';
+    }
+    return this.clientModel().generate_preshared_key
       ? 'Leave empty to auto-generate'
-      : 'Leave empty to skip'
-  );
+      : 'Leave empty to skip';
+  });
   protected readonly clientForm = form(
     this.clientModel,
     f => {
@@ -91,8 +95,10 @@ export class ClientFormModalComponent implements OnInit {
       allowed_ips: client.allowed_ips,
       use_server_dns: client.use_server_dns,
       enabled: client.enabled,
-      preshared_key: client.preshared_key ?? '',
+      // Never returned by the API: blank keeps the saved key.
+      preshared_key: '',
       generate_preshared_key: false,
+      remove_preshared_key: false,
       send_email: false,
       email_language: this.defaultLanguage(),
     });
@@ -116,7 +122,7 @@ export class ClientFormModalComponent implements OnInit {
 
   private async save(): Promise<void> {
     this.formError.set(null);
-    const data = this.clientModel();
+    const { remove_preshared_key: removeKey, ...data } = this.clientModel();
     const client = this.client();
     try {
       if (client === null) {
@@ -127,9 +133,14 @@ export class ClientFormModalComponent implements OnInit {
           send_email: _sendEmail,
           email_language: _language,
           generate_preshared_key: _generate,
-          ...update
+          preshared_key: key,
+          ...fields
         } = data;
-        await firstValueFrom(this.clientsService.update(client.id, update satisfies ClientUpdate));
+        const update: ClientUpdate = fields;
+        if (key || removeKey) {
+          update.preshared_key = key;
+        }
+        await firstValueFrom(this.clientsService.update(client.id, update));
       }
       this.saved.emit();
     } catch (err: unknown) {

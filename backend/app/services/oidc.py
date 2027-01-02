@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import logging
 import secrets
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
 import jwt
+from anyio import to_thread
 from pydantic import SecretStr
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -222,7 +225,40 @@ async def fetch_discovery_document(issuer: str) -> dict[str, Any]:
     issuer = issuer.strip()
     if not issuer:
         raise BadRequestError("OIDC issuer is not configured.")
-    return await fetch_json(discovery_url(issuer))
+    return await _fetch_metadata(discovery_url(issuer))
+
+
+# Public documents of the provider (discovery, JWKS), by URL: (expiry, document),
+# None for a failure. The public routes read them for anonymous visitors, who must
+# not make this server call the provider, or wait for it, at each request.
+METADATA_TTL_SECONDS = 300
+METADATA_FAILURE_TTL_SECONDS = 10
+_metadata: dict[str, tuple[float, dict[str, Any] | None]] = {}
+_metadata_lock = asyncio.Lock()
+
+
+def clear_metadata() -> None:
+    """Forget the cached documents of the provider."""
+    _metadata.clear()
+
+
+async def _fetch_metadata(url: str) -> dict[str, Any]:
+    """Return the document at ``url``, from the cache while it is fresh.
+
+    One request at a time goes out; the others wait for it and share its result.
+    """
+    async with _metadata_lock:
+        expiry, document = _metadata.get(url, (0.0, None))
+        if expiry <= time.monotonic():
+            try:
+                document = await fetch_json(url)
+            except UpstreamError:
+                _metadata[url] = (time.monotonic() + METADATA_FAILURE_TTL_SECONDS, None)
+                raise
+            _metadata[url] = (time.monotonic() + METADATA_TTL_SECONDS, document)
+    if document is None:
+        raise UpstreamError("OIDC provider request failed. Check the server logs.")
+    return document
 
 
 def id_token_algorithms(discovery: dict[str, Any]) -> list[str]:
@@ -250,10 +286,16 @@ async def verify_id_token(
     jwks_uri = str(discovery.get("jwks_uri", "")).strip()
     if not jwks_uri:
         raise UpstreamError("OIDC discovery document does not include a JWKS URI.")
-    jwks = await fetch_json(jwks_uri)
+    jwks = await _fetch_metadata(jwks_uri)
 
     try:
-        signing_key = select_signing_key(jwt.PyJWKSet.from_dict(jwks), id_token)
+        try:
+            signing_key = select_signing_key(jwt.PyJWKSet.from_dict(jwks), id_token)
+        except KeyError:
+            # Unknown kid: the provider may have rotated its keys since they were cached.
+            _metadata.pop(jwks_uri, None)
+            jwks = await _fetch_metadata(jwks_uri)
+            signing_key = select_signing_key(jwt.PyJWKSet.from_dict(jwks), id_token)
         claims: dict[str, Any] = jwt.decode(
             id_token,
             signing_key.key,
@@ -340,6 +382,7 @@ async def update_oidc_settings(db: AsyncSession, payload: OidcSettingsUpdate) ->
     settings.sqlmodel_update(values)
     db.add(settings)
     await db.commit()
+    clear_metadata()
     return await get_effective_oidc_settings(db)
 
 
@@ -509,7 +552,7 @@ async def find_or_create_user(db: AsyncSession, claims: dict[str, Any], issuer: 
             "email": email,
             "first_name": get_name_claim(claims, "given_name"),
             "last_name": get_name_claim(claims, "family_name"),
-            "hashed_password": hash_password(uuid.uuid4().hex),
+            "hashed_password": await to_thread.run_sync(hash_password, uuid.uuid4().hex),
             "auth_source": AUTH_SOURCE_OIDC,
             "oidc_issuer": issuer,
             "oidc_subject": subject,

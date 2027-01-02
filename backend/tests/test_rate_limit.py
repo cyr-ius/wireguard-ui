@@ -85,3 +85,18 @@ async def test_login_is_throttled_through_the_database(
             await db.exec(select(RateLimitCounter).where(RateLimitCounter.key.startswith("auth:")))
         ).one()
     assert counter.count == 3
+
+
+@pytest.mark.parametrize(
+    ("ip", "key"),
+    [
+        ("192.0.2.1", "192.0.2.1"),
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64"),
+        ("::ffff:192.0.2.1", "192.0.2.1"),
+        ("fe80::1%eth0", "fe80::/64"),
+        ("unknown", "unknown"),
+    ],
+)
+def test_an_ipv6_client_is_counted_by_network(ip: str, key: str) -> None:
+    assert rate_limit.client_key(ip) == key

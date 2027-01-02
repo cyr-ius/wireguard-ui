@@ -25,7 +25,8 @@ async def wireguard_status(
     """Return current WireGuard state and peer statistics.
 
     Client names are listed under clients, an admin-only route: they are added
-    to the peers of the managed interface for administrators only.
+    to the peers of the managed interface for administrators only. The addresses of
+    the peers (public endpoint, allowed IPs) are personal data: administrators only.
     """
     status = await get_status()
     if user.has_role("admin"):
@@ -35,6 +36,10 @@ async def wireguard_status(
             if interface["managed"]:
                 for peer in interface["peers"]:
                     peer["name"] = names.get(peer["public_key"])
+    else:
+        for interface in status["interfaces"]:
+            for peer in interface["peers"]:
+                peer["endpoint"] = peer["allowed_ips"] = None
     return WireGuardStatus(**status)
 
 

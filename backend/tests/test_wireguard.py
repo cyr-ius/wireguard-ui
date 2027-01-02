@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from backend.app.database import AsyncSessionLocal
+from backend.app.models import WireGuardServer
 from backend.app.services import wireguard
 
 STRIPPED = "[Interface]\nPrivateKey = secret\n"
@@ -57,3 +59,20 @@ async def test_reload_failure_raises_and_removes_the_file(monkeypatch: pytest.Mo
     with pytest.raises(wireguard.WireGuardError):
         await wireguard.reload_peers("wg0")
     assert paths and not Path(paths[0]).exists()
+
+
+async def test_the_server_config_is_private_even_when_it_was_not(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    config_file = tmp_path / "wg0.conf"
+    config_file.write_text("old content, longer than nothing")
+    config_file.chmod(0o644)
+    monkeypatch.setattr(wireguard, "CONFIG_FILE", str(config_file))
+    async with AsyncSessionLocal() as db:
+        db.add(WireGuardServer(address="10.0.0.1/24", private_key="spriv", public_key="spub"))
+        await db.commit()
+
+    await wireguard.write_server_config()
+
+    assert stat.S_IMODE(config_file.stat().st_mode) == 0o600
+    assert "spriv" in config_file.read_text() and "old content" not in config_file.read_text()

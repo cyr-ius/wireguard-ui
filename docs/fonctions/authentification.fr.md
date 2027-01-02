@@ -65,12 +65,14 @@ En plus de la limite par IP, `authenticate_user()` (`services/auth.py`) compte l
 Une fois bloquée, toute connexion est refusée par `429 Too Many Requests` avec un en-tête `Retry-After` jusqu'à la fin de la fenêtre, même avec le bon mot de passe. Une connexion réussie remet à zéro le compteur de sa paire (nom, IP), pas celui du nom.
 
 - Les noms inconnus sont comptés et bloqués de la même façon : la réponse ne dit jamais si un compte existe.
+- Un client IPv6 est compté par réseau `/64`, ici et dans la limite par IP : il peut changer d'adresse à volonté à l'intérieur.
+- Un mot de passe actuel erroné sur `/change-password` est compté de la même façon.
 - Le blocage s'applique même avec `RATE_LIMIT_ENABLED=false`.
 - `wireguard-ui-cli reset-password <user>` lève le blocage du compte réinitialisé.
 
 ## En-têtes de sécurité
 
-`SecurityHeadersMiddleware` ajoute à chaque réponse : `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictive, `Strict-Transport-Security`, et une **Content-Security-Policy** stricte (`frame-ancestors 'none'`, pas de CDN externe — Swagger UI est auto-hébergé pour cette raison).
+`SecurityHeadersMiddleware` ajoute à chaque réponse : `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restrictive, `Strict-Transport-Security`, et une **Content-Security-Policy** stricte (`frame-ancestors 'none'`, pas de CDN externe — Swagger UI et les polices sont auto-hébergés pour cette raison).
 
 La CSP n'autorise aucun script ni style inline (`'unsafe-inline'`) :
 
@@ -81,7 +83,7 @@ La CSP n'autorise aucun script ni style inline (`'unsafe-inline'`) :
 
 Flux _authorization code_, implémenté dans `services/oidc.py` :
 
-1. Le frontend récupère la config publique (`GET /api/oidc/config`), qui inclut les endpoints `authorization`/`end_session` résolus via le **document de découverte** (`{issuer}/.well-known/openid-configuration`).
+1. Le frontend récupère la config publique (`GET /api/oidc/config`), qui inclut les endpoints `authorization`/`end_session` résolus via le **document de découverte** (`{issuer}/.well-known/openid-configuration`). Ce document et le JWKS sont gardés en cache 5 minutes (un échec, 10 secondes), pour que les visiteurs anonymes ne fassent pas appeler le fournisseur à chaque fois ; un `kid` inconnu recharge le JWKS.
 2. `POST /api/oidc/authorize` (`start_authorization()`) génère **côté serveur** le `state`, le `nonce` et le `code_verifier` PKCE, les conserve dans un cookie `HttpOnly` signé (`oidc_flow`, chemin `/api/oidc`, 10 minutes) et renvoie l'URL d'autorisation (`response_type=code`, `code_challenge` en `S256`). Le flux n'est pas configurable.
 3. L'utilisateur est redirigé vers l'IdP, revient sur `/auth/callback?code=...&state=...`.
 4. `POST /api/oidc/callback` (`code` + `state`) → `read_flow()` refuse (`400`) un cookie de flux absent, expiré ou falsifié, ou un `state` différent (login CSRF, injection de code), puis `exchange_code()` :
@@ -100,7 +102,8 @@ Flux _authorization code_, implémenté dans `services/oidc.py` :
 
 ## Personal Access Tokens (PAT)
 
-- Chaque utilisateur gère ses propres tokens (`/api/pat`, pas de restriction admin), désactivable globalement via `API_KEYS_ENABLED`. Avec `false`, tous les tokens sont refusés, y compris ceux déjà émis. Supprimer un utilisateur supprime ses tokens.
+- Chaque utilisateur gère ses propres tokens (`/api/pat`, pas de restriction admin), désactivable globalement via `API_KEYS_ENABLED`. Avec `false`, tous les tokens sont refusés, y compris ceux déjà émis. Supprimer un utilisateur, ou réinitialiser son mot de passe (administrateur ou CLI), supprime ses tokens.
+- Un token ne peut pas en créer un autre : il faut une session de connexion.
 - Format : `wgui_pat_<32 octets aléatoires en base64 URL-safe>`.
 - Seul le **hash SHA-256** est stocké (`token_hash`) — le token en clair n'est **jamais** récupérable après sa création (`PatCreateResponse`).
 - Durées disponibles : `7d`, `30d`, `90d`, `1y`, `unlimited`.
@@ -115,4 +118,4 @@ Pour ne jamais se retrouver sans administrateur actif, plusieurs vérifications 
 
 ## Journal d'audit
 
-Toute action sensible (connexion, échec de connexion, déconnexion, changement de mot de passe, CRUD clients/serveur/réglages/utilisateurs, gestion PAT) est journalisée via `services/audit.py`, avec IP source, acteur, cible et succès/échec. Rétention configurable (`AUDIT_RETENTION_DAYS`, `AUDIT_MAX_EVENTS`) — voir [Routers → `audit.py`](routers.md#auditpy-apiaudit-admin-lecture-seule).
+Toute action sensible (connexion, échec de connexion, déconnexion, changement de mot de passe, CRUD clients/serveur/réglages/utilisateurs, export ou envoi d'une configuration client, gestion PAT) est journalisée via `services/audit.py`, avec IP source, acteur, cible et succès/échec. Rétention configurable (`AUDIT_RETENTION_DAYS`, `AUDIT_MAX_EVENTS`) — voir [Routers → `audit.py`](routers.md#auditpy-apiaudit-admin-lecture-seule).

@@ -36,8 +36,9 @@ updates:
           - "sqlmodel"
           - "sqlalchemy"
           - "alembic"
-  # Pinned MkDocs packages of the documentation build.
-  - package-ecosystem: "pip"
+  # MkDocs packages of the documentation build: requirements.in, compiled with its
+  # transitive dependencies and hashes to requirements.txt (uv pip compile).
+  - package-ecosystem: "uv"
     target-branch: "dev"
     directory: "/docs"
     schedule:

@@ -25,7 +25,6 @@ The backend reads a `.env` file at the repository root via `pydantic-settings` (
 
 ```env
 ADMIN_USERNAME=admin
-SECRET_KEY=replace-with-a-long-random-secret
 LOG_LEVEL=INFO
 ```
 

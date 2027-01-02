@@ -10,7 +10,7 @@ from sqlmodel import select
 
 from backend.app.config import app_settings
 from backend.app.database import AsyncSessionLocal
-from backend.app.models import SmtpSettings, WireGuardServer
+from backend.app.models import AuditLog, SmtpSettings, WireGuardClient, WireGuardServer
 from backend.app.routers import clients as clients_router
 from backend.app.services import clients as clients_service
 
@@ -270,4 +270,38 @@ async def test_preshared_key_on_creation(
     response = await admin.post("/api/clients", json=CLIENT | extra)
 
     assert response.is_success, response.text
-    assert response.json()["preshared_key"] == expected
+    assert "preshared_key" not in response.json()
+    assert response.json()["preshared_key_set"] is bool(expected)
+    async with AsyncSessionLocal() as db:
+        assert (await db.exec(select(WireGuardClient.preshared_key))).one() == expected
+
+
+async def test_an_update_keeps_the_preshared_key_unless_it_is_emptied(
+    api: ClientFactory, wireguard: list[str]
+) -> None:
+    admin = await _admin(api)
+    client_id = (await admin.post("/api/clients", json=CLIENT)).json()["id"]
+
+    renamed = await admin.patch(f"/api/clients/{client_id}", json={"name": "phone"})
+    emptied = await admin.patch(f"/api/clients/{client_id}", json={"preshared_key": ""})
+
+    assert renamed.json()["preshared_key_set"] is True
+    assert emptied.json()["preshared_key_set"] is False
+
+
+async def test_every_config_leaving_the_server_is_audited(
+    api: ClientFactory, wireguard: list[str], sent_emails: list[tuple[Any, ...]]
+) -> None:
+    admin = await _admin(api)
+    await _configure(smtp=True)
+    client_id = (await admin.post("/api/clients", json={**CLIENT, "send_email": True})).json()["id"]
+    await admin.get(f"/api/clients/{client_id}/config")
+    await admin.post(f"/api/clients/{client_id}/send-email", json={"language": "en"})
+
+    async with AsyncSessionLocal() as db:
+        events = (await db.exec(select(AuditLog).where(AuditLog.target == "client:laptop"))).all()
+    assert [(e.action, e.details) for e in events] == [
+        ("client.created", "config emailed"),
+        ("client.config_exported", None),
+        ("client.config_emailed", None),
+    ]

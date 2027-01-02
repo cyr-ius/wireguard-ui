@@ -18,9 +18,15 @@ CONFIG_FILE = "/etc/wireguard/wg0.conf"
 GITHUB_REPOSITORY = "cyr-ius/wireguard-ui"
 
 SECRET_KEY_FILE_NAME = "secret_key"
-# Placeholder shipped as SECRET_KEY by earlier releases: treated as "no key set",
-# so a deployment that copied it never signs its tokens with a public value.
-LEGACY_PLACEHOLDER_SECRET_KEY = "CHANGE_ME_use_a_long_random_secret_in_production"
+# Sample values of SECRET_KEY shipped or documented by earlier releases: treated as
+# "no key set", so a deployment that copied one never signs with a public value.
+PLACEHOLDER_SECRET_KEYS = frozenset(
+    {
+        "CHANGE_ME_use_a_long_random_secret_in_production",
+        "your-secret-key",
+        "replace-with-a-long-random-secret",
+    }
+)
 # How long a worker waits for another worker to finish writing the key file.
 _KEY_FILE_WAIT_SECONDS = 2.0
 
@@ -218,8 +224,8 @@ def _resolve_secret_key(settings: AppSettings) -> SecretStr:
     stored, the application refuses to start.
     """
     provided = settings.secret_key.get_secret_value().strip() if settings.secret_key else ""
-    if provided == LEGACY_PLACEHOLDER_SECRET_KEY:
-        logger.warning("SECRET_KEY is the placeholder of earlier releases; it is ignored")
+    if provided in PLACEHOLDER_SECRET_KEYS:
+        logger.warning("SECRET_KEY is a published sample value; it is ignored")
         provided = ""
     if provided:
         return SecretStr(provided)

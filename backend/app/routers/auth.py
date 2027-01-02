@@ -149,6 +149,8 @@ async def change_password(
 
     Every other session of the user is revoked; this one gets a new session JWT.
     """
-    await auth_service.change_password(db, current_user, body.current_password, body.new_password)
+    await auth_service.change_password(
+        db, current_user, body.current_password, body.new_password, client_ip(request)
+    )
     set_auth_cookies(response, request, create_access_token(current_user))
     await log_event(db, "auth.password_changed", actor=current_user, ip_address=client_ip(request))

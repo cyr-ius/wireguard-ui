@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import pytest
+from sqlmodel import select
 
 from backend.app.config import app_settings
+from backend.app.database import AsyncSessionLocal
+from backend.app.models import PersonalAccessToken
 
 from .conftest import ClientFactory, create_user, set_password
 
@@ -50,3 +53,31 @@ async def test_disabling_tokens_refuses_those_already_issued(
     assert (await client.get("/api/auth/me", headers=bearer)).status_code == 200
     monkeypatch.setattr(app_settings, "api_keys_enabled", False)
     assert (await client.get("/api/auth/me", headers=bearer)).status_code == 401
+
+
+async def test_a_token_cannot_create_another_token(api: ClientFactory) -> None:
+    await create_user("owner")
+    created = await (await api("owner")).post("/api/pat", json={"name": "ci", "duration": "7d"})
+    bearer = {"Authorization": f"Bearer {created.json()['token']}"}
+
+    renewed = await (await api()).post(
+        "/api/pat", json={"name": "forever", "duration": "unlimited"}, headers=bearer
+    )
+
+    assert created.status_code == 201
+    assert renewed.status_code == 403
+
+
+async def test_a_password_reset_revokes_the_tokens(api: ClientFactory) -> None:
+    await set_password(app_settings.admin_username)
+    admin = await api(app_settings.admin_username)
+    owner = await create_user("owner")
+    created = await (await api("owner")).post("/api/pat", json={"name": "ci", "duration": "7d"})
+    bearer = {"Authorization": f"Bearer {created.json()['token']}"}
+
+    reset = await admin.patch(f"/api/users/{owner.id}", json={"password": "Another-strong-pw-2"})
+
+    assert reset.status_code == 200, reset.text
+    async with AsyncSessionLocal() as db:
+        assert (await db.exec(select(PersonalAccessToken))).all() == []
+    assert (await (await api()).get("/api/auth/me", headers=bearer)).status_code == 401

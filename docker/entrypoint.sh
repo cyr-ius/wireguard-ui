@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+# The database and wg0.conf hold private keys: new files are readable by root only.
+umask 077
+
 cd /app/backend
 alembic upgrade head
 

@@ -76,7 +76,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 scope, limit = "global", app_settings.rate_limit_max
             async with AsyncSessionLocal() as db:
                 retry_after = await rate_limit.hit(
-                    db, f"{scope}:{client_ip(request)}", limit, app_settings.rate_limit_window
+                    db,
+                    f"{scope}:{rate_limit.client_key(client_ip(request))}",
+                    limit,
+                    app_settings.rate_limit_window,
                 )
             if retry_after is not None:
                 return JSONResponse(
@@ -122,8 +125,6 @@ class CsrfMiddleware(BaseHTTPMiddleware):
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Add security headers to every HTTP response."""
 
-    FONT_GOOGLE = "https://fonts.gstatic.com"
-
     # One directive per list entry, auditable. Swagger UI assets are self-hosted
     # (see main.py), so no third-party CDN is allowed in script-src/style-src.
     # "{nonce}" is replaced by a fresh value on every response.
@@ -135,11 +136,15 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # No 'unsafe-inline': the <style> elements Angular adds (component styles,
         # inlined fonts) carry the nonce served in index.html (ngCspNonce).
         "style-src 'self' 'nonce-{nonce}'",
-        "img-src 'self' data: https:",  # logos, QR codes base64
-        f"font-src 'self' data: {FONT_GOOGLE}",  # Bootstrap Icons embedded font
+        "img-src 'self' data:",  # QR codes base64
+        "font-src 'self' data:",  # Bootstrap Icons embedded font
         "connect-src 'self'",  # API calls + Azure endpoints
         "worker-src 'self'",  # Angular Service Worker (PWA)
         "frame-ancestors 'none'",  # replaces X-Frame-Options
+        # Not covered by default-src (base-uri, form-action), or no use at all.
+        "base-uri 'self'",
+        "form-action 'self'",
+        "object-src 'none'",
     ]
     _CSP: str = "; ".join(_CSP_DIRECTIVES) + ";"
 

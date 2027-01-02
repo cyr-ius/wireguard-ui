@@ -34,7 +34,7 @@ Toutes les interactions avec les outils système WireGuard (`wg`, `wg-quick`) et
 - **`log_event(db, action, *, actor=None, target=None, details=None, request=None, success=True)`** : insère un événement (`AuditLog`) et **commite immédiatement**, indépendamment de la transaction de l'appelant — pour que l'événement soit enregistré même si l'action elle-même échoue ensuite. `actor` peut être un objet `User` (son `username` est extrait) ou une chaîne brute (utile pour journaliser un échec de connexion avec un nom d'utilisateur invalide).
 - **`_prune(db)`** : appelée après chaque insertion. Supprime les événements plus anciens que `AUDIT_RETENTION_DAYS`, puis, si le nombre total dépasse encore `AUDIT_MAX_EVENTS`, supprime les plus anciens en excès.
 
-Actions journalisées dans le code : `auth.login`, `auth.login_failed`, `auth.logout`, `auth.password_changed`, `client.created/updated/deleted`, `server.updated/reset/apply/service.<action>`, `global_settings.updated/reset`, `smtp_settings.updated`, `oidc_settings.updated/reset`, `user.created/updated/deleted`, `pat.created/revoked`.
+Actions journalisées dans le code : `auth.login`, `auth.login_failed`, `auth.logout`, `auth.password_changed`, `client.created/updated/deleted/config_exported/config_emailed`, `server.updated/reset/apply/service.<action>`, `global_settings.updated/reset`, `smtp_settings.updated`, `oidc_settings.updated/reset`, `user.created/updated/deleted`, `pat.created/revoked`.
 
 ## `pat.py`
 

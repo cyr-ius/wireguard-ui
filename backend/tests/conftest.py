@@ -45,6 +45,7 @@ from backend.app.auth import CSRF_COOKIE, CSRF_HEADER
 from backend.app.database import AsyncSessionLocal, engine
 from backend.app.main import app
 from backend.app.models import Role, User
+from backend.app.services.oidc import clear_metadata
 from backend.app.services.passwords import hash_password
 from backend.app.services.seed import seed_initial_data
 
@@ -68,6 +69,7 @@ async def database(anyio_backend: str) -> AsyncIterator[None]:
         await conn.run_sync(SQLModel.metadata.drop_all)
         await conn.run_sync(SQLModel.metadata.create_all)
     await seed_initial_data()
+    clear_metadata()
     yield
     await engine.dispose()
 

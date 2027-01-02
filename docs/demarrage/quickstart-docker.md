@@ -18,7 +18,6 @@ docker run -d \
   -p 8000:8000 \
   -p 51820:51820/udp \
   -e ADMIN_USERNAME=admin \
-  -e SECRET_KEY=your-secret-key \
   -v wg_config:/etc/wireguard \
   -v wireguard-ui_data:/var/lib/wireguard-ui \
   cyrius44/wireguard-ui:latest
@@ -44,7 +43,6 @@ services:
       - "51820:51820/udp"
     environment:
       - ADMIN_USERNAME=admin
-      - SECRET_KEY=your-secret-key
     volumes:
       - wg_config:/etc/wireguard
       - wireguard-ui_data:/var/lib/wireguard-ui
@@ -83,12 +81,12 @@ same applies to an account whose password an administrator set.
 
 `wireguard-ui-cli` (run with `docker exec -it wireguard-ui wireguard-ui-cli <command>`) exits with `0` on success and `1` on an error, written on stderr. Passwords are printed on stdout only, never logged; each change is written to the audit log with `cli` as the actor.
 
-| Command                                   | Effect                                                                                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `migrate`                                 | Upgrades the database schema to the latest revision (the container also does it at every start).                                       |
-| `create-admin <username> --email <email>` | Creates a local administrator and prints its random password, to change at the first login. Refused if the username or email is taken. |
-| `reset-password <username>`               | Gives a local account a new random password, to change at the first login, and lifts its login lockout.                                |
-| `revoke-tokens <username>`                | Revokes every Personal Access Token of the user, e.g. after a leak.                                                                    |
+| Command                                   | Effect                                                                                                                                             |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `migrate`                                 | Upgrades the database schema to the latest revision (the container also does it at every start).                                                   |
+| `create-admin <username> --email <email>` | Creates a local administrator and prints its random password, to change at the first login. Refused if the username or email is taken.             |
+| `reset-password <username>`               | Gives a local account a new random password, to change at the first login, and lifts its login lockout. Also revokes their Personal Access Tokens. |
+| `revoke-tokens <username>`                | Revokes every Personal Access Token of the user, e.g. after a leak.                                                                                |
 
 ## Step 4 — Check that the service is healthy
 

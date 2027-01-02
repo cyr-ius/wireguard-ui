@@ -62,7 +62,8 @@ export interface WireGuardServer {
   id: number;
   address: string;
   listen_port: number;
-  private_key: string;
+  /** A private key is saved; the API never returns it */
+  private_key_set: boolean;
   public_key: string;
   postup?: string;
   postdown?: string;
@@ -72,7 +73,8 @@ export interface WireGuardServer {
 export interface ServerCreate {
   address: string;
   listen_port: number;
-  private_key: string;
+  /** Blank keeps the saved key */
+  private_key?: string;
   public_key: string;
   postup?: string;
   postdown?: string;
@@ -90,7 +92,8 @@ export interface WireGuardClient {
   name: string;
   email: string;
   public_key: string;
-  preshared_key?: string;
+  /** A preshared key is saved; only the client configuration contains it */
+  preshared_key_set: boolean;
   allocated_ips: string;
   allowed_ips: string[];
   use_server_dns: boolean;
@@ -122,6 +125,7 @@ export interface ClientUpdate {
   allowed_ips?: string[];
   use_server_dns?: boolean;
   enabled?: boolean;
+  /** Omitted: keep the saved key. Empty: remove it. */
   preshared_key?: string;
 }
 

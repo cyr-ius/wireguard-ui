@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -45,6 +46,8 @@ export class ServerComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly showPrivateKey = signal(false);
   readonly status = signal(false);
+  /** Public key of the saved pair: its private key is kept when the field is blank. */
+  private readonly savedPublicKey = signal<string | null>(null);
 
   private readonly serverInit = {
     address: '192.168.1.0/24',
@@ -66,7 +69,10 @@ export class ServerComponent implements OnInit {
       max(p.listen_port, 65535, {
         message: 'Listen port must be at most 65535',
       });
-      required(p.private_key, { message: 'Private key is required' });
+      required(p.private_key, {
+        message: 'Private key is required',
+        when: () => !this.privateKeyKept(),
+      });
       required(p.public_key, { message: 'Public key is required' });
       readonly(p.public_key);
       // wg0.conf takes one line per directive: chain commands with ";".
@@ -79,6 +85,11 @@ export class ServerComponent implements OnInit {
         action: async () => this.submitToServer(),
       },
     }
+  );
+
+  /** A blank private key keeps the saved one, which the API never returns. */
+  readonly privateKeyKept = computed(
+    () => this.savedPublicKey() !== null && this.serverModel().public_key === this.savedPublicKey()
   );
 
   ngOnInit(): void {
@@ -103,10 +114,11 @@ export class ServerComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: server => {
+          this.savedPublicKey.set(server.private_key_set ? server.public_key : null);
           this.serverModel.set({
             address: server.address,
             listen_port: server.listen_port,
-            private_key: server.private_key,
+            private_key: '',
             public_key: server.public_key,
             postup: server.postup ?? '',
             postdown: server.postdown ?? '',
@@ -145,7 +157,8 @@ export class ServerComponent implements OnInit {
     this.error.set(null);
     this.successMessage.set(null);
 
-    this.serverForm().reset({ ...this.serverInit });
+    // The key pair is kept: new keys would cut off every client.
+    this.serverForm().reset({ ...this.serverInit, public_key: this.savedPublicKey() ?? '' });
 
     try {
       await firstValueFrom(this.serverService.upsert(this.serverForm().value()));
@@ -209,7 +222,9 @@ export class ServerComponent implements OnInit {
     this.successMessage.set(null);
 
     try {
-      await firstValueFrom(this.serverService.upsert(this.serverModel()));
+      const server = await firstValueFrom(this.serverService.upsert(this.serverModel()));
+      this.savedPublicKey.set(server.public_key);
+      this.serverForm.private_key().value.set('');
       this.successMessage.set('Server configuration saved successfully');
       setTimeout(() => this.successMessage.set(null), 4000);
     } catch (err: unknown) {
