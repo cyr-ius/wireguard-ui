@@ -5,7 +5,7 @@ description = "My Project"
 requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi[standard]==0.168.4",
+    "fastapi[standard]==0.170.6",
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.4",
     "sqlmodel==0.0.51",
