@@ -76,8 +76,13 @@ Never weaken these rules; a change that touches them must keep them true.
 - Failed logins are counted per (username, client IP) and per username: after 5
   failures in 15 minutes from one IP, or 50 from all IPs together, the username
   answers `429`, the same way whether the account exists or not.
-- Personal access tokens are deleted with their user, in the same transaction, and all
-  of them are refused while `API_KEYS_ENABLED=false`.
+- Personal access tokens are deleted with their user, in the same transaction, and when
+  the password of the user is reset; all of them are refused while
+  `API_KEYS_ENABLED=false`. A token cannot create another one.
+- An IPv6 client is counted by its /64 network in every rate limit and lockout. A wrong
+  current password on a password change counts as a failed login.
+- `wg0.conf` is always written with mode `0600`.
+- Exporting or emailing a client configuration leaves an audit event.
 - A request body is limited to 1 MiB, and every audit field is cut to its column size.
 - Every management route (clients, server, users, settings, SMTP, OIDC, audit)
   requires the `admin` role; the last active administrator cannot be deleted,

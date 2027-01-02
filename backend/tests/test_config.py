@@ -10,7 +10,7 @@ import pytest
 from pydantic import SecretStr
 
 from backend.app.config import (
-    LEGACY_PLACEHOLDER_SECRET_KEY,
+    PLACEHOLDER_SECRET_KEYS,
     AppSettings,
     _resolve_secret_key,
 )
@@ -37,7 +37,11 @@ def test_generated_key_is_private_and_reused(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("secret_key", "uses_file"),
-    [("explicit-key", False), (LEGACY_PLACEHOLDER_SECRET_KEY, True), ("", True)],
+    [
+        ("explicit-key", False),
+        ("", True),
+        *((key, True) for key in sorted(PLACEHOLDER_SECRET_KEYS)),
+    ],
 )
 def test_only_a_real_secret_key_skips_the_key_file(
     tmp_path: Path, secret_key: str, uses_file: bool
@@ -45,7 +49,7 @@ def test_only_a_real_secret_key_skips_the_key_file(
     key = _resolve_secret_key(_settings(tmp_path, secret_key))
 
     assert (tmp_path / "secret_key").exists() is uses_file
-    assert key.get_secret_value() != LEGACY_PLACEHOLDER_SECRET_KEY
+    assert key.get_secret_value() not in PLACEHOLDER_SECRET_KEYS
 
 
 def test_unwritable_key_file_blocks_the_start(tmp_path: Path) -> None:

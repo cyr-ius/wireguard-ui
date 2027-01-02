@@ -39,6 +39,12 @@ Two volumes to back up regularly:
 | `/var/lib/wireguard-ui` | SQLite database (users, clients, settings, audit, PAT), generated secret key | High — loss = loss of all application data     |
 | `/etc/wireguard`        | `wg0.conf`, active server/client keys                                        | High — loss = manual reconstruction of tunnels |
 
+!!! warning "Backups contain secrets"
+
+    The private keys of the server and of the clients, the preshared keys, the SMTP password and the OIDC client secret are stored **unencrypted** in the database, and `wg0.conf` holds the same keys. Encrypt the backups and restrict access to both volumes. To keep the last two out of the database, set them with `SMTP_PASSWORD` and `OIDC_CLIENT_SECRET`.
+
+    New files are created readable by root only. A database created by an earlier release keeps its permissions: run `chmod 600 /var/lib/wireguard-ui/wireguard_ui.db` once in the container.
+
 ## Database in production
 
 SQLite is suitable for a single-instance deployment. For a more demanding environment (centralized backups, replication), point `DATABASE_URL` to a PostgreSQL instance:

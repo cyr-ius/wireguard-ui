@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from ..auth import get_current_user
+from ..auth import get_current_user, require_session
 from ..config import app_settings
 from ..database import get_db
 from ..models import User
@@ -37,7 +37,12 @@ async def list_tokens(
     return await pat_service.list_tokens(db, current_user.id)
 
 
-@router.post("", response_model=PatCreateResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=PatCreateResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_session)],
+)
 async def create_token(
     data: PatCreate,
     request: Request,

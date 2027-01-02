@@ -4,15 +4,15 @@ Each router lives in `backend/app/routers/` and is mounted in [`main.py`](../arc
 
 ## `auth.py` — `/api/auth`
 
-| Method | Route              | Access        | Description                                                                                                                                                                                                                                                              |
-| ------ | ------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST` | `/token`           | Public        | OAuth2 _password_ flow (form) used by Swagger UI.                                                                                                                                                                                                                        |
-| `POST` | `/login`           | Public        | JSON login (`{username, password}`) — sets the `access_token` (JWT, HttpOnly) and `csrf_token` cookies.                                                                                                                                                                  |
-| `POST` | `/logout`          | Authenticated | Clears session cookies, logs the event if the user was identified.                                                                                                                                                                                                       |
-| `GET`  | `/me`              | Authenticated | Current user's profile.                                                                                                                                                                                                                                                  |
-| `GET`  | `/config`          | Authenticated | Feature flags exposed to the frontend (e.g. `api_keys_enabled`).                                                                                                                                                                                                         |
-| `POST` | `/change-password` | Authenticated | Changes the password (rejected for `oidc` accounts, and when the new one equals the current one). Clears `must_change_password`: while it is set (password chosen by the CLI or an administrator), every other route but `/me`, `/me/theme` and `/config` answers `403`. |
-| `PUT`  | `/me/theme`        | Authenticated | Remembers the color theme of the user (`auto`, `light` or `dark`), returned as `theme` in the profile at the next login, on every device.                                                                                                                                |
+| Method | Route              | Access        | Description                                                                                                                                                                                                                                                                                                                                           |
+| ------ | ------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/token`           | Public        | OAuth2 _password_ flow (form) used by Swagger UI.                                                                                                                                                                                                                                                                                                     |
+| `POST` | `/login`           | Public        | JSON login (`{username, password}`) — sets the `access_token` (JWT, HttpOnly) and `csrf_token` cookies.                                                                                                                                                                                                                                               |
+| `POST` | `/logout`          | Authenticated | Clears session cookies, logs the event if the user was identified.                                                                                                                                                                                                                                                                                    |
+| `GET`  | `/me`              | Authenticated | Current user's profile.                                                                                                                                                                                                                                                                                                                               |
+| `GET`  | `/config`          | Authenticated | Feature flags exposed to the frontend (e.g. `api_keys_enabled`).                                                                                                                                                                                                                                                                                      |
+| `POST` | `/change-password` | Authenticated | Changes the password (rejected for `oidc` accounts, and when the new one equals the current one). Clears `must_change_password`: while it is set (password chosen by the CLI or an administrator), every other route but `/me`, `/me/theme` and `/config` answers `403`. A wrong current password counts as a failed login (see the account lockout). |
+| `PUT`  | `/me/theme`        | Authenticated | Remembers the color theme of the user (`auto`, `light` or `dark`), returned as `theme` in the profile at the next login, on every device.                                                                                                                                                                                                             |
 
 Local logins are rejected with `403` if `local_login_allowed()` returns false (**OIDC-only** mode enabled). Every login attempt, successful or not, is logged via [`services/audit.py`](services.md#auditpy).
 
@@ -28,8 +28,8 @@ Local logins are rejected with `403` if `local_login_allowed()` returns false (*
 | `GET`    | `/{client_id}`            | Details of a peer.                                                                                                                                                                                                                                                                                       |
 | `PATCH`  | `/{client_id}`            | Partial update; reapplies the server config + hot reload.                                                                                                                                                                                                                                                |
 | `DELETE` | `/{client_id}`            | Deletes the peer and removes its entry from the active configuration.                                                                                                                                                                                                                                    |
-| `GET`    | `/{client_id}/config`     | Generates the client's `.conf` file and its QR code (base64).                                                                                                                                                                                                                                            |
-| `POST`   | `/{client_id}/send-email` | Schedules sending the configuration by email, in the requested language.                                                                                                                                                                                                                                 |
+| `GET`    | `/{client_id}/config`     | Generates the client's `.conf` file and its QR code (base64). Logged as `client.config_exported`.                                                                                                                                                                                                        |
+| `POST`   | `/{client_id}/send-email` | Schedules sending the configuration by email, in the requested language. Logged as `client.config_emailed`.                                                                                                                                                                                              |
 
 All mutations (`POST`/`PATCH`/`DELETE`) are logged (`client.created`, `client.updated`, `client.deleted`) and trigger a rewrite of the WireGuard configuration via [`services/wireguard.py`](services.md#wireguardpy).
 
@@ -101,21 +101,21 @@ Important safeguards:
 
 Management of **Personal Access Tokens**, per user (not admin-only: everyone manages their own tokens). Can be globally disabled via `API_KEYS_ENABLED`.
 
-| Method   | Route         | Description                                                          |
-| -------- | ------------- | -------------------------------------------------------------------- |
-| `GET`    | `/`           | Lists the current user's tokens (never the raw value).               |
-| `POST`   | `/`           | Issues a new token — the raw value is returned **only at creation**. |
-| `DELETE` | `/{token_id}` | Revokes a token.                                                     |
+| Method   | Route         | Description                                                                                                                            |
+| -------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`           | Lists the current user's tokens (never the raw value).                                                                                 |
+| `POST`   | `/`           | Issues a new token — the raw value is returned **only at creation**. Needs a login session: a token cannot create another one (`403`). |
+| `DELETE` | `/{token_id}` | Revokes a token.                                                                                                                       |
 
 ## `status.py` — `/api/status` (any logged-in user)
 
 The only router accessible to non-admin users besides `profile`/`about`.
 
-| Method | Route             | Description                                                                                                                                                |
-| ------ | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/`               | Runtime status of every WireGuard interface (peers, byte counters, last handshake) via `wg show all dump`. Client names are added for administrators only. |
-| `GET`  | `/version`        | Application version (`APP_VERSION`).                                                                                                                       |
-| `GET`  | `/latest-release` | Proxy to the GitHub API (`releases/latest`) to work around browser-side CORS restrictions.                                                                 |
+| Method | Route             | Description                                                                                                                                                                                                                         |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/`               | Runtime status of every WireGuard interface (peers, byte counters, last handshake) via `wg show all dump`. The names of the clients and the addresses of the peers (`endpoint`, `allowed_ips`) are returned to administrators only. |
+| `GET`  | `/version`        | Application version (`APP_VERSION`).                                                                                                                                                                                                |
+| `GET`  | `/latest-release` | Proxy to the GitHub API (`releases/latest`) to work around browser-side CORS restrictions.                                                                                                                                          |
 
 ## Overview
 

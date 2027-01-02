@@ -131,6 +131,18 @@ async def get_token(
     return token
 
 
+async def require_session(token: Annotated[str, Depends(get_token)]) -> None:
+    """Refuse (403) a request authenticated by a Personal Access Token.
+
+    For the creation of tokens: a stolen token must not renew itself.
+    """
+    if token.startswith(TOKEN_PREFIX):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="A Personal Access Token cannot create another one: sign in instead.",
+        )
+
+
 # Routes a user whose password must be changed may still call.
 PASSWORD_CHANGE_ALLOWED_PATHS = frozenset(
     {"/api/auth/me", "/api/auth/me/theme", "/api/auth/config", "/api/auth/change-password"}

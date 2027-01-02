@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import selectinload
-from sqlmodel import select
+from sqlmodel import delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from ..config import app_settings
@@ -109,6 +109,11 @@ async def create_token(
     await db.commit()
     await db.refresh(pat)
     return raw_token, pat
+
+
+async def delete_tokens(db: AsyncSession, user_id: int) -> None:
+    """Delete every token of ``user_id``, in the transaction of the caller (no commit)."""
+    await db.exec(delete(PersonalAccessToken).where(PersonalAccessToken.user_id == user_id))
 
 
 async def revoke_token(db: AsyncSession, user_id: int, token_id: int) -> str:

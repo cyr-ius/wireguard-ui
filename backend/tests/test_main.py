@@ -34,6 +34,9 @@ async def test_the_csp_refuses_inline_scripts_and_styles(api: ClientFactory) -> 
     assert "'unsafe-inline'" not in first
     assert _directive(first, "script-src") == "script-src 'self'"
     assert re.fullmatch(r"style-src 'self' 'nonce-[\w-]{24}'", _directive(first, "style-src"))
+    for directive in ("base-uri 'self'", "form-action 'self'", "object-src 'none'"):
+        assert _directive(first, directive.split()[0]) == directive
+    assert "https:" not in first  # fonts and images are self-hosted
     # A fresh nonce on every response.
     assert _directive(first, "style-src") != _directive(second, "style-src")
 

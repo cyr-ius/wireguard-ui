@@ -4,6 +4,7 @@ import hashlib
 import secrets
 from functools import cache
 
+from anyio import to_thread
 from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -42,7 +43,7 @@ def lockout_ip_prefix(username: str) -> str:
 
 def lockout_ip_key(username: str, ip: str) -> str:
     """Return the failure counter key of a username tried from the client ``ip``."""
-    return f"{lockout_ip_prefix(username)}{ip}"
+    return f"{lockout_ip_prefix(username)}{rate_limit.client_key(ip)}"
 
 
 async def clear_lockout(db: AsyncSession, username: str) -> None:
@@ -57,6 +58,33 @@ async def local_login_allowed(db: AsyncSession) -> bool:
     return not (settings.enabled and settings.oidc_only)
 
 
+def _failure_counters(username: str, ip: str) -> tuple[tuple[str, int], tuple[str, int]]:
+    """Return the (key, limit) failure counters of ``username`` tried from ``ip``."""
+    return (
+        (lockout_ip_key(username, ip), LOCKOUT_MAX_FAILURES),
+        (lockout_key(username), LOCKOUT_USERNAME_MAX_FAILURES),
+    )
+
+
+async def _refuse_when_locked(db: AsyncSession, username: str, ip: str) -> None:
+    """Raise 429 when ``username`` has too many failures, from ``ip`` or in total."""
+    for key, limit in _failure_counters(username, ip):
+        retry_after = await rate_limit.blocked_for(db, key, limit, LOCKOUT_WINDOW_SECONDS)
+        if retry_after is not None:
+            raise TooManyRequestsError(LOCKOUT_MESSAGE, headers={"Retry-After": str(retry_after)})
+
+
+async def _count_failure(db: AsyncSession, username: str, ip: str) -> None:
+    """Count one wrong password of ``username`` tried from ``ip``."""
+    for key, limit in _failure_counters(username, ip):
+        await rate_limit.hit(db, key, limit, LOCKOUT_WINDOW_SECONDS)
+
+
+async def _matches(password: str, hashed: str) -> bool:
+    """Check a password in a thread: bcrypt would block every other request."""
+    return await to_thread.run_sync(verify_password, password, hashed)
+
+
 async def authenticate_user(db: AsyncSession, username: str, password: str, ip: str) -> User:
     """Verify credentials and return the User, raising 401/403/429 on failure.
 
@@ -64,23 +92,15 @@ async def authenticate_user(db: AsyncSession, username: str, password: str, ip: 
     ``ip``, or LOCKOUT_USERNAME_MAX_FAILURES from every IP together, every
     attempt is refused with 429 until the window ends, even with the right password.
     """
-    counters = (
-        (lockout_ip_key(username, ip), LOCKOUT_MAX_FAILURES),
-        (lockout_key(username), LOCKOUT_USERNAME_MAX_FAILURES),
-    )
-    for key, limit in counters:
-        retry_after = await rate_limit.blocked_for(db, key, limit, LOCKOUT_WINDOW_SECONDS)
-        if retry_after is not None:
-            raise TooManyRequestsError(LOCKOUT_MESSAGE, headers={"Retry-After": str(retry_after)})
+    await _refuse_when_locked(db, username, ip)
     try:
         user = await _check_credentials(db, username, password)
     except UnauthorizedError:
-        for key, limit in counters:
-            await rate_limit.hit(db, key, limit, LOCKOUT_WINDOW_SECONDS)
+        await _count_failure(db, username, ip)
         raise
     # Only the pair is forgotten: the owner's success does not clear the
     # failures other addresses made against the account.
-    await rate_limit.reset(db, counters[0][0])
+    await rate_limit.reset(db, lockout_ip_key(username, ip))
     if user.active is False:
         raise ForbiddenError("Account is disabled")
     return user
@@ -97,12 +117,12 @@ async def _check_credentials(db: AsyncSession, username: str, password: str) -> 
     # same error, after the same bcrypt work as a wrong password: neither the
     # answer nor its timing tells whether a local account exists.
     if user is None or user.auth_source == AUTH_SOURCE_OIDC:
-        verify_password(password, _dummy_hash())
+        await _matches(password, await to_thread.run_sync(_dummy_hash))
         raise UnauthorizedError(
             "Incorrect username or password", headers={"WWW-Authenticate": "Bearer"}
         )
 
-    if not verify_password(password, str(user.hashed_password)):
+    if not await _matches(password, str(user.hashed_password)):
         raise UnauthorizedError(
             "Incorrect username or password", headers={"WWW-Authenticate": "Bearer"}
         )
@@ -129,19 +149,24 @@ async def revoke_sessions(db: AsyncSession, user: User) -> None:
     await db.commit()
 
 
-async def change_password(db: AsyncSession, user: User, current: str, new: str) -> None:
+async def change_password(db: AsyncSession, user: User, current: str, new: str, ip: str) -> None:
     """Replace the password of a local account and clear a forced change.
 
     The current password must be right, and the new one must differ from it:
     otherwise a forced change could be skipped by typing the same password.
+    A wrong current password counts as a failed login from ``ip``: a stolen session
+    does not allow guessing it.
     """
     if user.auth_source != "local":
         raise BadRequestError("Password change is not available for externally managed accounts")
-    if not verify_password(current, str(user.hashed_password)):
+    await _refuse_when_locked(db, user.username, ip)
+    if not await _matches(current, str(user.hashed_password)):
+        await _count_failure(db, user.username, ip)
         raise BadRequestError("Current password is incorrect")
-    if verify_password(new, str(user.hashed_password)):
+    if await _matches(new, str(user.hashed_password)):
         raise BadRequestError("The new password must differ from the current one")
-    user.sqlmodel_update({"hashed_password": hash_password(new), "must_change_password": False})
+    hashed = await to_thread.run_sync(hash_password, new)
+    user.sqlmodel_update({"hashed_password": hashed, "must_change_password": False})
     # Sessions opened with the old password (maybe by someone else) end here.
     user.revoke_sessions()
     db.add(user)

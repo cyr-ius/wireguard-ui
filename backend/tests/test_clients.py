@@ -10,7 +10,7 @@ from sqlmodel import select
 
 from backend.app.config import app_settings
 from backend.app.database import AsyncSessionLocal
-from backend.app.models import SmtpSettings, WireGuardServer
+from backend.app.models import AuditLog, SmtpSettings, WireGuardServer
 from backend.app.routers import clients as clients_router
 from backend.app.services import clients as clients_service
 
@@ -271,3 +271,21 @@ async def test_preshared_key_on_creation(
 
     assert response.is_success, response.text
     assert response.json()["preshared_key"] == expected
+
+
+async def test_every_config_leaving_the_server_is_audited(
+    api: ClientFactory, wireguard: list[str], sent_emails: list[tuple[Any, ...]]
+) -> None:
+    admin = await _admin(api)
+    await _configure(smtp=True)
+    client_id = (await admin.post("/api/clients", json={**CLIENT, "send_email": True})).json()["id"]
+    await admin.get(f"/api/clients/{client_id}/config")
+    await admin.post(f"/api/clients/{client_id}/send-email", json={"language": "en"})
+
+    async with AsyncSessionLocal() as db:
+        events = (await db.exec(select(AuditLog).where(AuditLog.target == "client:laptop"))).all()
+    assert [(e.action, e.details) for e in events] == [
+        ("client.created", "config emailed"),
+        ("client.config_exported", None),
+        ("client.config_emailed", None),
+    ]

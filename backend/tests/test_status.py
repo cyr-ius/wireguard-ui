@@ -96,7 +96,7 @@ async def _add_client(name: str, public_key: str) -> None:
 
 
 @pytest.mark.parametrize(("role", "expected"), [("admin", "alice"), ("user", None)])
-async def test_client_names_are_shown_to_admins_only(
+async def test_client_names_and_addresses_are_shown_to_admins_only(
     monkeypatch: pytest.MonkeyPatch, api: ClientFactory, role: str, expected: str | None
 ) -> None:
     monkeypatch.setattr(wireguard, "_run", fake_run(DUMP))
@@ -111,4 +111,8 @@ async def test_client_names_are_shown_to_admins_only(
     wg0, wg1 = response.json()["interfaces"]
     assert [p["name"] for p in wg0["peers"]] == [expected, None]
     assert wg1["peers"][0]["name"] is None
+    addresses = {
+        p[field] for p in wg0["peers"] + wg1["peers"] for field in ("endpoint", "allowed_ips")
+    }
+    assert ("198.51.100.2:40000" in addresses) if role == "admin" else (addresses == {None})
     assert "PRIV" not in response.text and "PSK" not in response.text

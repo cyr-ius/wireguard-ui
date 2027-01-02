@@ -18,7 +18,7 @@ from pathlib import Path
 
 from alembic.config import Config
 from email_validator import EmailNotValidError, validate_email
-from sqlmodel import delete, or_, select
+from sqlmodel import or_, select
 
 from alembic import command
 
@@ -27,6 +27,7 @@ from .models import PersonalAccessToken, Role, User
 from .services.audit import log_event
 from .services.auth import clear_lockout
 from .services.passwords import generate_password, hash_password
+from .services.pat import delete_tokens
 
 EXIT_OK = 0
 EXIT_ERROR = 1
@@ -93,7 +94,7 @@ async def revoke_tokens(username: str) -> int:
         tokens = (
             await db.exec(select(PersonalAccessToken).where(PersonalAccessToken.user_id == user.id))
         ).all()
-        await db.exec(delete(PersonalAccessToken).where(PersonalAccessToken.user_id == user.id))
+        await delete_tokens(db, user.id)
         await db.commit()
         for token in tokens:
             await log_event(db, "pat.revoked", actor="cli", target=f"pat:{token.name}")
@@ -105,6 +106,7 @@ async def revoke_tokens(username: str) -> int:
 async def reset_password(username: str) -> int:
     """Give a local account a new random password and print it on stdout.
 
+    Its sessions and Personal Access Tokens are revoked.
     The password goes to stdout only, never to a log. Accounts managed by an
     identity provider (OIDC) are refused: they have no local password.
     """
@@ -123,6 +125,7 @@ async def reset_password(username: str) -> int:
         password = generate_password()
         user.hashed_password = hash_password(password)
         user.revoke_sessions()
+        await delete_tokens(db, user.id)
         # Printed on a terminal: the user must replace it at their next login.
         user.must_change_password = True
         db.add(user)

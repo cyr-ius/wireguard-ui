@@ -630,8 +630,8 @@ class PeerStatus(SQLModel):
 
     public_key: str
     name: str | None = None  # client name, for administrators only
-    endpoint: str | None = None
-    allowed_ips: str | None = None
+    endpoint: str | None = None  # for administrators only
+    allowed_ips: str | None = None  # for administrators only
     latest_handshake: int | None = None  # Unix time; None if never
     transfer_rx: int = 0  # bytes received since the interface came up
     transfer_tx: int = 0  # bytes sent since the interface came up

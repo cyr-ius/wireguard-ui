@@ -65,12 +65,14 @@ On top of the per-IP limit, `authenticate_user()` (`services/auth.py`) counts th
 Once locked, every login is refused with `429 Too Many Requests` and a `Retry-After` header until the window ends, even with the right password. A successful login resets the counter of its (username, IP) pair, not the username one.
 
 - Unknown usernames are counted and locked the same way: the answer never tells whether an account exists.
+- An IPv6 client is counted by its `/64` network, here and in the per-IP limit: it can change address at will inside it.
+- A wrong current password on `/change-password` is counted the same way.
 - The lock applies even when `RATE_LIMIT_ENABLED=false`.
 - `wireguard-ui-cli reset-password <user>` lifts the lock of the account it resets.
 
 ## Security headers
 
-`SecurityHeadersMiddleware` adds to every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `Strict-Transport-Security`, and a strict **Content-Security-Policy** (`frame-ancestors 'none'`, no external CDN — Swagger UI is self-hosted for this reason).
+`SecurityHeadersMiddleware` adds to every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a restrictive `Permissions-Policy`, `Strict-Transport-Security`, and a strict **Content-Security-Policy** (`frame-ancestors 'none'`, no external CDN — Swagger UI and the fonts are self-hosted for this reason).
 
 The CSP allows no inline script nor style (`'unsafe-inline'`):
 
@@ -81,7 +83,7 @@ The CSP allows no inline script nor style (`'unsafe-inline'`):
 
 _Authorization code_ flow, implemented in `services/oidc.py`:
 
-1. The frontend fetches the public config (`GET /api/oidc/config`), which includes the `authorization`/`end_session` endpoints resolved via the **discovery document** (`{issuer}/.well-known/openid-configuration`).
+1. The frontend fetches the public config (`GET /api/oidc/config`), which includes the `authorization`/`end_session` endpoints resolved via the **discovery document** (`{issuer}/.well-known/openid-configuration`). This document and the JWKS are cached for 5 minutes (a failure for 10 seconds), so anonymous visitors do not make the server call the provider each time; an unknown `kid` reloads the JWKS.
 2. `POST /api/oidc/authorize` (`start_authorization()`) generates the `state`, the `nonce` and the PKCE `code_verifier` **server-side**, stores them in a signed `HttpOnly` cookie (`oidc_flow`, path `/api/oidc`, 10 minutes) and returns the authorization URL (`response_type=code`, `code_challenge` with `S256`). The flow is not configurable.
 3. The user is redirected to the IdP, and returns to `/auth/callback?code=...&state=...`.
 4. `POST /api/oidc/callback` (`code` + `state`) → `read_flow()` refuses (`400`) a missing, expired or forged flow cookie or a different `state` (login CSRF, code injection), then `exchange_code()`:
@@ -100,7 +102,8 @@ _Authorization code_ flow, implemented in `services/oidc.py`:
 
 ## Personal Access Tokens (PAT)
 
-- Each user manages their own tokens (`/api/pat`, no admin restriction), can be globally disabled via `API_KEYS_ENABLED`. With `false`, every token is refused, already issued ones included. Deleting a user deletes their tokens.
+- Each user manages their own tokens (`/api/pat`, no admin restriction), can be globally disabled via `API_KEYS_ENABLED`. With `false`, every token is refused, already issued ones included. Deleting a user, or resetting their password (administrator or CLI), deletes their tokens.
+- A token cannot create another token: this needs a login session.
 - Format: `wgui_pat_<32 random bytes, URL-safe base64>`.
 - Only the **SHA-256 hash** is stored (`token_hash`) — the raw token is **never** retrievable after creation (`PatCreateResponse`).
 - Available durations: `7d`, `30d`, `90d`, `1y`, `unlimited`.
@@ -115,4 +118,4 @@ To never end up without an active administrator, several checks apply (`services
 
 ## Audit log
 
-Every sensitive action (login, failed login, logout, password change, client/server/settings/user CRUD, PAT management) is logged via `services/audit.py`, with source IP, actor, target, and success/failure. Configurable retention (`AUDIT_RETENTION_DAYS`, `AUDIT_MAX_EVENTS`) — see [Routers → `audit.py`](routers.md#auditpy-apiaudit-admin-read-only).
+Every sensitive action (login, failed login, logout, password change, client/server/settings/user CRUD, export or email of a client configuration, PAT management) is logged via `services/audit.py`, with source IP, actor, target, and success/failure. Configurable retention (`AUDIT_RETENTION_DAYS`, `AUDIT_MAX_EVENTS`) — see [Routers → `audit.py`](routers.md#auditpy-apiaudit-admin-read-only).
