@@ -11,9 +11,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from sqlmodel import select
 
 from backend.app.config import app_settings
 from backend.app.database import AsyncSessionLocal
+from backend.app.models import AuditLog
+from backend.app.security import MAX_BODY_BYTES
 from backend.app.services import audit
 from backend.app.services.audit import log_event
 
@@ -45,6 +48,32 @@ async def test_events_are_sorted_searched_and_filtered(api: ClientFactory) -> No
     assert await actions(success="false") == ["auth.login_failed"]
     assert await actions(action="client.deleted") == ["client.deleted"]
     assert (await admin.get("/api/audit", params={"sort": "details"})).status_code == 422
+
+
+async def test_an_anonymous_login_cannot_fill_the_audit_log(api: ClientFactory) -> None:
+    client = await api()
+
+    async def chunks():
+        # No Content-Length: the size is only known by counting what arrives.
+        for _ in range(3):
+            yield b"u" * (MAX_BODY_BYTES // 2)
+
+    long_json = await client.post("/api/auth/login", json={"username": "u" * 256, "password": "x"})
+    long_form = await client.post("/api/auth/token", data={"username": "u" * 5000, "password": "x"})
+    too_large = [
+        await client.post("/api/auth/login", content=chunks()),
+        await client.post(
+            "/api/auth/token",
+            content=chunks(),
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        ),
+    ]
+
+    assert (long_json.status_code, long_form.status_code) == (422, 401)
+    assert [r.status_code for r in too_large] == [413, 413]
+    async with AsyncSessionLocal() as db:
+        actors = (await db.exec(select(AuditLog.actor_username))).all()
+    assert actors == ["u" * 255]
 
 
 @pytest.fixture

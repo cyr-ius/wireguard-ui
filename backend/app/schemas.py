@@ -97,8 +97,8 @@ def _validate_host(value: str, label: str) -> str:
 class LoginRequest(SQLModel):
     """Credentials of a local login."""
 
-    username: str = Field(..., min_length=1)
-    password: str = Field(..., min_length=1)
+    username: str = Field(..., min_length=1, max_length=255)
+    password: str = Field(..., min_length=1, max_length=PASSWORD_MAX_LENGTH)
 
 
 class PasswordChangeRequest(SQLModel):

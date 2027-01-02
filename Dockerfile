@@ -1,6 +1,6 @@
 # ─── Stage 1: Build Angular Frontend ──────────────────────────────────────
 # Same major version as the CI (web-ci.yml): its npm wrote package-lock.json.
-FROM node:26-alpine AS frontend-builder
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS frontend-builder
 
 WORKDIR /build/frontend
 
@@ -13,7 +13,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ─── Stage 2: Final container ─────────────────────────────────────────────
-FROM python:3.14-alpine
+FROM python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
 
 # No USER: the process runs as root on purpose. wg-quick, ip and iptables need
 # CAP_NET_ADMIN, granted to the container with cap_add (never --privileged).
