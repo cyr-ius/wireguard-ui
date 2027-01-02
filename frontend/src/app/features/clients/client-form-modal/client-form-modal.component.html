@@ -100,7 +100,7 @@
           type="text"
           class="form-control"
           [formField]="clientForm.preshared_key"
-          [placeholder]="isCreate() ? 'Leave empty to auto-generate' : 'Leave empty to skip'"
+          [placeholder]="presharedKeyPlaceholder()"
         />
         <form-extra-fields
           id="clients-preshared-key-feedback"

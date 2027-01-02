@@ -58,6 +58,12 @@ export class ClientFormModalComponent implements OnInit {
   protected readonly suggestedIp = signal<string | null>(null);
 
   protected readonly clientModel = signal({ ...EMPTY_CLIENT });
+  /** The generation is always off when editing a client. */
+  protected readonly presharedKeyPlaceholder = computed(() =>
+    this.clientModel().generate_preshared_key
+      ? 'Leave empty to auto-generate'
+      : 'Leave empty to skip'
+  );
   protected readonly clientForm = form(
     this.clientModel,
     f => {
