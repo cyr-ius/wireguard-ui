@@ -618,6 +618,9 @@ def read_flow(flow_token: str | None, state: str) -> dict[str, str]:
 async def exchange_code(db: AsyncSession, code: str, flow: dict[str, str]) -> User:
     """Full OIDC authorization code flow: return the authenticated User.
 
+    The id_token is always required and verified (signature, issuer, audience,
+    nonce). The userinfo endpoint, when there is one, only completes the profile
+    of that same subject.
     ``flow`` is the verified output of :func:`read_flow` (nonce, code_verifier).
     """
     settings = await get_effective_oidc_settings(db)
@@ -636,19 +639,21 @@ async def exchange_code(db: AsyncSession, code: str, flow: dict[str, str]) -> Us
         token_endpoint, method="POST", data=token_data, headers=token_headers
     )
 
-    claims: dict[str, Any] = {}
+    id_token = token_response.get("id_token")
+    if not isinstance(id_token, str) or not id_token:
+        raise UpstreamError("OIDC provider did not return an id_token.")
+    claims = await verify_id_token(discovery, settings, id_token, flow["nonce"])
+
     userinfo_endpoint = str(discovery.get("userinfo_endpoint", "")).strip()
     access_token = str(token_response.get("access_token", "")).strip()
     if userinfo_endpoint and access_token:
-        claims = await fetch_json(
+        userinfo = await fetch_json(
             userinfo_endpoint, headers={"Authorization": f"Bearer {access_token}"}
         )
-    elif isinstance(token_response.get("id_token"), str):
-        claims = await verify_id_token(
-            discovery, settings, token_response["id_token"], flow["nonce"]
-        )
-
-    if not claims:
-        raise UpstreamError("OIDC provider did not return usable identity claims.")
+        # OpenID Connect Core 5.3.2: userinfo of another subject must not be used.
+        if userinfo.get("sub") != claims["sub"]:
+            logger.warning("OIDC userinfo subject differs from the id_token subject")
+            raise UnauthorizedError("OIDC identity verification failed.")
+        claims = userinfo
 
     return await find_or_create_user(db, claims, expected_issuer(discovery, settings))

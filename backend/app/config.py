@@ -81,7 +81,7 @@ class AppSettings(BaseSettings):
     # the CAs of the system. The certificate and its host name are always checked.
     audit_syslog_ca_file: Path | None = None
 
-    # Personal Access Tokens: lets admins hide/disable PAT issuance fleet-wide.
+    # Personal Access Tokens: false refuses every token, already issued ones included.
     api_keys_enabled: bool = True
 
     # OIDC and SMTP: a variable that is set wins over the value saved in the UI,

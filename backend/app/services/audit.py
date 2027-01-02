@@ -38,15 +38,16 @@ async def log_event(
 
     Committed independently of the caller's own transaction so an audit trail
     is recorded even if the caller commits later or the action itself fails.
+    The actor may be any text typed in the login form: every field is bounded.
     """
     actor_username = actor.username if isinstance(actor, User) else actor
 
     entry = AuditLog(
         action=action,
-        actor_username=actor_username,
-        target=target,
+        actor_username=_bounded(actor_username, 255),
+        target=_bounded(target, 255),
         details=details,
-        ip_address=ip_address,
+        ip_address=_bounded(ip_address, 64),
         success=success,
     )
     db.add(entry)
@@ -54,6 +55,11 @@ async def log_event(
     _send_to_syslog(entry)
 
     await _prune(db)
+
+
+def _bounded(value: str | None, max_length: int) -> str | None:
+    """Cut ``value`` to the size of its column, which SQLite does not enforce."""
+    return None if value is None else value[:max_length]
 
 
 SYSLOG_TLS_PORT = 6514

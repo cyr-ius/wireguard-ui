@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from ..config import app_settings
 from ..exceptions import NotFoundError
 from ..models import PersonalAccessToken, User, utc_now
 
@@ -44,8 +45,11 @@ def generate_raw_token() -> tuple[str, str]:
 
 
 async def resolve_user_from_pat(db: AsyncSession, raw_token: str) -> User | None:
-    """Return the active User owning a valid, non-expired, non-revoked PAT."""
-    if not raw_token.startswith(TOKEN_PREFIX):
+    """Return the active User owning a valid, non-expired, non-revoked PAT.
+
+    No token is accepted while API_KEYS_ENABLED is false, already issued ones included.
+    """
+    if not app_settings.api_keys_enabled or not raw_token.startswith(TOKEN_PREFIX):
         return None
 
     token_hash = hash_token(raw_token)

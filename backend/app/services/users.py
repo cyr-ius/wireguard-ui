@@ -3,12 +3,12 @@
 from collections.abc import Sequence
 
 from sqlalchemy.orm import selectinload
-from sqlmodel import func, select
+from sqlmodel import delete, func, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 from sqlmodel.sql.expression import SelectOfScalar
 
 from ..exceptions import BadRequestError, NotFoundError, UnprocessableError
-from ..models import Role, User
+from ..models import PersonalAccessToken, Role, User
 from ..schemas import UserCreate, UserListQuery, UserUpdate
 from .listing import contains_text, sorted_by
 from .passwords import hash_password
@@ -161,8 +161,10 @@ async def update_user(db: AsyncSession, user_id: int, data: UserUpdate, actor: U
 
 
 async def delete_user(db: AsyncSession, user_id: int, actor: User) -> str:
-    """Delete user ``user_id`` and return their username.
+    """Delete user ``user_id`` with their access tokens and return their username.
 
+    The tokens go in the same transaction: SQLite may give the id of a deleted
+    user to the next account, which a token left behind would then open.
     ``actor`` cannot delete their own account, and the last active administrator
     cannot be deleted.
     """
@@ -171,6 +173,7 @@ async def delete_user(db: AsyncSession, user_id: int, actor: User) -> str:
     user = await get_user(db, user_id)
     await ensure_not_last_active_admin(db, user)
     username = user.username
+    await db.exec(delete(PersonalAccessToken).where(PersonalAccessToken.user_id == user.id))
     await db.delete(user)
     await db.commit()
     return username

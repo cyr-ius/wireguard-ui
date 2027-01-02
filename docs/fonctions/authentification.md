@@ -86,7 +86,8 @@ _Authorization code_ flow, implemented in `services/oidc.py`:
 3. The user is redirected to the IdP, and returns to `/auth/callback?code=...&state=...`.
 4. `POST /api/oidc/callback` (`code` + `state`) → `read_flow()` refuses (`400`) a missing, expired or forged flow cookie or a different `state` (login CSRF, code injection), then `exchange_code()`:
    - Exchanges the `code` and the `code_verifier` for a set of tokens at the `token_endpoint` (client authentication method negotiated automatically: `client_secret_basic`, `client_secret_post`, or `none`, based on `token_endpoint_auth_methods_supported`).
-   - Retrieves identity claims either via the **userinfo endpoint** (if available), or by **cryptographically verifying** the `id_token` (JWKS key chosen by `kid`, audience, issuer, expiry, asymmetric algorithms only: RS/PS/ES — HS* and `none` are refused) via `verify_id_token()`, with PyJWT; the `nonce` must match the one of the flow.
+   - **Cryptographically verifies** the `id_token`, required at every login, with `verify_id_token()` and PyJWT (JWKS key chosen by `kid`, audience, issuer, expiry, asymmetric algorithms only: RS/PS/ES — HS* and `none` are refused); the `nonce` must match the one of the flow. Without an `id_token` (for example when `openid` is missing from the scope), the login is refused.
+   - Then reads the profile from the **userinfo endpoint**, if there is one, and refuses it when its `sub` differs from the one of the `id_token`.
 5. `find_or_create_user()` provisions the user:
    - An OIDC account is identified by the **(issuer, `sub`)** pair only (`oidc_issuer`, `oidc_subject` columns), never by username or email, which many IdPs let users change.
    - **Legacy accounts** (created before this binding) are bound to their `sub` once, at their first login, only if the IdP asserts `email_verified=true` and the email matches. Without a verified email, the user gets a new account (with a suffixed username) or a `403` if the email is already taken: an administrator then has to move the roles by hand.
@@ -99,7 +100,7 @@ _Authorization code_ flow, implemented in `services/oidc.py`:
 
 ## Personal Access Tokens (PAT)
 
-- Each user manages their own tokens (`/api/pat`, no admin restriction), can be globally disabled via `API_KEYS_ENABLED`.
+- Each user manages their own tokens (`/api/pat`, no admin restriction), can be globally disabled via `API_KEYS_ENABLED`. With `false`, every token is refused, already issued ones included. Deleting a user deletes their tokens.
 - Format: `wgui_pat_<32 random bytes, URL-safe base64>`.
 - Only the **SHA-256 hash** is stored (`token_hash`) — the raw token is **never** retrievable after creation (`PatCreateResponse`).
 - Available durations: `7d`, `30d`, `90d`, `1y`, `unlimited`.

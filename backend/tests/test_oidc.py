@@ -1,12 +1,19 @@
-"""OIDC settings: the client secret is never returned, the environment wins."""
+"""OIDC: secret never returned, environment wins, id_token always verified."""
 
 from __future__ import annotations
 
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlmodel import select
 
 from backend.app.config import app_settings
 from backend.app.database import AsyncSessionLocal
+from backend.app.exceptions import AppError, UnauthorizedError, UpstreamError
 from backend.app.models import OidcSettings, User
 from backend.app.services import oidc
 
@@ -89,3 +96,64 @@ async def test_a_concurrent_first_login_returns_the_account_created_meanwhile(
 
 async def _no_conflict(*args: object) -> bool:
     return False
+
+
+@pytest.mark.parametrize(
+    ("id_token_claims", "userinfo_sub", "refused"),
+    [
+        ({}, "subject-1", None),
+        ({"nonce": "other"}, "subject-1", UnauthorizedError),
+        ({}, "subject-2", UnauthorizedError),
+        (None, "subject-1", UpstreamError),
+    ],
+    ids=["valid", "wrong nonce", "userinfo of another subject", "no id_token"],
+)
+async def test_the_id_token_is_verified_even_with_a_userinfo_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+    id_token_claims: dict[str, str] | None,
+    userinfo_sub: str,
+    refused: type[AppError] | None,
+) -> None:
+    idp = "https://idp.example.test"
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key()))
+    tokens = {"access_token": "access"}
+    if id_token_claims is not None:
+        claims = {
+            "iss": idp,
+            "aud": "wireguard-ui",
+            "sub": "subject-1",
+            "nonce": "expected",
+            "exp": datetime.now(UTC) + timedelta(minutes=5),
+            **id_token_claims,
+        }
+        tokens["id_token"] = jwt.encode(claims, key, algorithm="RS256", headers={"kid": "k"})
+    answers: dict[str, dict[str, Any]] = {
+        f"{idp}/.well-known/openid-configuration": {
+            "issuer": idp,
+            "token_endpoint": f"{idp}/token",
+            "userinfo_endpoint": f"{idp}/userinfo",
+            "jwks_uri": f"{idp}/jwks",
+        },
+        f"{idp}/token": tokens,
+        f"{idp}/jwks": {"keys": [{**jwk, "kid": "k", "use": "sig", "alg": "RS256"}]},
+        f"{idp}/userinfo": {"sub": userinfo_sub, "preferred_username": "dana"},
+    }
+
+    async def provider(url: str, **_: object) -> dict[str, Any]:
+        return answers[url]
+
+    monkeypatch.setattr(oidc, "fetch_json", provider)
+    flow = {"nonce": "expected", "code_verifier": "verifier"}
+    async with AsyncSessionLocal() as db:
+        settings = await oidc.get_or_create_oidc_settings(db)
+        settings.sqlmodel_update({**SETTINGS, "enabled": True, "issuer": idp})
+        db.add(settings)
+        await db.commit()
+
+        if refused is None:
+            user = await oidc.exchange_code(db, "code", flow)
+            assert (user.username, user.oidc_subject) == ("dana", "subject-1")
+        else:
+            with pytest.raises(refused):
+                await oidc.exchange_code(db, "code", flow)

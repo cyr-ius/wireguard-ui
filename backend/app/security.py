@@ -1,10 +1,11 @@
-"""HTTP middlewares: rate limiting, CSRF protection and security headers."""
+"""HTTP middlewares: body size limit, rate limiting, CSRF protection and security headers."""
 
 import secrets
 
-from fastapi import Request, status
+from fastapi import HTTPException, Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .auth import ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER
 from .config import app_settings
@@ -14,6 +15,42 @@ from .services import rate_limit
 
 # Endpoints that accept credentials and therefore warrant the stricter bucket.
 AUTH_PATHS = frozenset({"/api/auth/login", "/api/auth/token"})
+
+
+# The API only receives small JSON documents and forms, never a file.
+MAX_BODY_BYTES = 1024 * 1024
+
+
+class BodySizeLimitMiddleware:
+    """Refuse (413) a request body larger than MAX_BODY_BYTES, before it is stored.
+
+    The bytes are counted as they arrive, so a missing or false Content-Length
+    does not get around the limit. Added first in main.py: it must run right
+    around the application, whose handlers turn the exception into a response.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Wrap ``app``."""
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Count the body of an HTTP request while the application reads it."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        received = 0
+
+        async def limited_receive() -> Message:
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > MAX_BODY_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="Request body too large"
+                )
+            return message
+
+        await self.app(scope, limited_receive, send)
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):

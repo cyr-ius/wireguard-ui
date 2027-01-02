@@ -86,7 +86,8 @@ Flux _authorization code_, implémenté dans `services/oidc.py` :
 3. L'utilisateur est redirigé vers l'IdP, revient sur `/auth/callback?code=...&state=...`.
 4. `POST /api/oidc/callback` (`code` + `state`) → `read_flow()` refuse (`400`) un cookie de flux absent, expiré ou falsifié, ou un `state` différent (login CSRF, injection de code), puis `exchange_code()` :
    - Échange le `code` et le `code_verifier` contre un jeu de tokens à l'endpoint `token_endpoint` (méthode d'authentification client négociée automatiquement : `client_secret_basic`, `client_secret_post`, ou `none`, selon `token_endpoint_auth_methods_supported`).
-   - Récupère les claims d'identité soit via l'**endpoint userinfo** (si disponible), soit en **vérifiant cryptographiquement** l'`id_token` (clé JWKS choisie par `kid`, audience, issuer, expiration, algorithmes asymétriques uniquement : RS/PS/ES — HS* et `none` sont refusés) via `verify_id_token()`, avec PyJWT ; le `nonce` doit correspondre à celui du flux.
+   - **Vérifie cryptographiquement** l'`id_token`, obligatoire à chaque connexion, via `verify_id_token()` et PyJWT (clé JWKS choisie par `kid`, audience, issuer, expiration, algorithmes asymétriques uniquement : RS/PS/ES — HS* et `none` sont refusés) ; le `nonce` doit correspondre à celui du flux. Sans `id_token` (par exemple si `openid` manque dans le scope), la connexion est refusée.
+   - Lit ensuite le profil sur l'**endpoint userinfo** s'il existe, et le refuse si son `sub` diffère de celui de l'`id_token`.
 5. `find_or_create_user()` provisionne l'utilisateur :
    - Un compte OIDC est identifié uniquement par le couple **(issuer, `sub`)** (colonnes `oidc_issuer`, `oidc_subject`), jamais par le username ou l'email, que beaucoup d'IdP laissent modifier par l'utilisateur.
    - Les **comptes existants** (créés avant ce rattachement) sont liés à leur `sub` une seule fois, à leur première connexion, et seulement si l'IdP déclare `email_verified=true` et que l'email correspond. Sans email vérifié, l'utilisateur obtient un nouveau compte (username suffixé) ou un `403` si l'email est déjà pris : un administrateur doit alors reporter les rôles à la main.
@@ -99,7 +100,7 @@ Flux _authorization code_, implémenté dans `services/oidc.py` :
 
 ## Personal Access Tokens (PAT)
 
-- Chaque utilisateur gère ses propres tokens (`/api/pat`, pas de restriction admin), désactivable globalement via `API_KEYS_ENABLED`.
+- Chaque utilisateur gère ses propres tokens (`/api/pat`, pas de restriction admin), désactivable globalement via `API_KEYS_ENABLED`. Avec `false`, tous les tokens sont refusés, y compris ceux déjà émis. Supprimer un utilisateur supprime ses tokens.
 - Format : `wgui_pat_<32 octets aléatoires en base64 URL-safe>`.
 - Seul le **hash SHA-256** est stocké (`token_hash`) — le token en clair n'est **jamais** récupérable après sa création (`PatCreateResponse`).
 - Durées disponibles : `7d`, `30d`, `90d`, `1y`, `unlimited`.

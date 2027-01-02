@@ -38,7 +38,12 @@ from .routers import (
     status,
     users,
 )
-from .security import CsrfMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
+from .security import (
+    BodySizeLimitMiddleware,
+    CsrfMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from .services.seed import seed_initial_data
 from .services.wireguard import WireGuardError, start_service, write_server_config
 
@@ -88,6 +93,7 @@ app = FastAPI(
 )
 
 # ── Middleware ───────────────────────────────────────────────────────────────
+app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(CsrfMiddleware)
 app.add_middleware(RateLimitMiddleware)
