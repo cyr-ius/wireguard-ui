@@ -3,7 +3,7 @@
   <div class="page-header">
     <div>
       <h1 class="page-title"><i class="bi bi-person-circle me-2"></i>Profile</h1>
-      <p class="page-subtitle">Manage your account and password</p>
+      <p class="page-subtitle">Manage your account, theme and password</p>
     </div>
   </div>
 
@@ -27,6 +27,27 @@
         <div class="form-group">
           <label class="form-label">Role</label>
           <input type="text" class="form-control" [value]="role()" readonly />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group mb-0">
+          <label for="profile-theme" class="form-label">Theme</label>
+          <select
+            id="profile-theme"
+            class="form-select theme-select"
+            aria-describedby="profile-theme-help"
+            data-testid="profile-theme"
+            #themeBox
+            [value]="themeMode()"
+            (change)="changeTheme(themeBox.value)"
+          >
+            <option value="auto">Auto</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+          <div id="profile-theme-help" class="form-text">
+            Applied at once and saved on your account. Auto follows your device.
+          </div>
         </div>
       </div>
     </div>

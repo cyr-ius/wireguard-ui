@@ -1,80 +1,116 @@
 /* Global styles for WireGuard UI */
+/* Palette taken from the WireGuard logo: carmine and white on neutral greys.
+   Carmine means "brand" and "action"; green is kept for what is up and running. */
 :root,
 [data-theme='dark'] {
-  --accent: #00b4d8;
-  --accent-dark: #0077b6;
-  --sidebar-width: 260px;
-  --app-bg: #080c14;
-  --page-bg: #080c14;
-  --panel-bg: #0d1b2a;
-  --panel-bg-alt: #0a1220;
-  --sidebar-bg-start: #0a0e1a;
-  --sidebar-bg-end: #080c14;
-  --border-color: #1a3040;
-  --border-muted: #101828;
-  --text-primary: #e8f4f0;
-  --text-secondary: #8ab8c8;
-  --text-muted: #4a6a7a;
-  --text-subtle: #3a5a6a;
-  --input-bg: #0d1b2a;
-  --input-text: #c8dde8;
-  --card-light-bg: #ffffff;
-  --card-light-border: #e2e8f0;
-  --card-light-text: #1e293b;
-  --card-light-muted: #64748b;
-  --card-light-soft: #94a3b8;
-  --card-light-subtle: #f1f5f9;
-  --card-light-surface: #f8fafc;
-  --card-light-strong: #334155;
-  --card-light-highlight: #f8faff;
+  /* Text and icons in the brand color, then solid surfaces under white text. */
+  --wg-brand: #f0868a;
+  --wg-brand-rgb: 240, 134, 138;
+  --wg-brand-strong: #f5a3a6;
+  --accent: var(--wg-brand);
+  --accent-rgb: var(--wg-brand-rgb);
+  --accent-fill: #a3262b;
+  --accent-fill-hover: #b93036;
+  --app-bg: #121214;
+  --page-bg: #121214;
+  --panel-bg: #1c1c1f;
+  --panel-bg-alt: #232327;
+  --border-color: #37373d;
+  --border-muted: #2b2b30;
+  --text-primary: #f5f5f6;
+  --text-secondary: #d3d3d8;
+  --text-muted: #a4a4ad;
+  --text-subtle: #8f8f99;
+  --input-bg: #17171a;
+  --input-text: #ececef;
+  --card-light-bg: var(--panel-bg);
+  --card-light-border: var(--border-color);
+  --card-light-text: var(--text-primary);
+  --card-light-muted: var(--text-muted);
+  --card-light-soft: var(--text-subtle);
+  --card-light-subtle: var(--border-muted);
+  --card-light-surface: var(--panel-bg-alt);
+  --card-light-strong: var(--text-secondary);
+  --card-light-highlight: var(--panel-bg-alt);
 
-  /* Palette of the application: components use only these variables and Bootstrap's. */
-  --wg-brand: #00d4aa;
-  --wg-brand-rgb: 0, 212, 170;
-  --wg-brand-strong: #00b8a0;
-  --accent-rgb: 0, 180, 216;
-  --accent-hover: #009fbf;
-  --accent-dark-hover: #006699;
-  --wg-danger-soft: #ff6b7a;
+  /* Sidebar */
+  --sidebar-bg: #18181b;
+  --sidebar-border: #2b2b30;
+  --sidebar-text: #c9c9cf;
+  --sidebar-text-strong: #ffffff;
+  --sidebar-text-muted: #94949e;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.06);
+  --sidebar-active-bg: #88171a;
+  --sidebar-active-text: #ffffff;
+  --sidebar-control-bg: #232327;
+
+  /* Brand panel of the login page */
+  --login-brand-bg: #74141a;
+
+  --wg-danger-soft: #ff8a80;
   --wg-danger-strong: #b02a37;
-  --wg-success: #22c55e;
-  --wg-success-strong: #16a34a;
-  --wg-success-rgb: 34, 197, 94;
-  --wg-info-soft: #64b5d6;
-  --wg-shadow-rgb: 15, 23, 42;
-  --wg-slate-rgb: 148, 163, 184;
-  --sidebar-toggle-end: rgba(18, 26, 43, 0.96);
+  --wg-success: #4ade80;
+  --wg-success-strong: #4ade80;
+  --wg-success-rgb: 74, 222, 128;
+  --wg-info-soft: #7cc4e0;
+  --wg-shadow-rgb: 0, 0, 0;
+  --wg-slate-rgb: 161, 161, 170;
   /* Configuration files are shown dark in both themes. */
-  --code-bg: #0d1b2a;
-  --code-text: #a8d8ea;
-  --login-bg-start: #0d1b2a;
-  --login-bg-mid: #0a1628;
-  --login-bg-end: #061020;
+  --code-bg: #17171a;
+  --code-text: #f1dcdc;
+
+  --font-mono: 'Fira Code', ui-monospace, monospace;
+
+  /* Bootstrap components follow the same palette. */
+  --bs-primary: var(--accent-fill);
+  --bs-primary-rgb: 163, 38, 43;
+  --bs-link-color: var(--wg-brand);
+  --bs-link-color-rgb: var(--wg-brand-rgb);
+  --bs-link-hover-color: var(--wg-brand-strong);
+  --bs-link-hover-color-rgb: 245, 163, 166;
+  --bs-code-color: var(--wg-brand);
+  --bs-body-bg: var(--page-bg);
+  --bs-body-color: var(--text-primary);
+  --bs-border-color: var(--border-color);
 }
 
 [data-theme='light'] {
-  --app-bg: #e9eff5;
-  --page-bg: #f3f7fb;
+  --wg-brand: #88171a;
+  --wg-brand-rgb: 136, 23, 26;
+  --wg-brand-strong: #6b1114;
+  --accent-fill: #88171a;
+  --accent-fill-hover: #6b1114;
+  --app-bg: #e6e6ea;
+  --page-bg: #e6e6ea;
   --panel-bg: #ffffff;
-  --panel-bg-alt: #f7fbff;
-  --sidebar-bg-start: #f7fbff;
-  --sidebar-bg-end: #edf3f9;
-  --border-color: #c8d7e6;
-  --border-muted: #d6e2ee;
-  --text-primary: #1e293b;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --text-subtle: #7b8da3;
+  --panel-bg-alt: #f1f1f4;
+  --border-color: #cdcdd4;
+  --border-muted: #dedee3;
+  --text-primary: #1b1b1f;
+  --text-secondary: #3b3b42;
+  --text-muted: #55555f;
+  --text-subtle: #60606b;
   --input-bg: #ffffff;
-  --input-text: #1e293b;
-  --card-light-bg: #ffffff;
-  --card-light-border: #dbe6f1;
-  --card-light-text: #1e293b;
-  --card-light-muted: #475569;
-  --card-light-soft: #64748b;
-  --login-bg-start: #f7fbff;
-  --login-bg-mid: #edf5fd;
-  --login-bg-end: #e2edf8;
+  --input-text: #1b1b1f;
+  --sidebar-bg: #88171a;
+  --sidebar-border: #88171a;
+  --sidebar-text: #f6e3e3;
+  --sidebar-text-muted: #e3b9ba;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.1);
+  --sidebar-active-bg: #ffffff;
+  --sidebar-active-text: #88171a;
+  --sidebar-control-bg: #74141a;
+  --login-brand-bg: #88171a;
+  --wg-danger-soft: #b02a37;
+  --wg-success: #15803d;
+  --wg-success-strong: #15803d;
+  --wg-success-rgb: 21, 128, 61;
+  --wg-info-soft: #0b6a88;
+  --wg-shadow-rgb: 27, 27, 31;
+  --wg-slate-rgb: 95, 95, 105;
+  --bs-primary-rgb: 136, 23, 26;
+  --bs-info-rgb: 11, 106, 136;
+  --bs-link-hover-color-rgb: 107, 17, 20;
 }
 
 *,
@@ -103,28 +139,81 @@ body {
   scroll-behavior: smooth;
 }
 
-/* Override Bootstrap primary color to match theme */
+/* Bootstrap buttons and fields that do not read the --bs-primary variables. */
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-  border: none;
-}
-
-.btn-primary:hover,
-.btn-primary:focus,
-.btn-primary:active {
-  background: linear-gradient(135deg, var(--accent-hover), var(--accent-dark-hover));
-  border: none;
-  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
+  --bs-btn-color: var(--bs-white);
+  --bs-btn-bg: var(--accent-fill);
+  --bs-btn-border-color: var(--accent-fill);
+  --bs-btn-hover-color: var(--bs-white);
+  --bs-btn-hover-bg: var(--accent-fill-hover);
+  --bs-btn-hover-border-color: var(--accent-fill-hover);
+  --bs-btn-active-color: var(--bs-white);
+  --bs-btn-active-bg: var(--accent-fill-hover);
+  --bs-btn-active-border-color: var(--accent-fill-hover);
+  --bs-btn-disabled-color: var(--bs-white);
+  --bs-btn-disabled-bg: var(--accent-fill);
+  --bs-btn-disabled-border-color: var(--accent-fill);
+  --bs-btn-focus-shadow-rgb: var(--accent-rgb);
 }
 
 .btn-outline-primary {
-  color: var(--accent);
-  border-color: var(--accent);
+  --bs-btn-color: var(--accent);
+  --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-color: var(--bs-white);
+  --bs-btn-hover-bg: var(--accent-fill);
+  --bs-btn-hover-border-color: var(--accent-fill);
+  --bs-btn-active-color: var(--bs-white);
+  --bs-btn-active-bg: var(--accent-fill);
+  --bs-btn-active-border-color: var(--accent-fill);
+  --bs-btn-disabled-color: var(--accent);
+  --bs-btn-disabled-border-color: var(--accent);
+  --bs-btn-focus-shadow-rgb: var(--accent-rgb);
 }
 
-.btn-outline-primary:hover {
-  background: var(--accent);
+.btn-secondary {
+  --bs-btn-color: var(--text-secondary);
+  --bs-btn-bg: var(--panel-bg);
+  --bs-btn-border-color: var(--border-color);
+  --bs-btn-hover-color: var(--text-primary);
+  --bs-btn-hover-bg: var(--panel-bg-alt);
+  --bs-btn-hover-border-color: var(--text-subtle);
+  --bs-btn-active-color: var(--text-primary);
+  --bs-btn-active-bg: var(--panel-bg-alt);
+  --bs-btn-active-border-color: var(--text-subtle);
+  --bs-btn-disabled-color: var(--text-muted);
+  --bs-btn-disabled-bg: var(--panel-bg);
+  --bs-btn-disabled-border-color: var(--border-color);
+  --bs-btn-focus-shadow-rgb: var(--accent-rgb);
+}
+
+.form-control,
+.form-select {
+  background-color: var(--input-bg);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+}
+
+/* Bootstrap fills these with the page background: show their card instead. */
+.table {
+  --bs-table-bg: transparent;
+}
+
+.form-check-input {
+  --bs-form-check-bg: var(--input-bg);
+}
+
+.form-check-input:checked {
+  background-color: var(--accent-fill);
+  border-color: var(--accent-fill);
+}
+
+:focus-visible {
+  outline-color: var(--accent);
 }
 
 /* Remove input autofill background in WebKit */
@@ -146,12 +235,12 @@ input:-webkit-autofill:focus {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(var(--bs-black-rgb), 0.15);
+  background: var(--border-color);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--bs-black-rgb), 0.25);
+  background: var(--text-subtle);
 }
 
 /* Shared page + form styles used across settings-like feature pages */
@@ -199,7 +288,6 @@ input:-webkit-autofill:focus {
 }
 
 .page-title {
-  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -253,8 +341,6 @@ input:-webkit-autofill:focus {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin-bottom: 0.4rem;
   display: block;
 }
@@ -276,7 +362,7 @@ input:-webkit-autofill:focus {
 }
 
 .config-form .font-mono {
-  font-family: 'Fira Code', monospace;
+  font-family: var(--font-mono);
   font-size: 0.8rem;
 }
 
@@ -375,6 +461,14 @@ input:-webkit-autofill:focus {
 
 [data-theme='dark'] .modal-panel .form-control[readonly] {
   background: var(--panel-bg-alt) !important;
+}
+
+[data-theme='dark'] .text-success {
+  color: var(--wg-success) !important;
+}
+
+[data-theme='dark'] .text-info {
+  color: var(--wg-info-soft) !important;
 }
 
 /* Icon of a Refresh button while its request runs. */

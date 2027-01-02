@@ -42,7 +42,6 @@
 }
 
 .api-error-title {
-  font-family: 'Courier New', monospace;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -70,15 +69,13 @@
 }
 
 .api-error-detail code {
-  font-family: 'Fira Code', 'Courier New', monospace;
+  font-family: var(--font-mono);
   color: var(--wg-danger-soft);
 }
 
 .api-error-badge {
   font-size: 0.7rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   background: rgba(var(--bs-danger-rgb), 0.15);
   color: var(--wg-danger-soft);
   border-radius: 20px;
@@ -152,7 +149,6 @@
 }
 
 .api-checking-text {
-  font-family: 'Courier New', monospace;
   font-size: 0.9rem;
   color: var(--text-muted);
   margin: 0;

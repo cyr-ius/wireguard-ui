@@ -1,4 +1,4 @@
-<!-- Login page - cyberpunk/terminal aesthetic -->
+<!-- Login page: brand panel and sign-in form -->
 <div class="login-page">
   <div class="login-theme-switcher">
     <label for="login-theme-mode">Theme</label>
@@ -13,30 +13,16 @@
     </select>
   </div>
   <div class="login-grid">
-    <!-- Decorative panel -->
+    <!-- Brand panel -->
     <div class="login-brand">
+      <img class="brand-watermark" src="logo.svg" alt="" />
       <div class="brand-content">
-        <div class="brand-logo">
-          <i class="bi bi-shield-lock-fill"></i>
-        </div>
-        <h1 class="brand-title">WireGuard<span class="accent">UI</span></h1>
-        <p class="brand-tagline">Secure tunnel management</p>
-        <div class="brand-stats">
-          <div class="stat-line">
-            <span class="stat-dot running"></span>
-            <span>Fast & encrypted</span>
-          </div>
-          <div class="stat-line">
-            <span class="stat-dot"></span>
-            <span>Modern web interface</span>
-          </div>
-          <div class="stat-line">
-            <span class="stat-dot"></span>
-            <span>Role-based access</span>
-          </div>
+        <img class="brand-logo" src="logo.svg" alt="" width="96" height="96" />
+        <div>
+          <h1 class="brand-title">WireGuard <span class="accent">UI</span></h1>
+          <p class="brand-tagline">Secure tunnel management</p>
         </div>
       </div>
-      <div class="brand-bg-grid"></div>
     </div>
 
     <!-- Login form panel -->
@@ -58,7 +44,7 @@
         <form [formRoot]="loginForm" novalidate>
           @if (!isOidcOnly()) {
             <div class="field-group">
-              <label for="username" class="field-label">Username</label>
+              <label for="login-username" class="field-label">Username</label>
               <div class="field-wrapper">
                 <i class="bi bi-person field-icon"></i>
                 <input
@@ -78,7 +64,7 @@
             </div>
 
             <div class="field-group">
-              <label for="password" class="field-label">Password</label>
+              <label for="login-password" class="field-label">Password</label>
               <div class="field-wrapper">
                 <i class="bi bi-lock field-icon"></i>
                 <input

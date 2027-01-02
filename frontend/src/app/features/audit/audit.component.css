@@ -12,8 +12,6 @@
 .audit-table th {
   font-size: 0.7rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-subtle);
   padding: 0.875rem 1rem;
   border-bottom: 2px solid var(--panel-bg-alt);
@@ -31,8 +29,6 @@
 .status-pill {
   font-size: 0.65rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   border-radius: 20px;
   padding: 0.2rem 0.6rem;
 }
