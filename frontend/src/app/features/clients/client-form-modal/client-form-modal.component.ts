@@ -68,6 +68,15 @@ export class ClientFormModalComponent implements OnInit {
       ? 'Leave empty to auto-generate'
       : 'Leave empty to skip';
   });
+  /** What saving a new client does with the key; null when editing. */
+  protected readonly presharedKeyHint = computed(() => {
+    if (!this.isCreate()) return null;
+    const { preshared_key, generate_preshared_key } = this.clientModel();
+    if (preshared_key) return 'Your key will be used.';
+    return generate_preshared_key
+      ? 'A key is generated when you save. Enter one only to use your own.'
+      : 'No preshared key will be used.';
+  });
   protected readonly clientForm = form(
     this.clientModel,
     f => {
