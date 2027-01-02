@@ -260,6 +260,8 @@ class ClientCreate(SQLModel):
     use_server_dns: bool = True
     enabled: bool = True
     preshared_key: str | None = Field(default="", max_length=CLIENT_FIELD_MAX_LENGTH)
+    # Generate a preshared key when none is given.
+    generate_preshared_key: bool = True
     send_email: bool = False
     email_language: str = Field(default="en", max_length=5)
 

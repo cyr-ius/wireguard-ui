@@ -100,7 +100,7 @@
           type="text"
           class="form-control"
           [formField]="clientForm.preshared_key"
-          placeholder="Leave empty to skip"
+          [placeholder]="presharedKeyPlaceholder()"
         />
         <form-extra-fields
           id="clients-preshared-key-feedback"
@@ -110,6 +110,19 @@
       </div>
 
       <div class="form-checks">
+        @if (isCreate()) {
+          <div class="form-check">
+            <input
+              id="clients-generate-preshared-key"
+              type="checkbox"
+              class="form-check-input"
+              [formField]="clientForm.generate_preshared_key"
+            />
+            <label class="form-check-label" for="clients-generate-preshared-key">
+              Generate preshared key if empty
+            </label>
+          </div>
+        }
         <div class="form-check">
           <input
             id="clients-use-server-dns"

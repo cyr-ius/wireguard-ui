@@ -5,18 +5,18 @@ description = "My Project"
 requires-python = ">=3.14"
 
 dependencies = [
-    "fastapi[standard]==0.167.0",
+    "fastapi[standard]==0.168.4",
     "pydantic[email]==2.14.4",
     "pydantic-settings==2.16.4",
-    "sqlmodel==0.0.50",
+    "sqlmodel==0.0.51",
     "sqlalchemy[asyncio]==2.1.10",
     "alembic==1.20.1",
     "pyjwt[crypto]==2.15.1",
-    "python-multipart==0.0.34",
+    "python-multipart==0.0.37",
     "aiosqlite==0.22.1",
     "bcrypt==5.1.0",
-    "fastapi-mail==1.6.8",
-    "qrcode==8.2",
+    "fastapi-mail==1.6.9",
+    "qrcode==8.3.1",
     "pillow==13.0.0",
 ]
 
@@ -25,10 +25,10 @@ packages = ["backend"]
 
 [dependency-groups]
 dev = [
-    "mypy==2.4.1",
-    "prek==0.6.1",
+    "mypy==2.5.0",
+    "prek==0.6.2",
     "pytest==9.2.0",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
 ]
 
 # ── Ruff (linter PEP8) ──────────────────────────────────────────────────────

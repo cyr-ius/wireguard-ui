@@ -28,6 +28,7 @@ const EMPTY_CLIENT = {
   use_server_dns: true,
   enabled: true,
   preshared_key: '',
+  generate_preshared_key: true,
   send_email: false,
   email_language: 'en',
 };
@@ -57,6 +58,12 @@ export class ClientFormModalComponent implements OnInit {
   protected readonly suggestedIp = signal<string | null>(null);
 
   protected readonly clientModel = signal({ ...EMPTY_CLIENT });
+  /** The generation is always off when editing a client. */
+  protected readonly presharedKeyPlaceholder = computed(() =>
+    this.clientModel().generate_preshared_key
+      ? 'Leave empty to auto-generate'
+      : 'Leave empty to skip'
+  );
   protected readonly clientForm = form(
     this.clientModel,
     f => {
@@ -85,6 +92,7 @@ export class ClientFormModalComponent implements OnInit {
       use_server_dns: client.use_server_dns,
       enabled: client.enabled,
       preshared_key: client.preshared_key ?? '',
+      generate_preshared_key: false,
       send_email: false,
       email_language: this.defaultLanguage(),
     });
@@ -114,8 +122,13 @@ export class ClientFormModalComponent implements OnInit {
       if (client === null) {
         await firstValueFrom(this.clientsService.create(data satisfies ClientCreate));
       } else {
-        // send_email and email_language only apply to a creation.
-        const { send_email: _sendEmail, email_language: _language, ...update } = data;
+        // These fields only apply to a creation.
+        const {
+          send_email: _sendEmail,
+          email_language: _language,
+          generate_preshared_key: _generate,
+          ...update
+        } = data;
         await firstValueFrom(this.clientsService.update(client.id, update satisfies ClientUpdate));
       }
       this.saved.emit();
