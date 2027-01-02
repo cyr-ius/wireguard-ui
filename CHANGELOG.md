@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.1.0](https://github.com/cyr-ius/wireguard-ui/compare/6.0.0...6.1.0) (2027-01-02)
+
+
+### Features
+
+* **web:** restyle the interface with the WireGuard colors ([a0a3b88](https://github.com/cyr-ius/wireguard-ui/commit/a0a3b8858bda462b267b153090d538b0f573864f))
+* **web:** restyle the interface with the WireGuard colors ([a2b8cb0](https://github.com/cyr-ius/wireguard-ui/commit/a2b8cb059343591b03a7dbdca8ec835a650b5df9))
+
+
+### Bug Fixes
+
+* **clients:** explain what saving does with the preshared key ([ac2ffd1](https://github.com/cyr-ius/wireguard-ui/commit/ac2ffd14fdeb4a6a91483e9130d42daeee06cf18))
+* **clients:** explain what saving does with the preshared key ([5f4dcf8](https://github.com/cyr-ius/wireguard-ui/commit/5f4dcf89e96ebdbfd0240dcb1ef44d086041851d))
+* **clients:** explain what saving does with the preshared key ([c095d70](https://github.com/cyr-ius/wireguard-ui/commit/c095d700c23c211b2fa1c24a02b8aa069035dad6))
+
 ## [6.0.0](https://github.com/cyr-ius/wireguard-ui/compare/5.2.0...6.0.0) (2027-01-02)
 
 
