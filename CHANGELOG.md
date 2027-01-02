@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.2.0](https://github.com/cyr-ius/wireguard-ui/compare/5.1.0...5.2.0) (2027-01-02)
+
+
+### Features
+
+* **clients:** generate a preshared key by default ([08b3be8](https://github.com/cyr-ius/wireguard-ui/commit/08b3be8ab000336c84d2d659b16aa2d15b33146f))
+* **clients:** generate a preshared key by default ([#339](https://github.com/cyr-ius/wireguard-ui/issues/339)) ([3f0b818](https://github.com/cyr-ius/wireguard-ui/commit/3f0b8184022f010b8ebe6345e011278a32687d41))
+
+
+### Bug Fixes
+
+* **clients:** match the preshared key placeholder to the checkbox ([f1a9bb2](https://github.com/cyr-ius/wireguard-ui/commit/f1a9bb297c45511582ca58d37a3ffe12157eeac3))
+* **security:** revoke tokens of deleted users and always verify the OIDC id_token ([4389cbe](https://github.com/cyr-ius/wireguard-ui/commit/4389cbe0f02fa04218339f641bced6f99722c535))
+* **security:** revoke tokens of deleted users and always verify the OIDC id_token ([5b8a173](https://github.com/cyr-ius/wireguard-ui/commit/5b8a1731b4c1ba29508cacec6d0d1155cf7a87a3))
+
 ## [5.1.0](https://github.com/cyr-ius/wireguard-ui/compare/5.0.1...5.1.0) (2026-12-18)
 
 
